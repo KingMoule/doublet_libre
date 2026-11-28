@@ -94,6 +94,12 @@ Le menu Exercice ouvre aussi Mécanismes : des mécanismes à compléter, sur le
   - X⁻ ouvre le pont sur le carbone le plus substitué → dihalogénure vicinal (addition anti).
   
   L'étape 1 compte deux flèches, comme la figure 7.23 : π vers le X le plus proche, X–X vers l'autre. La figure dessine à part, sur le carbocation primaire entre crochets, la flèche du doublet qui ferme le pont : elle est juste si on la dessine, vers l'un ou l'autre carbone, mais jamais demandée.
+- **Hydrobromation radicalaire** (HBr, ROOR, hν ou Δ), en demi-flèches sur trois lignes titrées comme la figure 7.12 :
+  - Amorçage : RO–OR → 2 RO•, avec son coefficient ;
+  - Propagation, étape 1 : RO• + H–Br → RO–H + Br• ;
+  - Propagation, étape 2, sur une seule ligne : alcène + Br• → le radical le plus substitué + H–Br → produit anti-Markovnikov + Br•.
+  
+  Chaque liaison nouvelle reçoit deux demi-flèches, une de chaque côté. Une espèce dessinée deux fois au lieu de son coefficient a son retour. Les messages disent l'étape par son titre (« Propagation, étape 2 : … »).
 
 Les réactions dont le cours ne demande pas le mécanisme se font en **réaction globale**. Le manuel écrit leurs conditions sur la flèche :
 - **hydroboration-oxydation**, « 1) BH₃ 2) H₂O₂, OH⁻ », anti-Markovnikov (figure 7.15) ;
@@ -173,3 +179,4 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 14 | Hydratation acide dans les exercices de mécanisme : une correction qui ne dépend plus de HX, le générateur à deux réactions, deux menus (Réaction, Style) | Le mécanisme de la figure 7.14 juste, et chaque oubli typique (flèche de la base, + de l'oxonium, alcool anti-Markovnikov) avec son retour ; un numéro Flèches et un numéro Produit faits dans l’app | faite |
 | 15 | Réactions des alcènes sans mécanisme (hydroboration, hydrogénation, oxydations douce et forte, ozonolyse, époxydation) : table du résultat net, styles Produit, Réactifs et Substrat | Chaque produit construit d'après sa figure ; un mauvais produit, un mauvais alcène et de mauvaises conditions avec leur retour, dans l'app ; `edges.mjs` vérifie la place de chaque style | faite |
 | 16 | Addition de X₂ par l'ion ponté : la correction connaît le pont (se fermant sur l'un ou l'autre carbone), son ouverture sur le carbone le plus substitué, et dit chaque flèche par la liaison qu'elle rompt | Les figures 7.23 et 7.24 construites à la main ; chaque mécanisme généré passe sa propre correction ; un numéro Flèches fait dans l'app, avec le pont fermé sur l'autre carbone et Cl⁻ sur le mauvais | faite |
+| 17 | Hydrobromation radicalaire (figure 7.12) : mécanisme sur plusieurs lignes, électrons célibataires et demi-flèches dans la correction, atome R, coefficient (2 RO•), titres des étapes, générateur | La figure 7.12 construite à la main, chaque oubli typique avec son retour ; chaque mécanisme généré passe sa propre correction ; un numéro Flèches fait dans l'app, avec une flèche pleine au lieu d'une demi-flèche | faite |

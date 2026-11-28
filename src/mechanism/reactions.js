@@ -18,6 +18,7 @@ export const NET = /** @type {Record<string, Net>} */ ({
   hx: { add: ['H', 'X'], cation: true }, // figure 7.6
   hydration: { add: ['H', 'OH'], cation: true }, // figure 7.14
   halogenation: { add: ['X', 'X'] }, // figure 7.22: through the bridged ion, no carbocation to rearrange
+  radical: { add: ['X', 'H'] }, // figure 7.12: HBr with a peroxide, through the more stable radical (anti-Markovnikov)
   hydroboration: { add: ['OH', 'H'] }, // figure 7.15: anti-Markovnikov
   hydrogenation: { add: ['H', 'H'] }, // figure 7.19
   dihydroxylation: { add: ['OH', 'OH'] }, // figure 7.26: KMnO₄ dilute, a vicinal diol

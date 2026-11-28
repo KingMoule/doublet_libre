@@ -32,6 +32,8 @@ export function builder() {
     bond: (a, b, order = 1) => addBond(d, a.id, b.id, order).id,
     /** @param {number} x @param {number} y */
     plus: (x, y = 0) => { addText(d, { x, y, text: '+' }); },
+    /** Any text: a coefficient (2 R–O•), the title of a line. @param {number} x @param {number} y @param {string} text @param {number} [size] */
+    text: (x, y, text, size) => { addText(d, { x, y, text, ...(size ? { size } : {}) }); },
     /** @param {number} x1 @param {number} x2 @param {string} [above] @param {string} [below] @param {number} [y] its line */
     step: (x1, x2, above = '', below = '', y = 0) => { addReactionArrow(d, { x1, y1: y, x2, y2: y, kind: 'forward', above, below }); },
     /**

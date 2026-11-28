@@ -194,7 +194,7 @@ export const fr = {
       'Fichier : enregistrer, ouvrir, exporter en PNG ou en SVG, copier l’image.',
       'Mode Montage : 37 pièces de verrerie qui s’emboîtent aux rodages, pour dessiner reflux, distillation, filtration, extraction et titrage.',
       'Menu Exercice, Nomenclature : des séries de dix molécules à nommer ou à dessiner, des alcanes aux cétones, corrigées règle par règle selon le manuel, avec la solution numérotée.',
-      'Menu Exercice, Mécanismes : l’addition de HX, l’hydratation acide et l’addition de X₂ (par l’ion ponté) des alcènes à compléter (les flèches, les structures, le mécanisme complet ou le produit majeur), choisies dans les menus Réaction et Style, avec un retour précis sur chaque erreur.',
+      'Menu Exercice, Mécanismes : l’addition de HX, l’hydratation acide, l’addition de X₂ (par l’ion ponté) et l’hydrobromation radicalaire (en demi-flèches, comme la figure 7.12) des alcènes à compléter (les flèches, les structures, le mécanisme complet ou le produit majeur), choisies dans les menus Réaction et Style, avec un retour précis sur chaque erreur.',
       'Mécanismes, réactions sans mécanisme : hydroboration, hydrogénation, oxydations douce et forte, ozonolyse, époxydation. Dessinez le produit, choisissez les conditions, ou retrouvez l’alcène de départ ; le retour dit ce que donnerait votre réponse.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
@@ -376,19 +376,19 @@ export const fr = {
     // The two menus of the panel: the reaction, then the style.
     reactionMenu: 'Réaction', styleMenu: 'Style',
     reactions: {
-      hx: 'Addition de HX', hydration: 'Hydratation acide', halogenation: 'Addition de X₂', hydroboration: 'Hydroboration-oxydation', hydrogenation: 'Hydrogénation catalytique',
+      hx: 'Addition de HX', hydration: 'Hydratation acide', halogenation: 'Addition de X₂', radical: 'Hydrobromation radicalaire', hydroboration: 'Hydroboration-oxydation', hydrogenation: 'Hydrogénation catalytique',
       dihydroxylation: 'Oxydation douce (KMnO₄ dilué)', epoxidation: 'Époxydation', ozonolysis: 'Ozonolyse réductrice', cleavage: 'Oxydation forte (coupure)',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
-      hx: 'de l’addition de HX', hydration: 'de l’hydratation acide', halogenation: 'de l’addition de X₂', hydroboration: 'de l’hydroboration-oxydation', hydrogenation: 'de l’hydrogénation',
+      hx: 'de l’addition de HX', hydration: 'de l’hydratation acide', halogenation: 'de l’addition de X₂', radical: 'de l’hydrobromation radicalaire', hydroboration: 'de l’hydroboration-oxydation', hydrogenation: 'de l’hydrogénation',
       dihydroxylation: 'de l’oxydation douce', epoxidation: 'de l’époxydation', ozonolysis: 'de l’ozonolyse réductrice', cleavage: 'de l’oxydation forte',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
     conditions: {
       // HX and the acid hydration, as a choice of the Réactifs style; X₂ in its inert solvent (figure 7.25).
-      hx: [['HBr', '']], hydration: [['H₂O', 'H₂SO₄']], halogenation: [['Br₂', 'CH₂Cl₂']],
+      hx: [['HBr', '']], hydration: [['H₂O', 'H₂SO₄']], halogenation: [['Br₂', 'CH₂Cl₂']], radical: [['HBr', 'ROOR']],
       hydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], hydrogenation: [['H₂', 'Pt']], dihydroxylation: [['KMnO₄', 'H₂O, OH⁻']], epoxidation: [['MCPBA', '']],
       ozonolysis: [['1) O₃', '2) Zn, H₃O⁺']], cleavage: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O₂, H₃O⁺']],
     },
@@ -413,14 +413,18 @@ export const fr = {
     slow: 'Étape lente', fast: 'Étape rapide', acid: 'H₂SO₄',
     // The reagent of an acid hydration, as the title writes it.
     water: 'H₂O (H₂SO₄)',
+    // HBr with a peroxide (figure 7.12): the title of the item, what the arrows carry, the title of each line.
+    radical: { reagent: 'HBr (ROOR)', peroxide: 'ROOR', energy: 'hν ou Δ', titles: ['Amorçage', 'Propagation, étape 1', 'Propagation, étape 2'] },
     restart: 'Recommencer',
     wrong: 'Pas tout à fait',
-    /** @param {number} k */ step: (k) => `Étape ${k}`,
+    // A step by its number, or by its title where the textbook names them (figure 7.12: Amorçage, Propagation…).
+    /** @param {number} k @param {string[]} [titles] one per reaction arrow */ step: (k, titles) => titles?.[k - 1] ?? `Étape ${k}`,
     // A state by the steps around it (model.js regions): on one line, Réactifs, Après l’étape k, Produit; on several
-    // lines (figure 7.12), each line's reactants and what its step gives.
-    /** @param {number} k the state @param {{from: number, to: number}[]} steps */
-    state: (k, steps) => {
+    // lines (figure 7.12), each line's reactants and what its step gives; with titles, as the textbook names them.
+    /** @param {number} k the state @param {{from: number, to: number}[]} steps @param {string[]} [titles] */
+    state: (k, steps, titles) => {
       const before = steps.findIndex((s) => s.to === k), next = steps.findIndex((s) => s.from === k);
+      if (titles) return before < 0 ? `${titles[next]}, réactifs` : next < 0 ? `${titles[before]}, produits` : `${titles[before]}, intermédiaire`;
       if (steps.every((s, i) => s.from === i)) return k === 0 ? 'Réactifs' : next < 0 ? 'Produit' : `Après l’étape ${k}`;
       return before < 0 ? `Réactifs de l’étape ${next + 1}` : `Après l’étape ${before + 1}`;
     },
@@ -443,6 +447,15 @@ export const fr = {
         third: (product) => `Étape 3, un équilibre acide-base : une molécule d’eau du solvant (la base) arrache un H de l’ion oxonium, et la liaison O–H se rompt vers l’oxygène. L’acide H₃O⁺ est régénéré. Produit : ${product}.`,
         /** @param {string} product */
         product: (product) => `En milieu acide (H₂SO₄), l’eau s’additionne : le H va sur le carbone de la double liaison qui porte le plus de H, et le groupe OH sur le carbone le plus substitué (Markovnikov). Produit : ${product}.`,
+      },
+      // HBr with a peroxide, as figure 7.12 tells it.
+      radical: {
+        initiation: () => 'Amorçage : la lumière ou la chaleur rompt la liaison O–O du peroxyde, faible ; chaque oxygène garde un électron de la liaison (demi-flèches) : il se forme deux radicaux RO•.',
+        first: () => 'Propagation, étape 1 : RO• arrache le H de HBr. La nouvelle liaison O–H reçoit un électron de chaque côté : l’électron célibataire de RO• et un électron de la liaison H–Br ; l’autre électron reste sur le Br, qui devient le radical Br•.',
+        /** @param {string} cation @param {string} product */
+        second: (cation, product) => `Propagation, étape 2 : Br• se lie au carbone de la double liaison qui porte le plus de H ; un électron π forme la liaison C–Br, l’autre reste sur l’autre carbone : il se forme le radical ${cation}, le plus substitué, le plus stable. Ce radical arrache ensuite le H de HBr, et Br• est régénéré : la chaîne continue. Produit : ${product} (anti-Markovnikov). La terminaison, deux radicaux qui se combinent, arrête la chaîne.`,
+        /** @param {string} product */
+        product: (product) => `Avec un peroxyde (ROOR) et de la lumière ou de la chaleur, HBr s’additionne par des radicaux : le Br se lie au carbone de la double liaison qui porte le plus de H, et le H au plus substitué (anti-Markovnikov). Produit : ${product}.`,
       },
       // X₂, as figures 7.23 and 7.24 tell it.
       halogenation: {
@@ -483,6 +496,8 @@ export const fr = {
       /** @param {{name: string, last?: boolean}} p */
       missingSpecies: ({ name, last }) => (last ? `Il manque ${name || 'un produit'} parmi les produits.` : `Il manque ${name || 'une espèce'} : ce qui se forme à une étape reste dessiné jusqu’à ce qu’il réagisse.`),
       extraSpecies: () => 'Une espèce de trop : chacune vient de l’étape d’avant.',
+      /** @param {{name: string}} p */
+      twice: ({ name }) => (name ? `${name} est déjà dessiné : une seule fois, avec son coefficient devant (2 ${name}).` : 'Cette espèce est déjà dessinée : une seule fois, avec son coefficient devant.'),
       /** @param {{charged: string}} p */
       cationPosition: ({ charged }) => (charged === 'C+' ? 'Le H se lie au carbone de la double liaison qui porte le plus de H : le carbocation le plus substitué, le plus stable, se forme (Markovnikov).'
         : charged === 'O+' ? 'La charge + est sur l’atome qui fait une liaison de plus que d’habitude : l’oxygène à trois liaisons de l’ion oxonium.'
@@ -495,6 +510,7 @@ export const fr = {
       /** @param {{name: string, group: string, reaction: string}} p */
       isomer: ({ name, group, reaction }) => `${name ? `Votre produit : ${name}. ` : ''}${({
         halogenation: `Un ${group} se lie à chacun des deux carbones de la double liaison.`,
+        radical: 'Avec un peroxyde, le Br se lie au carbone de la double liaison qui porte le plus de H : le radical le plus stable se forme (anti-Markovnikov).',
         hydroboration: 'Le groupe OH se lie au carbone de la double liaison qui porte le plus de H (anti-Markovnikov).',
         dihydroxylation: 'Un groupe OH se lie à chacun des deux carbones de la double liaison.',
         epoxidation: 'L’oxygène se lie aux deux carbones de la double liaison.',

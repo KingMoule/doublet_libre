@@ -12,11 +12,12 @@ import { fr } from '../i18n/fr.js';
  * @typedef {import('../model.js').Doc} Doc
  * @typedef {import('../model.js').CurvedArrow} CurvedArrow
  * @typedef {import('../naming/graph.js').Graph} Graph
- * @typedef {{doc: Doc, roles: Record<string, string>, forms?: Record<string, [string, string]>, either?: Record<string, string[]>, optional?: string[]}} Mechanism
+ * @typedef {{doc: Doc, roles: Record<string, string>, forms?: Record<string, [string, string]>, either?: Record<string, string[]>, optional?: string[], titles?: string[]}} Mechanism
  *   roles: what each expected curved arrow does (pi, leaving, attack); forms: the bond an arrow drawn to an atom
  *   forms, where it matters (π drawn to the H, as in the textbooks, forms the C–H bond on the carbon with more H);
  *   either: other atoms an arrow may go to as well (the bridge of a bromonium ion closes on either carbon);
- *   optional: arrows right when drawn, never asked (figure 7.23 closes the bridge apart, on a carbocation in brackets)
+ *   optional: arrows right when drawn, never asked (figure 7.23 closes the bridge apart, on a carbocation in brackets);
+ *   titles: how the textbook names each step, one per reaction arrow (Amorçage, Propagation, étape 1…)
  * @typedef {{code: string, at: 'state' | 'step', step: number, role?: string, ids: string[], params: Record<string, string | number>}} Finding
  *   at, step: a species' state (0: the reactants) or an arrow's step (1: the first); ids: what to outline
  * @typedef {{kind: 'pair' | 'bond' | 'atom' | 'new', atoms: string[]}} End where an arrow starts or ends, in the expected
@@ -113,7 +114,12 @@ function species(doc, ids, ans, wantIds, k) {
     };
     found.push({ code, at: 'state', step: k, ids: d.ids, params });
   }
-  for (const d of drawn) found.push({ code: 'extraSpecies', at: 'state', step: k, ids: d.ids, params: {} });
+  // A species drawn twice where the textbook writes a coefficient (2 RO•, figure 7.12).
+  const expected = parts(ans, wantIds);
+  for (const d of drawn) {
+    const again = expected.find((e) => sameMolecule(d.g, e.g));
+    found.push(again ? { code: 'twice', at: 'state', step: k, ids: d.ids, params: { name: label(again.g) } } : { code: 'extraSpecies', at: 'state', step: k, ids: d.ids, params: {} });
+  }
   return { found, maps };
 }
 
