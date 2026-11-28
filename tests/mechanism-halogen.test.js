@@ -44,8 +44,10 @@ function bromination() {
   return {
     doc, ids: { c1: c1.id, c2: c2.id, near, far, k, bridge: bridge.id, bromide: bromide.id },
     roles: Object.fromEntries(doc.curvedArrows.map((c, i) => [c.id, ['pi', 'leaving', 'bridge', 'open', 'leaving'][i]])),
-    // The bridge closes on either carbon of the double bond: the π bond made the bond to the other.
+    // The bridge closes on either carbon of the double bond: the π bond made the bond to the other. Figure 7.23
+    // draws it apart, on the primary carbocation in brackets: right when drawn, never asked.
     either: { [closes.id]: [c1.id] },
+    optional: [closes.id],
   };
 }
 const answer = bromination();
@@ -62,16 +64,20 @@ test('the bromination of figure 7.24 is right as drawn, the bridge closing on ei
   assert.deepEqual(found((d) => { arrow(d, 0).to = { between: [answer.ids.c2, answer.ids.near.id] }; }), []);
 });
 
-test('each arrow missing is said by what it does: the π bond to the nearer Br, Br–Br to the farther, the bridge', () => {
+test('step 1 is the two arrows of figure 7.23; the one closing the bridge may be drawn, to a carbon of the C=C', () => {
+  assert.deepEqual(found((d) => M.removeCurvedArrow(d, arrow(d, 2).id)), []);
+  const [astray] = found((d) => { arrow(d, 2).to = { atom: answer.ids.far.id }; });
+  assert.equal(at(astray), 'wrongTarget:bridge@1');
+  assert.match(F.wrongTarget.bridge(astray.params), /pour fermer le pont/);
+});
+
+test('each arrow missing is said by what it does: the π bond to the nearer Br, Br–Br to the farther', () => {
   const [pi] = found((d) => M.removeCurvedArrow(d, arrow(d, 0).id));
   assert.equal(at(pi), 'missingArrow:pi@1');
   assert.equal(F.missingArrow.pi(pi.params), 'Il manque la flèche du doublet π vers le Br le plus proche de Br₂ (δ+).');
   const [leaving] = found((d) => M.removeCurvedArrow(d, arrow(d, 1).id));
   assert.equal(at(leaving), 'missingArrow:leaving@1');
   assert.equal(F.missingArrow.leaving(leaving.params), 'Il manque la flèche de la liaison Br–Br vers le brome : sans elle, le Br aurait deux liaisons.');
-  const [bridge] = found((d) => M.removeCurvedArrow(d, arrow(d, 2).id));
-  assert.equal(at(bridge), 'missingArrow:bridge@1');
-  assert.match(F.missingArrow.bridge(bridge.params), /ferme le pont/);
   const [opens] = found((d) => M.removeCurvedArrow(d, arrow(d, 4).id));
   assert.equal(at(opens), 'missingArrow:leaving@2');
   assert.equal(F.missingArrow.leaving(opens.params), 'Il manque la flèche de la liaison C–Br vers le brome : sans elle, le C aurait cinq liaisons.');
@@ -113,6 +119,10 @@ test('each generated addition of X₂ passes its own check, drawn as figure 7.23
     if (item.style === 'product') continue;
     const { doc, roles } = item.answer;
     assert.deepEqual(Object.values(roles), ['pi', 'leaving', 'bridge', 'open', 'leaving'], item.alkene);
+    // Figure 7.23: the two arrows of step 1 are enough, the bridge closing apart.
+    const two = structuredClone(doc);
+    M.removeCurvedArrow(two, two.curvedArrows[2].id);
+    assert.deepEqual(checkMechanism(two, item.answer), [], item.alkene);
     // The bridge: X⁺ in a ring of three, with two lone pairs.
     const plus = /** @type {M.Atom} */ (doc.atoms.find((a) => a.element === item.x && a.charge === 1));
     assert.ok(plus && M.neighbors(doc, plus.id).length === 2, item.alkene);

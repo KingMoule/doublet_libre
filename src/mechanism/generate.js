@@ -242,8 +242,8 @@ function drawHydration(d, a, short) {
 /**
  * X₂ as the textbook draws it (figures 7.23 and 7.24): alkene + X–X, polarised by induction (δ+ on the nearer X),
  * → bromonium (or chloronium) ion + X⁻, → vicinal dihalide; five curved arrows (π to the nearer X; X–X to the
- * farther; a lone pair of the nearer X closing the bridge on the other carbon, either one; X⁻ opening it on the
- * more substituted carbon; that C–X⁺ bond to X⁺). Short: the reactants, CH₂Cl₂ over the arrow (figure 7.25), the
+ * farther; a lone pair of the nearer X closing the bridge on the other carbon, either one, drawn but not asked as
+ * the figure draws it apart; X⁻ opening it on the more substituted carbon; that C–X⁺ bond to X⁺). Short: the reactants, CH₂Cl₂ over the arrow (figure 7.25), the
  * product. Null when the product would stand on itself.
  * @param {M.Doc} d @param {Addition} a @param {string} x @param {boolean} short @returns {Mechanism | null}
  */
@@ -273,7 +273,8 @@ function drawHalogen(d, a, x, short) {
   M.addMark(doc, x2.near.id, 'partial', { value: 'δ+', angle: 225 });
   M.addMark(doc, x2.far.id, 'partial', { value: 'δ−', angle: 315 });
   if (short) return mechanism(doc, [], null);
-  return mechanism(doc, ['pi', 'leaving', 'bridge', 'open', 'leaving'], null, { 2: [alkene.atom(a.h.id)] });
+  // The bridge closes on either carbon; figure 7.23 draws it apart, on the carbocation in brackets: never asked.
+  return mechanism(doc, ['pi', 'leaving', 'bridge', 'open', 'leaving'], null, { 2: [alkene.atom(a.h.id)] }, [2]);
 }
 
 /**
@@ -315,13 +316,15 @@ function choose(d, reaction, text, products, k) {
 }
 
 /**
- * The drawing with its arrows' roles, the C–H bond the π arrow forms, and the other atoms an arrow may go to
- * (by the arrow's place).
+ * The drawing with its arrows' roles, the C–H bond the π arrow forms, the other atoms an arrow may go to, and the
+ * arrows never asked (by the arrows' places).
  * @param {M.Doc} doc @param {string[]} roles @param {[string, string] | null} ch @param {Record<number, string[]>} [either]
+ * @param {number[]} [optional]
  */
-const mechanism = (doc, roles, ch, either = {}) => ({
+const mechanism = (doc, roles, ch, either = {}, optional = []) => ({
   doc, roles: Object.fromEntries(doc.curvedArrows.map((c, i) => [c.id, roles[i]])), forms: ch ? { [doc.curvedArrows[0].id]: ch } : {},
   either: Object.fromEntries(Object.entries(either).map(([i, ids]) => [doc.curvedArrows[Number(i)].id, ids])),
+  optional: optional.map((i) => doc.curvedArrows[i].id),
 });
 
 /**

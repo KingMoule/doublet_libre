@@ -12,10 +12,11 @@ import { fr } from '../i18n/fr.js';
  * @typedef {import('../model.js').Doc} Doc
  * @typedef {import('../model.js').CurvedArrow} CurvedArrow
  * @typedef {import('../naming/graph.js').Graph} Graph
- * @typedef {{doc: Doc, roles: Record<string, string>, forms?: Record<string, [string, string]>, either?: Record<string, string[]>}} Mechanism
+ * @typedef {{doc: Doc, roles: Record<string, string>, forms?: Record<string, [string, string]>, either?: Record<string, string[]>, optional?: string[]}} Mechanism
  *   roles: what each expected curved arrow does (pi, leaving, attack); forms: the bond an arrow drawn to an atom
  *   forms, where it matters (π drawn to the H, as in the textbooks, forms the C–H bond on the carbon with more H);
- *   either: other atoms an arrow may go to as well (the bridge of a bromonium ion closes on either carbon)
+ *   either: other atoms an arrow may go to as well (the bridge of a bromonium ion closes on either carbon);
+ *   optional: arrows right when drawn, never asked (figure 7.23 closes the bridge apart, on a carbocation in brackets)
  * @typedef {{code: string, at: 'state' | 'step', step: number, role?: string, ids: string[], params: Record<string, string | number>}} Finding
  *   at, step: a species' state (0: the reactants) or an arrow's step (1: the first); ids: what to outline
  * @typedef {{kind: 'pair' | 'bond' | 'atom' | 'new', atoms: string[]}} End where an arrow starts or ends, in the expected
@@ -274,7 +275,7 @@ function arrows(doc, ids, answer, wantIds, maps, step) {
   let best = null;
   for (const map of mappings(maps)) {
     const id = naming(doc, (a) => map.get(a) ?? `?${a}`);
-    const found = compare(drawn.map((c) => ({ c, move: { from: end(doc, c.from, id), to: end(doc, c.to, id) } })), want, answer.roles, step, (c) => said(answer.doc, c));
+    const found = compare(drawn.map((c) => ({ c, move: { from: end(doc, c.from, id), to: end(doc, c.to, id) } })), want, answer.roles, step, (c) => said(answer.doc, c), answer.optional);
     if (!best || found.length < best.length) best = found;
     if (!best.length) break;
   }
@@ -298,12 +299,14 @@ function said(doc, c) {
 
 /**
  * Drawn arrows against the expected ones: first those drawn right (a half arrow said so), then for each one
- * missing, an arrow from its electrons to the wrong place, one the other way round, or none; what is left is too many.
+ * missing, an arrow from its electrons to the wrong place, one the other way round, or none (an optional one may be
+ * left out); what is left is too many.
  * @param {{c: CurvedArrow, move: Move}[]} drawn @param {{c: CurvedArrow, move: Move}[]} expected
  * @param {Record<string, string>} roles @param {number} step @param {(c: CurvedArrow) => Record<string, string | number>} params what a message says of an expected arrow
+ * @param {string[]} [optional] the expected arrows that may be left out
  * @returns {Finding[]}
  */
-function compare(drawn, expected, roles, step, params) {
+function compare(drawn, expected, roles, step, params, optional = []) {
   /** @type {Finding[]} */
   const found = [];
   const left = [...drawn];
@@ -323,6 +326,7 @@ function compare(drawn, expected, roles, step, params) {
       continue;
     }
     const r = take((d) => d.move.from.atoms.every((a) => e.move.to.atoms.includes(a)) && d.move.to.atoms.some((a) => e.move.from.atoms.includes(a)));
+    if (!r && optional.includes(e.c.id)) continue;
     finding(r ? 'reversed' : 'missingArrow', e.c, r?.c);
   }
   for (const d of left) found.push({ code: 'extraArrow', at: 'step', step, ids: [d.c.id], params: {} });
