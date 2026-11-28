@@ -109,20 +109,22 @@ function pen(d, a) {
     b,
     /**
      * The alkene at the current place: as it is, as the carbocation, single-bonded with a group on that carbon
-     * (X; the OH of an alcohol; the O⁺ of an oxonium with its two H drawn), bridged by X⁺ (a bromonium ion), or as
-     * the radical that X• makes (X on the carbon with more H, the single electron on the other, figure 7.12).
-     * @param {{cation?: boolean, group?: {el: string, charge: number, pairs: number, hs?: boolean}, bridge?: string, radical?: string}} [o]
+     * (X; the OH of an alcohol; the O⁺ of an oxonium with its two H drawn), bridged by X⁺ (a bromonium ion), or with
+     * X on the carbon with more H (onH) and on the other the + of a carbocation (X₂, figure 7.23) or the single
+     * electron of a radical (figure 7.12).
+     * @param {{cation?: boolean, group?: {el: string, charge: number, pairs: number, hs?: boolean}, bridge?: string, onH?: string, radical?: boolean}} [o]
      */
-    alkene({ cation = false, group, bridge, radical } = {}) {
+    alkene({ cation = false, group, bridge, onH, radical = false } = {}) {
       const at = turn(a.x), hs = group?.hs && a.hs ? a.hs.map(turn) : [], top = turn(a.top), xh = turn(a.xh);
-      const pts = [...d.atoms.map(turn), ...(group ? [at, ...hs] : []), ...(bridge ? [top] : []), ...(radical ? [xh] : [])];
+      const pts = [...d.atoms.map(turn), ...(group ? [at, ...hs] : []), ...(bridge ? [top] : []), ...(onH ? [xh] : [])];
       const shift = left - Math.min(...pts.map((p) => p.x));
       /** @param {{x: number, y: number}} p */
       const place = (p) => put(p.x + shift, p.y - midY);
       const ids = new Map(d.atoms.map((t) => [t.id, b.atom(t.element, ...place(turn(t)), cation && t.id === a.c.id ? 1 : 0, 0, radical && t.id === a.c.id ? 1 : 0)]));
-      const bonds = new Map(d.bonds.map((bd) => [bd.id, b.bond(/** @type {{id: string}} */ (ids.get(bd.a)), /** @type {{id: string}} */ (ids.get(bd.b)), cation || group || bridge || radical ? 1 : bd.order)]));
+      const bonds = new Map(d.bonds.map((bd) => [bd.id, b.bond(/** @type {{id: string}} */ (ids.get(bd.a)), /** @type {{id: string}} */ (ids.get(bd.b)), cation || group || bridge || onH ? 1 : bd.order)]));
       const atom = (/** @type {string} */ id) => /** @type {{id: string}} */ (ids.get(id));
-      if (radical) b.bond(atom(a.h.id), b.atom(radical, ...place(xh), 0, 3));
+      const held = onH ? b.atom(onH, ...place(xh), 0, 3) : null;
+      if (held) b.bond(atom(a.h.id), held);
       /** @type {{g: {id: string}, hs: {h: {id: string}, bond: string, x: number}[]} | null} */
       let on = null;
       if (group) {
@@ -141,7 +143,7 @@ function pen(d, a) {
       left = Math.max(...pts.map((p) => p.x)) + shift;
       /** The single electron of the radical's carbon. */
       const single = () => /** @type {{rad: string[]}} */ (ids.get(a.c.id)).rad[0];
-      return { atom: (/** @type {string} */ id) => atom(id).id, bonds, on, ring, single };
+      return { atom: (/** @type {string} */ id) => atom(id).id, bonds, on, ring, single, held };
     },
     plus() { left += GAP; b.plus(left); left += GAP; },
     /** H–X with its three lone pairs. @param {string} x */
@@ -274,11 +276,11 @@ function drawHydration(d, a, short) {
 }
 
 /**
- * X₂ as the textbook draws it (figures 7.23 and 7.24): alkene + X–X, polarised by induction (δ+ on the nearer X),
- * → bromonium (or chloronium) ion + X⁻, → vicinal dihalide; five curved arrows (π to the nearer X; X–X to the
- * farther; a lone pair of the nearer X closing the bridge on the other carbon, either one, drawn but not asked as
- * the figure draws it apart; X⁻ opening it on the more substituted carbon; that C–X⁺ bond to X⁺). Short: the reactants, CH₂Cl₂ over the arrow (figure 7.25), the
- * product. Null when the product would stand on itself.
+ * X₂ as the textbook draws it (figures 7.23 and 7.24), in three steps: alkene + X–X, polarised by induction (δ+ on
+ * the nearer X), → the carbocation, X on the carbon with more H, + X⁻ (π to the nearer X; X–X to the farther);
+ * → the bromonium (or chloronium) ion + X⁻ (a lone pair of that X closing the bridge on C⁺); → vicinal dihalide
+ * (X⁻ opening it on the more substituted carbon; that C–X⁺ bond to X⁺). Short: the reactants, CH₂Cl₂ over the
+ * arrow (figure 7.25), the product. Null when the product would stand on itself.
  * @param {M.Doc} d @param {Addition} a @param {string} x @param {boolean} short @returns {Mechanism | null}
  */
 function drawHalogen(d, a, x, short) {
@@ -290,14 +292,20 @@ function drawHalogen(d, a, x, short) {
   const x2 = p.x2(x);
   p.step(short ? fr.mechanism.conditions.halogenation[0][1] : '');
   if (!short) {
+    // The carbocation, X on the carbon with more H (in brackets in figure 7.23), then the bridge it closes.
+    const cation = p.alkene({ cation: true, onH: x });
+    p.plus();
+    p.halide(x);
+    p.step();
     const ion = p.alkene({ bridge: x });
     p.plus();
     const halide = p.halide(x);
     p.step();
     const ring = /** @type {{g: {id: string}, opens: string}} */ (ion.ring);
+    const held = /** @type {{id: string, lp: string[]}} */ (cation.held);
     p.b.arrow({ bond: /** @type {string} */ (alkene.bonds.get(a.pi.id)) }, { atom: x2.near.id });
     p.b.arrow({ bond: x2.bond }, { atom: x2.far.id });
-    p.b.arrow({ mark: x2.near.lp[0] }, { atom: alkene.atom(a.c.id) });
+    p.b.arrow({ mark: held.lp[0] }, { atom: cation.atom(a.c.id) });
     p.b.arrow({ mark: halide.lp[0] }, { atom: ion.atom(a.c.id) });
     p.b.arrow({ bond: ring.opens }, { atom: ring.g.id });
   }
@@ -306,9 +314,7 @@ function drawHalogen(d, a, x, short) {
   // The dipole induced in X–X (figure 7.23), below as for H–X; drawn, not asked.
   M.addMark(doc, x2.near.id, 'partial', { value: 'δ+', angle: 225 });
   M.addMark(doc, x2.far.id, 'partial', { value: 'δ−', angle: 315 });
-  if (short) return mechanism(doc, [], null);
-  // The bridge closes on either carbon; figure 7.23 draws it apart, on the carbocation in brackets: never asked.
-  return mechanism(doc, ['pi', 'leaving', 'bridge', 'open', 'leaving'], null, { 2: [alkene.atom(a.h.id)] }, [2]);
+  return mechanism(doc, short ? [] : ['pi', 'leaving', 'bridge', 'open', 'leaving'], null);
 }
 
 /**
@@ -347,7 +353,7 @@ function drawRadical(d, a, short) {
   const l3 = pen(d, a);
   const alkene = l3.alkene(); l3.plus(); const br = l3.single('Br');
   l3.step();
-  const rad = l3.alkene({ radical: 'Br' }); l3.plus(); const hbr2 = l3.hx('Br');
+  const rad = l3.alkene({ onH: 'Br', radical: true }); l3.plus(); const hbr2 = l3.hx('Br');
   l3.step(); l3.molecule(out, out.atoms.map((t) => t.id), true); l3.plus(); l3.single('Br');
   const pi = /** @type {string} */ (alkene.bonds.get(a.pi.id)), h = alkene.atom(a.h.id), c = rad.atom(a.c.id);
   half(l3, { mark: br.rad[0] }, { between: [br.id, h] }, 1);
@@ -476,16 +482,12 @@ function choose(d, reaction, text, products, k) {
 }
 
 /**
- * The drawing with its arrows' roles, the C–H bond a π arrow forms (the first arrow's, or several by place), the
- * other atoms an arrow may go to, and the arrows never asked (by the arrows' places).
+ * The drawing with its arrows' roles and the C–H bond a π arrow forms (the first arrow's, or several by place).
  * @param {M.Doc} doc @param {string[]} roles @param {[string, string] | Record<number, [string, string]> | null} ch
- * @param {Record<number, string[]>} [either] @param {number[]} [optional]
  */
-const mechanism = (doc, roles, ch, either = {}, optional = []) => ({
+const mechanism = (doc, roles, ch) => ({
   doc, roles: Object.fromEntries(doc.curvedArrows.map((c, i) => [c.id, roles[i]])),
   forms: Object.fromEntries(Object.entries(Array.isArray(ch) ? { 0: ch } : ch ?? {}).map(([i, pair]) => [doc.curvedArrows[Number(i)].id, pair])),
-  either: Object.fromEntries(Object.entries(either).map(([i, ids]) => [doc.curvedArrows[Number(i)].id, ids])),
-  optional: optional.map((i) => doc.curvedArrows[i].id),
 });
 
 /**

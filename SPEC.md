@@ -89,11 +89,10 @@ Ces critères sont des listes ordonnées : une famille y ajoute des entrées et 
 Le menu Exercice ouvre aussi Mécanismes : des mécanismes à compléter, sur les alcènes, sans réarrangement (chapitre 7 du manuel) :
 - **Addition de HX** (HCl, HBr, HI), en deux étapes par le carbocation (figure 7.6) ;
 - **Hydratation acide** (H₂O, H₂SO₄), en trois étapes (figure 7.14) : alcène + H₃O⁺ → carbocation + H₂O → ion oxonium + H₂O (le solvant, une base) ⇌ alcool + H₃O⁺ régénéré.
-- **Addition de X₂** (Br₂, Cl₂ ; CH₂Cl₂), en deux étapes par l'ion ponté (figures 7.23 et 7.24) :
-  - alcène + X–X, polarisé par induction → ion bromonium ou chloronium (un cycle de trois, X⁺) + X⁻ ;
+- **Addition de X₂** (Br₂, Cl₂ ; CH₂Cl₂), en trois étapes, comme la figure 7.23 (et 7.24) :
+  - alcène + X–X, polarisé par induction → le carbocation, X sur le carbone qui porte le plus de H, + sur l'autre (entre crochets dans la figure : il ne respecte pas l'octet), + X⁻ ; deux flèches, π vers le X le plus proche et X–X vers l'autre ;
+  - dans la même molécule, un doublet de ce X ferme le pont sur C⁺ → l'ion bromonium ou chloronium (un cycle de trois, X⁺) ;
   - X⁻ ouvre le pont sur le carbone le plus substitué → dihalogénure vicinal (addition anti).
-  
-  L'étape 1 compte deux flèches, comme la figure 7.23 : π vers le X le plus proche, X–X vers l'autre. La figure dessine à part, sur le carbocation primaire entre crochets, la flèche du doublet qui ferme le pont : elle est juste si on la dessine, vers l'un ou l'autre carbone, mais jamais demandée.
 - **Hydrobromation radicalaire** (HBr, ROOR, hν ou Δ), en demi-flèches sur trois lignes titrées comme la figure 7.12 :
   - Amorçage : RO–OR → 2 RO•, avec son coefficient ;
   - Propagation, étape 1 : RO• + H–Br → RO–H + Br• ;

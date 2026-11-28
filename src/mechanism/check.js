@@ -12,17 +12,15 @@ import { fr } from '../i18n/fr.js';
  * @typedef {import('../model.js').Doc} Doc
  * @typedef {import('../model.js').CurvedArrow} CurvedArrow
  * @typedef {import('../naming/graph.js').Graph} Graph
- * @typedef {{doc: Doc, roles: Record<string, string>, forms?: Record<string, [string, string]>, either?: Record<string, string[]>, optional?: string[], titles?: string[]}} Mechanism
+ * @typedef {{doc: Doc, roles: Record<string, string>, forms?: Record<string, [string, string]>, titles?: string[]}} Mechanism
  *   roles: what each expected curved arrow does (pi, leaving, attack); forms: the bond an arrow drawn to an atom
  *   forms, where it matters (π drawn to the H, as in the textbooks, forms the C–H bond on the carbon with more H);
- *   either: other atoms an arrow may go to as well (the bridge of a bromonium ion closes on either carbon);
- *   optional: arrows right when drawn, never asked (figure 7.23 closes the bridge apart, on a carbocation in brackets);
  *   titles: how the textbook names each step, one per reaction arrow (Amorçage, Propagation, étape 1…)
  * @typedef {{code: string, at: 'state' | 'step', step: number, role?: string, ids: string[], params: Record<string, string | number>}} Finding
  *   at, step: a species' state (0: the reactants) or an arrow's step (1: the first); ids: what to outline
  * @typedef {{kind: 'pair' | 'bond' | 'atom' | 'new', atoms: string[]}} End where an arrow starts or ends, in the expected
  *   drawing's atoms: a lone pair on an atom, a bond, an atom, or a bond being formed
- * @typedef {{from: End, to: End, also?: End[]}} Move also: other ends as right as `to`
+ * @typedef {{from: End, to: End}} Move
  */
 
 const HALOGENS = ['F', 'Cl', 'Br', 'I'];
@@ -250,7 +248,6 @@ const same = (/** @type {End} */ p, /** @type {End} */ q) => p.kind === q.kind &
  * @param {End} to @param {Move} e
  */
 function fits(to, e) {
-  if (e.also?.some((t) => fits(to, { from: e.from, to: t }))) return true;
   if (same(to, e.to)) return true;
   const formed = to.kind === 'new' ? to : e.to.kind === 'new' ? e.to : null;
   const atom = to.kind === 'atom' ? to : e.to.kind === 'atom' ? e.to : null;
@@ -298,14 +295,13 @@ function arrows(doc, ids, answer, wantIds, maps, step) {
   const own = naming(answer.doc, (a) => a);
   const want = expected.map((c) => {
     const formed = answer.forms?.[c.id];
-    const also = answer.either?.[c.id]?.map((a) => ({ kind: /** @type {const} */ ('atom'), atoms: [own(a)] }));
-    return { c, move: { from: end(answer.doc, c.from, own), to: formed ? { kind: /** @type {const} */ ('new'), atoms: formed.map(own).sort() } : end(answer.doc, c.to, own), also } };
+    return { c, move: { from: end(answer.doc, c.from, own), to: formed ? { kind: /** @type {const} */ ('new'), atoms: formed.map(own).sort() } : end(answer.doc, c.to, own) } };
   });
   /** @type {Finding[] | null} */
   let best = null;
   for (const map of mappings(maps)) {
     const id = naming(doc, (a) => map.get(a) ?? `?${a}`);
-    const found = compare(drawn.map((c) => ({ c, move: { from: end(doc, c.from, id), to: end(doc, c.to, id) } })), want, answer.roles, step, (c) => said(answer.doc, c), answer.optional);
+    const found = compare(drawn.map((c) => ({ c, move: { from: end(doc, c.from, id), to: end(doc, c.to, id) } })), want, answer.roles, step, (c) => said(answer.doc, c));
     if (!best || found.length < best.length) best = found;
     if (!best.length) break;
   }
@@ -329,14 +325,12 @@ function said(doc, c) {
 
 /**
  * Drawn arrows against the expected ones: first those drawn right (a half arrow said so), then for each one
- * missing, an arrow from its electrons to the wrong place, one the other way round, or none (an optional one may be
- * left out); what is left is too many.
+ * missing, an arrow from its electrons to the wrong place, one the other way round, or none; what is left is too many.
  * @param {{c: CurvedArrow, move: Move}[]} drawn @param {{c: CurvedArrow, move: Move}[]} expected
  * @param {Record<string, string>} roles @param {number} step @param {(c: CurvedArrow) => Record<string, string | number>} params what a message says of an expected arrow
- * @param {string[]} [optional] the expected arrows that may be left out
  * @returns {Finding[]}
  */
-function compare(drawn, expected, roles, step, params, optional = []) {
+function compare(drawn, expected, roles, step, params) {
   /** @type {Finding[]} */
   const found = [];
   const left = [...drawn];
@@ -356,7 +350,6 @@ function compare(drawn, expected, roles, step, params, optional = []) {
       continue;
     }
     const r = take((d) => d.move.from.atoms.every((a) => e.move.to.atoms.includes(a)) && d.move.to.atoms.some((a) => e.move.from.atoms.includes(a)));
-    if (!r && optional.includes(e.c.id)) continue;
     finding(r ? 'reversed' : 'missingArrow', e.c, r?.c);
   }
   for (const d of left) found.push({ code: 'extraArrow', at: 'step', step, ids: [d.c.id], params: {} });
