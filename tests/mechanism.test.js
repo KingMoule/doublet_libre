@@ -170,8 +170,8 @@ test('messages name the species of the mechanism: HBr and Br⁻, the bromine, th
 
 test('every finding has its message, and each arrow its own by role', () => {
   const F = /** @type {Record<string, any>} */ (fr.mechanism.findings);
-  for (const code of ['steps', 'missingSpecies', 'extraSpecies', 'cationPosition', 'charge', 'isomer', 'otherReaction', 'otherSpecies', 'noAlkene', 'undecided', 'otherAlkene', 'reversed', 'markovnikovArrow', 'halfArrow', 'extraArrow']) {
+  for (const code of ['steps', 'missingSpecies', 'extraSpecies', 'cationPosition', 'charge', 'radical', 'radicalPosition', 'twice', 'isomer', 'otherReaction', 'otherSpecies', 'noAlkene', 'undecided', 'otherAlkene', 'reversed', 'markovnikovArrow', 'halfArrow', 'extraArrow']) {
     assert.equal(typeof F[code], 'function', code);
   }
-  for (const code of ['missingArrow', 'wrongTarget']) for (const role of ['pi', 'leaving', 'attack', 'base', 'bridge', 'open']) assert.equal(typeof F[code][role], 'function', `${code}.${role}`);
+  for (const code of ['missingArrow', 'wrongTarget']) for (const role of ['pi', 'leaving', 'attack', 'base', 'bridge', 'open', 'homolysis', 'radical', 'half']) assert.equal(typeof F[code][role], 'function', `${code}.${role}`);
 });

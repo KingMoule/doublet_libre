@@ -53,7 +53,8 @@ export function answerMechanism(item, doc) {
   const params = { ...f.params, reaction: item.reaction, last: product };
   const say = /** @type {Record<string, any>} */ (X.findings)[other ? 'otherReaction' : f.code];
   const text = other ? say({ ...params, other }) : typeof say === 'function' ? say(params) : say[/** @type {string} */ (f.role)](params);
-  const where = f.code === 'steps' ? '' : f.at === 'step' ? X.step(f.step) : X.state(f.step, steps);
+  const { titles } = item.answer;
+  const where = f.code === 'steps' ? '' : f.at === 'step' ? X.step(f.step, titles) : X.state(f.step, steps, titles);
   return { verdict: 'wrong', title: X.wrong, lines: [where ? `${where} : ${text}` : text], ids: f.ids };
 }
 
@@ -66,7 +67,8 @@ export function solution(item) {
   const steps = reaction === 'hx' ? (short ? [S.hx.product(x, product)] : [S.hx.first(x, cation), S.hx.second(x, product)])
     : reaction === 'hydration' ? (short ? [S.hydration.product(product)] : [S.hydration.first(cation), S.hydration.second(), S.hydration.third(product)])
       : reaction === 'halogenation' ? (short ? [S.halogenation.product(x, product)] : [S.halogenation.first(x), S.halogenation.second(x, product)])
-        : [/** @type {Record<string, any>} */ (S)[reaction](product),
+        : reaction === 'radical' ? (short ? [S.radical.product(product)] : [S.radical.initiation(), S.radical.first(), S.radical.second(cation, product)])
+          : [/** @type {Record<string, any>} */ (S)[reaction](product),
           ...(style === 'substrate' ? [S.back[reaction === 'hydrogenation' ? 'any' : 'cut' in net ? 'cut' : 'add'](item.alkene)] : [])];
   return { doc: structuredClone(item.answer.doc), steps };
 }
