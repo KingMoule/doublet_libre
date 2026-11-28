@@ -37,11 +37,11 @@ test('an alkyne is drawn straight through its triple bond, its products in zigza
   }
 });
 
-test('the alkynes have their reactions in the menu; Réactifs waits for a fourth reaction to choose among', () => {
+test('the alkynes have their reactions in the menu; with four to choose among, Réactifs too', () => {
   for (const r of PLAIN) {
     assert.ok(REACTIONS.includes(/** @type {any} */ (r)) && familyOf(r) === 'alkyne', r);
-    assert.deepEqual(stylesOf(r), ['progressive', 'product', 'substrate'], r);
-    assert.deepEqual(series(`${r}-progressive`, 4).items.map((i) => i.style), [...Array(7).fill('product'), ...Array(3).fill('substrate')], r);
+    assert.deepEqual(stylesOf(r), ['progressive', 'product', 'reagents', 'substrate'], r);
+    assert.deepEqual(series(`${r}-progressive`, 4).items.map((i) => i.style), [...Array(4).fill('product'), ...Array(3).fill('reagents'), ...Array(3).fill('substrate')], r);
     assert.ok(LEVELS.includes(`${r}-substrate`), r);
   }
   assert.equal(familyOf('hx'), 'alkene');
@@ -74,6 +74,13 @@ test('Substrat asks for an alkyne, and takes any that gives the product', () => 
   const it = /** @type {Item} */ (items.find((i) => i.reaction === 'alkynehydrogenation'));
   assert.equal(answerReagents(it, 'alkynehydrogenation').verdict, 'right');
   assert.match(answerReagents(it, 'hydrogenation').lines[0], /^Ces conditions ne donneraient pas ce produit/);
+  // Réactifs: four alkyne reactions, the right one among them.
+  for (const r of items.filter((i) => i.style === 'reagents')) {
+    const ids = r.choices?.map((c) => c.reaction) ?? [];
+    assert.ok(ids.length === 4 && ids.includes(r.reaction) && ids.every((x) => familyOf(x) === 'alkyne'), r.alkene);
+    assert.equal(answerReagents(r, r.reaction).verdict, 'right', r.alkene);
+    for (const x of ids.filter((y) => y !== r.reaction)) assert.equal(answerReagents(r, x).verdict, 'wrong', `${r.alkene} ${x}`);
+  }
   // The solution of a substrate tells how to go back to the triple bond.
   const back = /** @type {Item} */ (items.find((i) => i.style === 'substrate' && i.reaction === 'alkyneoxidation'));
   if (back) assert.match(solution(back).steps[1], /triple liaison/);
