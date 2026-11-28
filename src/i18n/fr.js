@@ -447,7 +447,7 @@ export const fr = {
       // X₂, as figures 7.23 and 7.24 tell it.
       halogenation: {
         /** @param {string} x */
-        first: (x) => `Étape 1 : à l’approche de l’alcène, la liaison ${x}–${x} se polarise (dipôle induit). Le doublet π (nucléophile) attaque le ${x} le plus proche (δ+, électrophile), et la liaison ${x}–${x} se rompt vers l’autre ${x}, qui part en ${x}⁻. Un doublet du ${x} attaqué se lie à l’autre carbone : il se forme l’ion ${x === 'Br' ? 'bromonium' : 'chloronium'}, un ion ponté où tous les atomes respectent l’octet, plus stable qu’un carbocation.`,
+        first: (x) => `Étape 1 : à l’approche de l’alcène, la liaison ${x}–${x} se polarise (dipôle induit). Le doublet π (nucléophile) attaque le ${x} le plus proche (δ+, électrophile), et la liaison ${x}–${x} se rompt vers l’autre ${x}, qui part en ${x}⁻. Le carbocation qui se formerait est instable : il ne respecte pas l’octet. Un doublet du ${x} attaqué se lie aussitôt à ce carbone, et il se forme l’ion ${x === 'Br' ? 'bromonium' : 'chloronium'}, un ion ponté où tous les atomes respectent l’octet (figure 7.23).`,
         /** @param {string} x @param {string} product */
         second: (x, product) => `Étape 2 : un doublet de ${x}⁻ (nucléophile) attaque le carbone le plus substitué de l’ion ponté (électrophile), du côté opposé au pont ; la liaison C–${x} du pont se rompt vers le ${x}. Les deux ${x} s’additionnent de part et d’autre de la double liaison (addition anti). Produit : ${product}.`,
         /** @param {string} x @param {string} product */

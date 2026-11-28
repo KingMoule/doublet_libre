@@ -93,7 +93,7 @@ Le menu Exercice ouvre aussi Mécanismes : des mécanismes à compléter, sur le
   - alcène + X–X, polarisé par induction → ion bromonium ou chloronium (un cycle de trois, X⁺) + X⁻ ;
   - X⁻ ouvre le pont sur le carbone le plus substitué → dihalogénure vicinal (addition anti).
   
-  Le pont se ferme sur l'un ou l'autre carbone : la flèche π fait la liaison avec l'autre.
+  L'étape 1 compte deux flèches, comme la figure 7.23 : π vers le X le plus proche, X–X vers l'autre. La figure dessine à part, sur le carbocation primaire entre crochets, la flèche du doublet qui ferme le pont : elle est juste si on la dessine, vers l'un ou l'autre carbone, mais jamais demandée.
 
 Les réactions dont le cours ne demande pas le mécanisme se font en **réaction globale**. Le manuel écrit leurs conditions sur la flèche :
 - **hydroboration-oxydation**, « 1) BH₃ 2) H₂O₂, OH⁻ », anti-Markovnikov (figure 7.15) ;
