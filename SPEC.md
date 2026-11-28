@@ -107,7 +107,16 @@ Les réactions dont le cours ne demande pas le mécanisme se font en **réaction
 - **oxydation douce**, « KMnO₄, H₂O, OH⁻ », qui donne un diol vicinal (figure 7.26) ;
 - **époxydation**, « MCPBA » (figure 7.32) ;
 - **ozonolyse réductrice**, « 1) O₃ 2) Zn, H₃O⁺ » (figure 7.30) ;
-- **oxydation forte**, « KMnO₄ conc., H₃O⁺ », ou ozonolyse oxydante « 1) O₃ 2) H₂O₂, H₃O⁺ » : les acides, et CO₂ et H₂O pour un CH₂ (figures 7.28 et 7.30).
+- **oxydation forte**, « KMnO₄ conc., H₃O⁺ », ou ozonolyse oxydante « 1) O₃ 2) H₂O₂, H₃O⁺ » : les acides, et CO₂ et H₂O pour un CH₂ (figures 7.28 et 7.30) ; pas sur l'éthène.
+
+Et pour les **alcynes** (section 7.6), sous leur propre en-tête du menu Réaction :
+- **hydrogénation**, « H₂ (excès), Pt », jusqu'à l'alcane (figure 7.37 a) ;
+- **hydroboration-oxydation**, l'énol anti-Markovnikov puis son aldéhyde (figure 7.36 b) ;
+- **oxydation**, « KMnO₄ conc., H₃O⁺ » ou « 1) O₃ 2) H₂O », les acides de R–C≡C–R (figure 7.38).
+
+Un alcyne vient d'une petite recette (`src/mechanism/alkynes.js`) : une chaîne de 2 à 7 carbones, une triple liaison, au plus deux méthyles ou éthyles, jamais sur un carbone de la triple liaison ; 8 carbones au plus. Il est dessiné deux fois avec les mêmes atomes : droit à la triple liaison (ses carbones sp) pour l'alcyne, en zigzag pour ses produits. Le style Réactifs attend qu'une famille ait quatre réactions au moins ; les alcynes l'auront avec leurs mécanismes.
+
+Un acide se nomme d'après l'aldéhyde de mêmes carbones : -al devient -oïque, -carbaldéhyde -carboxylique (acide propanoïque, acide butanedioïque).
 
 **Table des réactions** (`src/mechanism/reactions.js`, pur) : le résultat net de chaque réaction sur les deux carbones de la double liaison. Pour une addition, ce que reçoit chacun, celui qui porte le plus de H d'abord ; ou un O qui les ponte ; ou une coupure, avec un C=O sur chacun. La table donne :
 - les produits dessinés ;
@@ -180,3 +189,4 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 15 | Réactions des alcènes sans mécanisme (hydroboration, hydrogénation, oxydations douce et forte, ozonolyse, époxydation) : table du résultat net, styles Produit, Réactifs et Substrat | Chaque produit construit d'après sa figure ; un mauvais produit, un mauvais alcène et de mauvaises conditions avec leur retour, dans l'app ; `edges.mjs` vérifie la place de chaque style | faite |
 | 16 | Addition de X₂ par l'ion ponté : la correction connaît le pont (se fermant sur l'un ou l'autre carbone), son ouverture sur le carbone le plus substitué, et dit chaque flèche par la liaison qu'elle rompt | Les figures 7.23 et 7.24 construites à la main ; chaque mécanisme généré passe sa propre correction ; un numéro Flèches fait dans l'app, avec le pont fermé sur l'autre carbone et Cl⁻ sur le mauvais | faite |
 | 17 | Hydrobromation radicalaire (figure 7.12) : mécanisme sur plusieurs lignes, électrons célibataires et demi-flèches dans la correction, atome R, coefficient (2 RO•), titres des étapes, générateur | La figure 7.12 construite à la main, chaque oubli typique avec son retour ; chaque mécanisme généré passe sa propre correction ; un numéro Flèches fait dans l'app, avec une flèche pleine au lieu d'une demi-flèche | faite |
+| 18 | Alcynes : substrats dessinés droits, réactions sans mécanisme (hydrogénation, hydroboration, oxydation), menu Réaction en deux en-têtes ; puis HX et Br₂ (1 ou 2 éq.), l'hydratation avec la tautomérie, l'ion acétylure et l'élongation | Chaque produit construit d'après sa figure ; un mauvais alcyne en Substrat avec son retour, dans l'app ; puis chaque mécanisme à la main avant son générateur | en cours |

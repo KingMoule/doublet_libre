@@ -6,7 +6,8 @@ import { STYLE, textWidth } from '../render.js';
 import { atomsOf, named, parts, sameSet } from './check.js';
 import { series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
-import { apex, outcome, addition as sides } from './reactions.js';
+import { apex, familyOf, outcome, addition as sides } from './reactions.js';
+import { alkynes } from './alkynes.js';
 import { nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
 
@@ -19,7 +20,8 @@ import { fr } from '../i18n/fr.js';
  * textbook would not decide, and those of more than 8 carbons, are left out. An item is the whole mechanism or
  * reaction with parts taken away, as its style says.
  * @typedef {import('./check.js').Mechanism} Mechanism
- * @typedef {'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'epoxidation' | 'ozonolysis' | 'cleavage'} Reaction
+ * @typedef {'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'epoxidation' | 'ozonolysis' | 'cleavage'
+ *   | 'alkynehydrogenation' | 'alkynehydroboration' | 'alkyneoxidation'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
@@ -29,12 +31,19 @@ import { fr } from '../i18n/fr.js';
  *   choose from (Réactifs)
  */
 
-export const REACTIONS = /** @type {Reaction[]} */ (['hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'epoxidation', 'ozonolysis', 'cleavage']);
+export const REACTIONS = /** @type {Reaction[]} */ (['hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'epoxidation', 'ozonolysis', 'cleavage',
+  'alkynehydrogenation', 'alkynehydroboration', 'alkyneoxidation']);
 /** The reactions whose mechanism is learnt; the others go without one. */
 const MECHANISMS = ['hx', 'hydration', 'halogenation', 'radical'];
 export const STYLES = ['progressive', 'arrows', 'structures', 'complete', 'product', 'reagents', 'substrate'];
-/** The styles of a reaction: those of a mechanism, or the product, the conditions and the substrate of a global reaction. @param {string} reaction */
-export const stylesOf = (reaction) => (MECHANISMS.includes(reaction) ? STYLES.slice(0, 5) : ['progressive', 'product', 'reagents', 'substrate']);
+/**
+ * The styles of a reaction: those of a mechanism, or the product, the conditions and the substrate of a global
+ * reaction; the conditions only when its family has four reactions at least to choose among (the alkynes have
+ * three for now).
+ * @param {string} reaction
+ */
+export const stylesOf = (reaction) => (MECHANISMS.includes(reaction) ? STYLES.slice(0, 5)
+  : REACTIONS.filter((r) => familyOf(r) === familyOf(reaction)).length >= 4 ? ['progressive', 'product', 'reagents', 'substrate'] : ['progressive', 'product', 'substrate']);
 /** A level is a reaction and one of its styles: hx-progressive, hydration-arrows, ozonolysis-substrate… */
 export const LEVELS = REACTIONS.flatMap((r) => stylesOf(r).map((s) => `${r}-${s}`));
 const PROGRESSIVE = /** @type {Style[]} */ (['arrows', 'arrows', 'arrows', 'structures', 'structures', 'structures', 'complete', 'complete', 'product', 'product']);
@@ -371,14 +380,15 @@ function stack(docs, titles) {
 }
 
 /**
- * A reaction whose mechanism the course leaves out, as its global reaction: the alkene, the conditions over and
- * under the arrow as the textbook writes them, the products that reactions.js makes, left to right with + between.
+ * A reaction whose mechanism the course leaves out, as its global reaction: the alkene or alkyne, the conditions
+ * over and under the arrow as the textbook writes them, the products that reactions.js makes, left to right with +
+ * between, from the substrate drawn in zigzag (bent: an alkyne's products have no sp carbon left).
  * Null when two atoms of a product would stand on top of each other.
  * @param {M.Doc} d @param {Addition} a @param {Reaction} reaction @param {string[]} conditions over and under
- * @returns {Mechanism | null}
+ * @param {M.Doc} bent @returns {Mechanism | null}
  */
-function drawPlain(d, a, reaction, [above, below]) {
-  const out = /** @type {M.Doc} */ (outcome(d, reaction));
+function drawPlain(d, a, reaction, [above, below], bent) {
+  const out = /** @type {M.Doc} */ (outcome(bent, reaction));
   if (crowded(out)) return null;
   const molecules = parts(out, out.atoms.map((t) => t.id)).map((m) => m.ids);
   const p = pen(d, a);
@@ -454,22 +464,28 @@ export function series(level, seed, count = 10) {
   const seen = new Set();
   for (let chunk = 0; items.length < count; chunk++) {
     if (chunk > 50) throw new Error(`mechanism: no ${level} after ${chunk} chunks`);
-    for (const { doc: d, name } of namingSeries('alkenes', seed * 53 + chunk, 10).items) {
+    // The alkenes of the nomenclature generator, or alkynes drawn twice (alkynes.js).
+    const substrates = familyOf(reaction) === 'alkyne' ? alkynes(seed * 53 + chunk, 10)
+      : namingSeries('alkenes', seed * 53 + chunk, 10).items.map((it) => ({ doc: it.doc, bent: it.doc, name: it.name }));
+    for (const { doc: d, bent, name } of substrates) {
       if (items.length >= count || seen.has(name) || d.atoms.filter((t) => t.element === 'C').length > 8) continue;
       const a = addition(d, reaction);
       // An oxonium needs room for its two H. X⁻ opens the bridge on the more substituted carbon: two carbons
       // with as many H, but different, would leave it to chance (as hydroboration's tie says).
-      if (!a || (reaction === 'hydration' && !a.hs) || (reaction === 'halogenation' && !sides(d, 'hydroboration'))) continue;
+      // Figure 7.38 oxidizes R–C≡C–R only, no H on the triple bond; figure 7.28 cuts alkenes with an R (not éthène).
+      if (!a || (reaction === 'hydration' && !a.hs) || (reaction === 'halogenation' && !sides(d, 'hydroboration'))
+        || (reaction === 'alkyneoxidation' && M.hydrogenCount(d, a.h) > 0) || (reaction === 'cleavage' && M.hydrogenCount(d, a.c) === 2)) continue;
       const i = items.length;
-      const style = chosen !== 'progressive' ? /** @type {Style} */ (chosen) : plain ? PLAIN_PROGRESSIVE[i % 10] : PROGRESSIVE[i % 10];
+      // Progressive: a style the reaction has not (Réactifs, for the alkynes) gives the product to draw.
+      const turn = plain ? PLAIN_PROGRESSIVE[i % 10] : PROGRESSIVE[i % 10];
+      const style = chosen !== 'progressive' ? /** @type {Style} */ (chosen) : stylesOf(reaction).includes(turn) ? turn : 'product';
       const x = reaction === 'hx' ? HALIDES[(seed + i) % HALIDES.length] : reaction === 'halogenation' ? HALOGENS[(seed + i) % 2] : reaction === 'radical' ? 'Br' : '';
       const ways = /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[reaction] ?? [];
       const conditions = ways[(seed + i) % (ways.length || 1)];
       const short = style === 'product';
-      const answer = plain ? drawPlain(d, a, reaction, conditions) : reaction === 'hx' ? drawHX(d, a, x, short)
+      const answer = plain ? drawPlain(d, a, reaction, conditions, bent) : reaction === 'hx' ? drawHX(d, a, x, short)
         : reaction === 'hydration' ? drawHydration(d, a, short) : reaction === 'radical' ? drawRadical(d, a, short) : drawHalogen(d, a, x, short);
       if (!answer) continue;
-      seen.add(name);
       const { states: all, steps: arrows } = M.regions(answer.doc);
       const later = arrows.map((_, k) => k + 1), made = arrows.map((s) => s.to);
       // What each style takes away: the curved arrows, what each step makes, the product or the alkene. The arrows
@@ -485,6 +501,9 @@ export function series(level, seed, count = 10) {
       const product = plain ? named(answer.doc, last) : nameOf(toGraph(answer.doc, organic)).name;
       const reagent = plain ? written(conditions) : { hx: `H${x}`, halogenation: `${x}₂`, radical: fr.mechanism.radical.reagent, hydration: fr.mechanism.water }[reaction] ?? '';
       const choices = style === 'reagents' ? choose(d, reaction, reagent, parts(answer.doc, last).map((m) => m.g), seed + i) : undefined;
+      // Réactifs wants three conditions at least: with fewer reactions that apply (an alkyne), another substrate.
+      if (choices && choices.length < 3) continue;
+      seen.add(name);
       items.push({ reaction, style, alkene: name, reagent, x, product, cation: a.cation, substrate: d, given, answer, steps: style === 'arrows' || style === 'complete' ? later : [], choices });
     }
   }

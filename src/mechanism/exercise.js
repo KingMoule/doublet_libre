@@ -2,7 +2,7 @@
 import { fr } from '../i18n/fr.js';
 import * as M from '../model.js';
 import { checkMechanism, checkSubstrate, named, parts, sameSet } from './check.js';
-import { NET, outcome } from './reactions.js';
+import { NET, familyOf, outcome } from './reactions.js';
 
 /**
  * What a mechanism exercise shows: the verdict on a drawing, with the first thing wrong and what to
@@ -44,7 +44,7 @@ function otherReaction(item, doc) {
 
 /** The drawing against the expected mechanism: right, or the first thing wrong, said where it is. @param {Item} item @param {M.Doc} doc @returns {Answer} */
 export function answerMechanism(item, doc) {
-  const [f] = item.style === 'substrate' ? checkSubstrate(doc, item.answer, (d) => outcome(d, item.reaction)) : checkMechanism(doc, item.answer, item.steps);
+  const [f] = item.style === 'substrate' ? checkSubstrate(doc, item.answer, (d) => outcome(d, item.reaction), familyOf(item.reaction)) : checkMechanism(doc, item.answer, item.steps);
   if (!f) return { verdict: 'right', title: fr.exercise.right, lines: [], ids: [] };
   const { states, steps } = M.regions(item.answer.doc);
   const product = f.at === 'state' && f.step === states.length - 1;
@@ -69,6 +69,6 @@ export function solution(item) {
       : reaction === 'halogenation' ? (short ? [S.halogenation.product(x, product)] : [S.halogenation.first(x), S.halogenation.second(x, product)])
         : reaction === 'radical' ? (short ? [S.radical.product(product)] : [S.radical.initiation(), S.radical.first(), S.radical.second(cation, product)])
           : [/** @type {Record<string, any>} */ (S)[reaction](product),
-          ...(style === 'substrate' ? [S.back[reaction === 'hydrogenation' ? 'any' : 'cut' in net ? 'cut' : 'add'](item.alkene)] : [])];
+          ...(style === 'substrate' ? [(/** @type {Record<string, (s: string) => string>} */ (S.back)[reaction] ?? S.back[reaction === 'hydrogenation' ? 'any' : 'cut' in net ? 'cut' : 'add'])(item.alkene)] : [])];
   return { doc: structuredClone(item.answer.doc), steps };
 }
