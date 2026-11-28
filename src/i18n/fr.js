@@ -481,9 +481,11 @@ export const fr = {
       // X₂, as figures 7.23 and 7.24 tell it.
       halogenation: {
         /** @param {string} x */
-        first: (x) => `Étape 1 : à l’approche de l’alcène, la liaison ${x}–${x} se polarise (dipôle induit). Le doublet π (nucléophile) attaque le ${x} le plus proche (δ+, électrophile), et la liaison ${x}–${x} se rompt vers l’autre ${x}, qui part en ${x}⁻. Le carbocation qui se formerait est instable : il ne respecte pas l’octet. Un doublet du ${x} attaqué se lie aussitôt à ce carbone, et il se forme l’ion ${x === 'Br' ? 'bromonium' : 'chloronium'}, un ion ponté où tous les atomes respectent l’octet (figure 7.23).`,
+        first: (x) => `Étape 1 : à l’approche de l’alcène, la liaison ${x}–${x} se polarise (dipôle induit). Le doublet π (nucléophile) attaque le ${x} le plus proche (δ+, électrophile), et la liaison ${x}–${x} se rompt vers l’autre ${x}, qui part en ${x}⁻. Le ${x} se lie au carbone qui porte le plus de H : il se forme le carbocation le plus substitué, instable, car il ne respecte pas l’octet.`,
+        /** @param {string} x */
+        second: (x) => `Étape 2, dans la même molécule : un doublet du ${x} attaque le carbone qui porte la charge +. Il se forme l’ion ${x === 'Br' ? 'bromonium' : 'chloronium'}, un ion ponté plus stable, où tous les atomes respectent l’octet (figure 7.23).`,
         /** @param {string} x @param {string} product */
-        second: (x, product) => `Étape 2 : un doublet de ${x}⁻ (nucléophile) attaque le carbone le plus substitué de l’ion ponté (électrophile), du côté opposé au pont ; la liaison C–${x} du pont se rompt vers le ${x}. Les deux ${x} s’additionnent de part et d’autre de la double liaison (addition anti). Produit : ${product}.`,
+        third: (x, product) => `Étape 3 : un doublet de ${x}⁻ (nucléophile) attaque le carbone le plus substitué de l’ion ponté (électrophile), du côté opposé au pont ; la liaison C–${x} du pont se rompt vers le ${x}. Les deux ${x} s’additionnent de part et d’autre de la double liaison (addition anti). Produit : ${product}.`,
         /** @param {string} x @param {string} product */
         product: (x, product) => `Un ${x} se lie à chaque carbone de la double liaison, par un ion ponté, de part et d’autre (addition anti). Produit : ${product}.`,
       },
@@ -530,8 +532,10 @@ export const fr = {
       extraSpecies: () => 'Une espèce de trop : chacune vient de l’étape d’avant.',
       /** @param {{name: string}} p */
       twice: ({ name }) => (name ? `${name} est déjà dessiné : une seule fois, avec son coefficient devant (2 ${name}).` : 'Cette espèce est déjà dessinée : une seule fois, avec son coefficient devant.'),
-      /** @param {{charged: string}} p */
-      cationPosition: ({ charged }) => (charged === 'C+' ? 'Le H se lie au carbone de la double liaison qui porte le plus de H : le carbocation le plus substitué, le plus stable, se forme (Markovnikov).'
+      // The + elsewhere: the carbocation of HX or hydration (the H on the carbon with more H), of X₂ (the X on it).
+      /** @param {{charged: string, reaction?: string}} p */
+      cationPosition: ({ charged, reaction }) => (charged === 'C+' ? (['halogenation', 'alkynebr2'].includes(reaction ?? '') ? 'Le Br se lie au carbone de la double liaison qui porte le plus de H : le carbocation le plus substitué, le plus stable, se forme.'
+        : 'Le H se lie au carbone de la double liaison qui porte le plus de H : le carbocation le plus substitué, le plus stable, se forme (Markovnikov).')
         : charged === 'O+' ? 'La charge + est sur l’atome qui fait une liaison de plus que d’habitude : l’oxygène à trois liaisons de l’ion oxonium.'
           : `La charge + est sur ${ELEMENTS[charged.slice(0, -1)] ?? charged} du pont, qui fait deux liaisons au lieu d’une.`),
       /** @param {{charged: string}} p */
@@ -578,7 +582,7 @@ export const fr = {
         leaving: ({ el, bond }) => { const [first] = bond.split('–'); return `Il manque la flèche de la liaison ${bond} vers ${ELEMENTS[el] ?? el} : sans elle, le ${first} aurait ${first === 'C' ? 'cinq' : 'deux'} liaisons.`; },
         /** @param {{source: string}} p */ attack: ({ source }) => `Il manque la flèche d’un doublet de ${source} vers le carbocation.`,
         /** @param {{source: string}} p */ base: ({ source }) => `Il manque la flèche d’un doublet de ${source} (la base, le solvant) vers un H de l’ion oxonium.`,
-        bridge: () => 'Il manque la flèche d’un doublet de l’halogène attaqué vers l’autre carbone de la double liaison : elle ferme le pont de l’ion ponté (figure 7.23).',
+        bridge: () => 'Il manque la flèche d’un doublet de l’halogène vers le carbone qui porte la charge + : elle ferme le pont de l’ion ponté (figure 7.23).',
         /** @param {{source: string}} p */ open: ({ source }) => `Il manque la flèche d’un doublet de ${source} vers le carbone le plus substitué de l’ion ponté.`,
         // Half arrows (figure 7.12): homolysis, a bond breaking, an electron to each atom; radical, the single
         // electron of a radical toward the bond it forms; half, an electron of a bond toward that same new bond.
@@ -599,7 +603,7 @@ export const fr = {
         leaving: ({ el, bond }) => { const [first, second] = bond.split('–'); return first === second ? `Les électrons de la liaison ${bond} partent avec le ${el} le plus éloigné (δ−).` : `Les électrons de la liaison ${bond} partent avec ${ELEMENTS[el] ?? el}, plus électronégatif.`; },
         /** @param {{source: string}} p */ attack: ({ source }) => `${source} attaque le carbone qui porte la charge +.`,
         /** @param {{source: string}} p */ base: ({ source }) => `${source}, la base, arrache un H de l’ion oxonium : sa flèche pointe vers ce H.`,
-        bridge: () => 'Un doublet de l’halogène attaqué se lie à l’autre carbone de la double liaison, pour fermer le pont.',
+        bridge: () => 'Un doublet de l’halogène se lie au carbone qui porte la charge +, pour fermer le pont.',
         /** @param {{source: string}} p */ open: ({ source }) => `${source} attaque le carbone le plus substitué de l’ion ponté, du côté opposé au pont (figure 7.24).`,
       },
       reversed: () => 'Une flèche part des électrons (un doublet ou une liaison) et pointe vers l’atome qui les reçoit.',

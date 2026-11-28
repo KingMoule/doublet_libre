@@ -66,7 +66,7 @@ export function solution(item) {
   const short = style === 'product';
   const steps = reaction === 'hx' ? (short ? [S.hx.product(x, product)] : [S.hx.first(x, cation), S.hx.second(x, product)])
     : reaction === 'hydration' ? (short ? [S.hydration.product(product)] : [S.hydration.first(cation), S.hydration.second(), S.hydration.third(product)])
-      : reaction === 'halogenation' ? (short ? [S.halogenation.product(x, product)] : [S.halogenation.first(x), S.halogenation.second(x, product)])
+      : reaction === 'halogenation' ? (short ? [S.halogenation.product(x, product)] : [S.halogenation.first(x), S.halogenation.second(x), S.halogenation.third(x, product)])
         : reaction === 'radical' ? (short ? [S.radical.product(product)] : [S.radical.initiation(), S.radical.first(), S.radical.second(cation, product)])
           : reaction === 'alkynehx' ? (short ? [S.alkynehx.product(x, product)] : [S.alkynehx.first(x, cation), S.alkynehx.second(x, product)])
           : [/** @type {Record<string, any>} */ (S)[reaction](product),
