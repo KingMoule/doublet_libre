@@ -116,6 +116,10 @@ Les **alcynes** ont un mécanisme à compléter :
   - Première addition, comme X₂ sur un alcène : π vers le Br le plus proche et Br–Br vers l'autre → le carbocation vinylique, Br sur le carbone qui porte le plus de H, + Br⁻ ; un doublet de ce Br ferme le pont → l'ion ponté ; Br⁻ l'ouvre sur le carbone le plus substitué → le dibromoalcène, ses deux Br de part et d'autre (anti).
   - Deuxième addition : les deux Br déjà liés encombrent la double liaison, pas de second pont : π vers le Br le plus proche, qui se lie au carbone qui porte le plus de H, Br–Br vers l'autre → le carbocation classique + Br⁻ → le tétrabromure.
   - Cl₂ est laissé de côté : il passe par un carbocation dès la première addition (p. 346).
+- **Hydratation** (H₂O, H₂SO₄, HgSO₄ ; figure 7.36 a), sur deux lignes titrées « Hydratation » et « Tautomérie ». Le manuel ne donne que la réaction globale ; le cours dessine le mécanisme sans Hg²⁺ :
+  - Hydratation, comme pour un alcène (figure 7.14) : alcyne + H₃O⁺ → le carbocation vinylique (le H sur le carbone qui porte le plus de H) + H₂O → l'ion oxonium + H₂O (la base) ⇌ l'énol + H₃O⁺ ;
+  - Tautomérie, dans la même molécule : le doublet π prend le H du OH, qui se lie à l'autre carbone de la double liaison, et la liaison O–H forme le C=O → la cétone (Markovnikov ; l'éthanal pour l'éthyne). Deux flèches ont leur message : le doublet π vers le H (rôle `enol`) et la liaison O–H vers la liaison C–O (rôle `carbonyl`).
+  - Un énol laissé comme produit a son retour : il se réarrange en cétone.
 
 Et pour les **alcynes** (section 7.6), sous leur propre en-tête du menu Réaction :
 - **hydrogénation**, « H₂ (excès), Pt », jusqu'à l'alcane (figure 7.37 a) ;
