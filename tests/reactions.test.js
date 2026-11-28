@@ -107,3 +107,9 @@ test('an alkyne: H₂ in excess gives the alkane, hydroboration the carbonyl of 
   assert.equal(addition(alkene('C=CC'), 'alkynehydrogenation'), null);
   assert.equal(addition(alkene('C=CC#C'), 'alkynehydrogenation'), null);
 });
+
+test('two HX on an alkyne: both X on the carbon with fewer H, a geminal dihalide (figure 7.35)', () => {
+  assert.deepEqual(names('C#CC', 'alkynehx'), ['2,2-dibromopropane']);
+  assert.deepEqual(names('CCC#CCC', 'alkynehx'), ['3,3-dibromohexane']);
+  assert.equal(names('CC#CCC', 'alkynehx'), null); // two different carbons without H
+});

@@ -21,7 +21,7 @@ import { fr } from '../i18n/fr.js';
  * reaction with parts taken away, as its style says.
  * @typedef {import('./check.js').Mechanism} Mechanism
  * @typedef {'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'epoxidation' | 'ozonolysis' | 'cleavage'
- *   | 'alkynehydrogenation' | 'alkynehydroboration' | 'alkyneoxidation'} Reaction
+ *   | 'alkynehx' | 'alkynehydrogenation' | 'alkynehydroboration' | 'alkyneoxidation'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
@@ -32,9 +32,9 @@ import { fr } from '../i18n/fr.js';
  */
 
 export const REACTIONS = /** @type {Reaction[]} */ (['hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'epoxidation', 'ozonolysis', 'cleavage',
-  'alkynehydrogenation', 'alkynehydroboration', 'alkyneoxidation']);
+  'alkynehx', 'alkynehydrogenation', 'alkynehydroboration', 'alkyneoxidation']);
 /** The reactions whose mechanism is learnt; the others go without one. */
-const MECHANISMS = ['hx', 'hydration', 'halogenation', 'radical'];
+const MECHANISMS = ['hx', 'hydration', 'halogenation', 'radical', 'alkynehx'];
 export const STYLES = ['progressive', 'arrows', 'structures', 'complete', 'product', 'reagents', 'substrate'];
 /**
  * The styles of a reaction: those of a mechanism, or the product, the conditions and the substrate of a global
@@ -73,7 +73,8 @@ function addition(d, reaction) {
   const out = (/** @type {M.Atom} */ t) => beyond(t, M.neighbors(d, t.id).map((n) => /** @type {M.Atom} */ (M.findAtom(d, n))));
   const x = out(a.c), xh = out(a.h), top = apex(d, a.h, a.c);
   // A global reaction checks its own products (drawPlain).
-  if (MECHANISMS.includes(reaction) && reaction !== 'radical' && !free(x)) return null;
+  // HX and hydration draw their group at x; the others check their products (crowded).
+  if (['hx', 'hydration'].includes(reaction) && !free(x)) return null;
   if ((reaction === 'halogenation' && !free(top)) || (reaction === 'radical' && !free(xh))) return null;
   const h1 = beyond(x, [a.c]), h2 = beyond(x, [a.c, h1]);
   return { ...a, x, xh, top, hs: free(h1) && free(h2) ? [h1, h2] : null };
@@ -177,17 +178,20 @@ function pen(d, a) {
     /**
      * Any molecule of a drawing (the ids of its atoms) at the current place, turned as the alkene is: a product
      * drawn where reactions.js put it, with the lone pairs of its O and X as a mechanism draws them (pairs). A lone
-     * O is H₂O, whose label reaches left.
-     * @param {M.Doc} src @param {string[]} ids @param {boolean} [pairs]
+     * O is H₂O, whose label reaches left. Returns the new atoms and bonds by their ids in src.
+     * @param {M.Doc} src @param {string[]} [ids] all its atoms by default @param {boolean} [pairs]
      */
-    molecule(src, ids, pairs = false) {
+    molecule(src, ids = src.atoms.map((t) => t.id), pairs = false) {
       const atoms = ids.map((id) => /** @type {M.Atom} */ (M.findAtom(src, id)));
       if (atoms.length === 1 && atoms[0].element === 'O') left += 12;
       const pts = atoms.map(turn);
       const shift = left - Math.min(...pts.map((p) => p.x));
       const made = new Map(atoms.map((t, i) => [t.id, b.atom(t.element, ...put(pts[i].x + shift, pts[i].y - midY), t.charge, pairs && !t.charge ? PAIRS[t.element] ?? 0 : 0)]));
-      for (const bd of src.bonds) { const p = made.get(bd.a), q = made.get(bd.b); if (p && q) b.bond(p, q, bd.order); }
+      /** @type {Map<string, string>} */
+      const bonds = new Map();
+      for (const bd of src.bonds) { const p = made.get(bd.a), q = made.get(bd.b); if (p && q) bonds.set(bd.id, b.bond(p, q, bd.order)); }
       left = Math.max(...pts.map((p) => p.x)) + shift;
+      return { atom: (/** @type {string} */ id) => /** @type {{id: string, lp: string[]}} */ (made.get(id)), bond: (/** @type {string} */ id) => /** @type {string} */ (bonds.get(id)) };
     },
     /** A reaction arrow, long enough for what is written over and under it. @param {string} [above] @param {M.ReactionArrow['kind']} [kind] @param {string} [below] */
     step(above = '', kind = 'forward', below = '') {
@@ -354,29 +358,81 @@ function drawRadical(d, a, short) {
   half(l3, { bond: hbr2.bond }, { atom: hbr2.x.id }, 1);
   const roles = ['homolysis', 'homolysis', ...Array(3).fill(['radical', 'half', 'homolysis']).flat()];
   const titles = [R.titles[0], R.titles[1], R.titles[2], R.titles[2]];
-  return { ...mechanism(stack([l1.done(), l2.done(), l3.done()], R.titles), roles, null), titles };
+  return { ...mechanism(stack([l1.done(), l2.done(), l3.done()], R.titles).doc, roles, null), titles };
 }
 
 /**
  * The lines of a mechanism one under the other (figure 7.12), each with its title above its left end: each
  * drawing far enough below the one before for its lone pairs, its arrows and its title, and for model.js regions to
- * see another line.
+ * see another line. at: the id an atom of line k has in the whole.
  * @param {M.Doc[]} docs @param {string[]} titles
  */
 function stack(docs, titles) {
   const doc = M.emptyDoc();
+  /** @type {Map<string, string>[]} */
+  const ids = [];
   let bottom = -Infinity, arrow = -Infinity;
   docs.forEach((d, k) => {
     const ys = [...d.atoms.map((t) => t.y), ...d.reactionArrows.map((r) => r.y1)];
     const top = Math.min(...ys) - 1.5 * L; // the title, over the curved arrows
     const dy = Math.max(bottom - top + L / 2, arrow + 3 * L, 0);
-    M.paste(doc, M.extract(d, new Set([...d.atoms, ...d.texts, ...d.reactionArrows].map((o) => o.id))), 0, dy);
+    const part = M.extract(d, new Set([...d.atoms, ...d.texts, ...d.reactionArrows].map((o) => o.id)));
+    const fresh = M.paste(doc, part, 0, dy);
+    ids.push(new Map(part.atoms.map((t, i) => [t.id, fresh[i]])));
     const size = STYLE.small + 2;
     M.addText(doc, { x: M.r2(Math.min(...d.atoms.map((t) => t.x)) + textWidth(titles[k], size) / 2), y: M.r2(top + dy), text: titles[k], size });
     bottom = Math.max(...ys) + dy + L / 2;
     arrow = d.reactionArrows[0].y1 + dy;
   });
-  return doc;
+  return { doc, at: (/** @type {number} */ k, /** @type {string} */ id) => /** @type {string} */ (ids[k].get(id)) };
+}
+
+/**
+ * Two HX on an alkyne as figure 7.35 draws it, on two lines, each an addition as on an alkene (figure 7.6): the π
+ * bond to the H of HX (to the C–H bond it forms on the carbon with more H), H–X to X, X⁻ to C⁺. Première addition:
+ * the alkyne, drawn straight, → the vinyl carbocation, its C⁺ still sp and straight, + X⁻ → the vinyl halide;
+ * Deuxième addition: the vinyl halide + HX → the carbocation on the carbon that carries X, stabilised by resonance,
+ * + X⁻ → the geminal dihalide. Both from the alkyne drawn in zigzag (bent). Short: the alkyne + 2 HX → the product.
+ * Null when the product would stand on itself.
+ * @param {M.Doc} d @param {M.Doc} bent @param {Addition} a @param {string} x @param {boolean} short @returns {Mechanism | null}
+ */
+function drawAlkyneHX(d, bent, a, x, short) {
+  const out = /** @type {M.Doc} */ (outcome(bent, 'alkynehx', x));
+  if (crowded(out)) return null;
+  // The alkyne with its triple bond made double or single, X on the carbon with fewer H, its charge.
+  const copy = (/** @type {M.Doc} */ src, /** @type {1 | 2} */ order, /** @type {number} */ xs, /** @type {number} */ charge) => {
+    const e = structuredClone(src);
+    M.setBondOrder(e, a.pi.id, order);
+    const c = /** @type {M.Atom} */ (M.findAtom(e, a.c.id));
+    for (let k = 0; k < xs; k++) M.addBond(e, c.id, M.addAtom(e, { element: x, ...beyond(c, M.neighbors(e, c.id).map((n) => /** @type {M.Atom} */ (M.findAtom(e, n)))) }).id);
+    c.charge = charge;
+    return e;
+  };
+  if (short) {
+    const p = pen(d, a);
+    p.molecule(d); p.plus(); p.coefficient(2); p.hx(x); p.step(); p.molecule(out, undefined, true);
+    return mechanism(p.done(), [], null);
+  }
+  const vinyl = copy(bent, 2, 1, 0);
+  /** One addition: what it starts from, HX, the carbocation, X⁻, what it gives; its three arrows; the C–H bond formed. */
+  const addition = (/** @type {M.Doc} */ from, /** @type {M.Doc} */ cation, /** @type {M.Doc} */ to) => {
+    const p = pen(d, a);
+    const s = p.molecule(from, undefined, true); p.plus(); const hx = p.hx(x);
+    p.step();
+    const k = p.molecule(cation, undefined, true); p.plus(); const ion = p.halide(x);
+    p.step();
+    p.molecule(to, undefined, true);
+    p.b.arrow({ bond: s.bond(a.pi.id) }, { atom: hx.h.id });
+    p.b.arrow({ bond: hx.bond }, { atom: hx.x.id });
+    p.b.arrow({ mark: ion.lp[0] }, { atom: k.atom(a.c.id).id });
+    return { doc: p.done(), ch: [s.atom(a.h.id).id, hx.h.id] };
+  };
+  const T = fr.mechanism.additions;
+  const lines = [addition(d, copy(d, 2, 0, 1), vinyl), addition(vinyl, copy(bent, 1, 1, 1), out)];
+  const { doc, at } = stack(lines.map((l) => l.doc), T);
+  // Each π arrow is drawn to the H, as in figure 7.6: it forms the C–H bond on the carbon with more H.
+  const forms = Object.fromEntries(lines.map((l, k) => [3 * k, /** @type {[string, string]} */ (l.ch.map((id) => at(k, id)))]));
+  return { ...mechanism(doc, ['pi', 'leaving', 'attack', 'pi', 'leaving', 'attack'], forms), titles: [T[0], T[0], T[1], T[1]] };
 }
 
 /**
@@ -403,14 +459,15 @@ function drawPlain(d, a, reaction, [above, below], bent) {
 const written = (conditions) => conditions.filter(Boolean).join(conditions[0].startsWith('1)') ? ' ' : ', ');
 
 /**
- * The four conditions of a Réactifs item: the reaction's, and those of three other reactions of the table that give
- * something else on this alkene (never two ways to the same products); the right one in a place that changes with k.
+ * The four conditions of a Réactifs item: the reaction's, and those of three other reactions of its family that do
+ * not give these products on this substrate (never two ways to the same products), even those the table leaves
+ * undecided (two products, a rearrangement); the right one in a place that changes with k.
  * @param {M.Doc} d @param {Reaction} reaction @param {string} text its conditions
  * @param {import('../naming/graph.js').Graph[]} products @param {number} k
  */
 function choose(d, reaction, text, products, k) {
   const gives = (/** @type {string} */ r) => { const out = outcome(d, r); return out && parts(out, out.atoms.map((t) => t.id)).map((m) => m.g); };
-  const others = REACTIONS.filter((r) => { const g = r !== reaction && gives(r); return !!g && !sameSet(g, products); });
+  const others = REACTIONS.filter((r) => { if (r === reaction || familyOf(r) !== familyOf(reaction)) return false; const g = gives(r); return !g || !sameSet(g, products); });
   const start = k % others.length;
   const list = [...others.slice(start), ...others.slice(0, start)].slice(0, 3)
     .map((r) => ({ reaction: r, text: written(/** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[r][0]) }));
@@ -419,13 +476,14 @@ function choose(d, reaction, text, products, k) {
 }
 
 /**
- * The drawing with its arrows' roles, the C–H bond the π arrow forms, the other atoms an arrow may go to, and the
- * arrows never asked (by the arrows' places).
- * @param {M.Doc} doc @param {string[]} roles @param {[string, string] | null} ch @param {Record<number, string[]>} [either]
- * @param {number[]} [optional]
+ * The drawing with its arrows' roles, the C–H bond a π arrow forms (the first arrow's, or several by place), the
+ * other atoms an arrow may go to, and the arrows never asked (by the arrows' places).
+ * @param {M.Doc} doc @param {string[]} roles @param {[string, string] | Record<number, [string, string]> | null} ch
+ * @param {Record<number, string[]>} [either] @param {number[]} [optional]
  */
 const mechanism = (doc, roles, ch, either = {}, optional = []) => ({
-  doc, roles: Object.fromEntries(doc.curvedArrows.map((c, i) => [c.id, roles[i]])), forms: ch ? { [doc.curvedArrows[0].id]: ch } : {},
+  doc, roles: Object.fromEntries(doc.curvedArrows.map((c, i) => [c.id, roles[i]])),
+  forms: Object.fromEntries(Object.entries(Array.isArray(ch) ? { 0: ch } : ch ?? {}).map(([i, pair]) => [doc.curvedArrows[Number(i)].id, pair])),
   either: Object.fromEntries(Object.entries(either).map(([i, ids]) => [doc.curvedArrows[Number(i)].id, ids])),
   optional: optional.map((i) => doc.curvedArrows[i].id),
 });
@@ -479,12 +537,13 @@ export function series(level, seed, count = 10) {
       // Progressive: a style the reaction has not (Réactifs, for the alkynes) gives the product to draw.
       const turn = plain ? PLAIN_PROGRESSIVE[i % 10] : PROGRESSIVE[i % 10];
       const style = chosen !== 'progressive' ? /** @type {Style} */ (chosen) : stylesOf(reaction).includes(turn) ? turn : 'product';
-      const x = reaction === 'hx' ? HALIDES[(seed + i) % HALIDES.length] : reaction === 'halogenation' ? HALOGENS[(seed + i) % 2] : reaction === 'radical' ? 'Br' : '';
+      const x = reaction === 'hx' ? HALIDES[(seed + i) % HALIDES.length] : ['halogenation', 'alkynehx'].includes(reaction) ? HALOGENS[(seed + i) % 2] : reaction === 'radical' ? 'Br' : '';
       const ways = /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[reaction] ?? [];
       const conditions = ways[(seed + i) % (ways.length || 1)];
       const short = style === 'product';
       const answer = plain ? drawPlain(d, a, reaction, conditions, bent) : reaction === 'hx' ? drawHX(d, a, x, short)
-        : reaction === 'hydration' ? drawHydration(d, a, short) : reaction === 'radical' ? drawRadical(d, a, short) : drawHalogen(d, a, x, short);
+        : reaction === 'hydration' ? drawHydration(d, a, short) : reaction === 'radical' ? drawRadical(d, a, short)
+          : reaction === 'alkynehx' ? drawAlkyneHX(d, bent, a, x, short) : drawHalogen(d, a, x, short);
       if (!answer) continue;
       const { states: all, steps: arrows } = M.regions(answer.doc);
       const later = arrows.map((_, k) => k + 1), made = arrows.map((s) => s.to);
@@ -499,7 +558,7 @@ export function series(level, seed, count = 10) {
       // A mechanism names its organic product; a global reaction all its products, as the messages call them.
       const organic = M.component(answer.doc, /** @type {string} */ (last.find((id) => M.findAtom(answer.doc, id)?.element === 'C')));
       const product = plain ? named(answer.doc, last) : nameOf(toGraph(answer.doc, organic)).name;
-      const reagent = plain ? written(conditions) : { hx: `H${x}`, halogenation: `${x}₂`, radical: fr.mechanism.radical.reagent, hydration: fr.mechanism.water }[reaction] ?? '';
+      const reagent = plain ? written(conditions) : { hx: `H${x}`, halogenation: `${x}₂`, radical: fr.mechanism.radical.reagent, hydration: fr.mechanism.water, alkynehx: `2 H${x}` }[reaction] ?? '';
       const choices = style === 'reagents' ? choose(d, reaction, reagent, parts(answer.doc, last).map((m) => m.g), seed + i) : undefined;
       // Réactifs wants three conditions at least: with fewer reactions that apply (an alkyne), another substrate.
       if (choices && choices.length < 3) continue;

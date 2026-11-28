@@ -109,12 +109,17 @@ Les réactions dont le cours ne demande pas le mécanisme se font en **réaction
 - **ozonolyse réductrice**, « 1) O₃ 2) Zn, H₃O⁺ » (figure 7.30) ;
 - **oxydation forte**, « KMnO₄ conc., H₃O⁺ », ou ozonolyse oxydante « 1) O₃ 2) H₂O₂, H₃O⁺ » : les acides, et CO₂ et H₂O pour un CH₂ (figures 7.28 et 7.30) ; pas sur l'éthène.
 
+Les **alcynes** ont un mécanisme à compléter :
+- **Addition de 2 HX** (figure 7.35), sur deux lignes titrées « Première addition » et « Deuxième addition ». Chacune s'écrit comme HX sur un alcène : π vers le H (sur le carbone qui porte le plus de H), H–X vers X, X⁻ vers C⁺.
+  - Première addition : l'alcyne, le carbocation vinylique (son C⁺ reste droit), l'halogénure vinylique.
+  - Deuxième addition : le carbocation sur le carbone qui porte déjà X (stabilisé par résonance), le dihalogénure géminal.
+
 Et pour les **alcynes** (section 7.6), sous leur propre en-tête du menu Réaction :
 - **hydrogénation**, « H₂ (excès), Pt », jusqu'à l'alcane (figure 7.37 a) ;
 - **hydroboration-oxydation**, l'énol anti-Markovnikov puis son aldéhyde (figure 7.36 b) ;
 - **oxydation**, « KMnO₄ conc., H₃O⁺ » ou « 1) O₃ 2) H₂O », les acides de R–C≡C–R (figure 7.38).
 
-Un alcyne vient d'une petite recette (`src/mechanism/alkynes.js`) : une chaîne de 2 à 7 carbones, une triple liaison, au plus deux méthyles ou éthyles, jamais sur un carbone de la triple liaison ; 8 carbones au plus. Il est dessiné deux fois avec les mêmes atomes : droit à la triple liaison (ses carbones sp) pour l'alcyne, en zigzag pour ses produits. Le style Réactifs attend qu'une famille ait quatre réactions au moins ; les alcynes l'auront avec leurs mécanismes.
+Un alcyne vient d'une petite recette (`src/mechanism/alkynes.js`) : une chaîne de 2 à 7 carbones, une triple liaison, au plus deux méthyles ou éthyles, jamais sur un carbone de la triple liaison ; 8 carbones au plus. Il est dessiné deux fois avec les mêmes atomes : droit à la triple liaison (ses carbones sp) pour l'alcyne, en zigzag pour ses produits. Le style Réactifs attend qu'une famille ait quatre réactions au moins. Ses leurres sont des réactions de la même famille qui ne donnent pas ce produit, y compris celles que la table laisse indécises (deux produits) ; un tel choix reçoit « Ces conditions ne donneraient pas ce produit ».
 
 Un acide se nomme d'après l'aldéhyde de mêmes carbones : -al devient -oïque, -carbaldéhyde -carboxylique (acide propanoïque, acide butanedioïque).
 
