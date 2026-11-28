@@ -196,7 +196,7 @@ export const fr = {
       'Menu Exercice, Nomenclature : des séries de dix molécules à nommer ou à dessiner, des alcanes aux cétones, corrigées règle par règle selon le manuel, avec la solution numérotée.',
       'Menu Exercice, Mécanismes : l’addition de HX, l’hydratation acide, l’addition de X₂ (par l’ion ponté) et l’hydrobromation radicalaire (en demi-flèches, comme la figure 7.12) des alcènes à compléter (les flèches, les structures, le mécanisme complet ou le produit majeur), choisies dans les menus Réaction et Style, avec un retour précis sur chaque erreur.',
       'Mécanismes, réactions sans mécanisme : hydroboration, hydrogénation, oxydations douce et forte, ozonolyse, époxydation. Dessinez le produit, choisissez les conditions, ou retrouvez l’alcène de départ ; le retour dit ce que donnerait votre réponse.',
-      'Mécanismes, alcynes : l’addition de 2 HX à compléter, sur deux lignes comme la figure 7.35, et celle de 2 Br₂ (l’ion ponté à la première addition, un carbocation à la deuxième) ; hydrogénation, hydroboration-oxydation et oxydation, sous leur propre en-tête du menu Réaction. Les acides ont maintenant leur nom (acide propanoïque).',
+      'Mécanismes, alcynes : l’addition de 2 HX à compléter, sur deux lignes comme la figure 7.35, celle de 2 Br₂ (l’ion ponté à la première addition, un carbocation à la deuxième), et l’hydratation suivie de la tautomérie de l’énol ; hydrogénation, hydroboration-oxydation et oxydation, sous leur propre en-tête du menu Réaction. Les acides ont maintenant leur nom (acide propanoïque).',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -381,13 +381,13 @@ export const fr = {
     reactions: {
       hx: 'Addition de HX', hydration: 'Hydratation acide', halogenation: 'Addition de X₂', radical: 'Hydrobromation radicalaire', hydroboration: 'Hydroboration-oxydation', hydrogenation: 'Hydrogénation catalytique',
       dihydroxylation: 'Oxydation douce (KMnO₄ dilué)', epoxidation: 'Époxydation', ozonolysis: 'Ozonolyse réductrice', cleavage: 'Oxydation forte (coupure)',
-      alkynehx: 'Addition de 2 HX', alkynehalogenation: 'Addition de 2 Br₂', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
+      alkynehx: 'Addition de 2 HX', alkynehalogenation: 'Addition de 2 Br₂', alkynehydration: 'Hydratation des alcynes', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
       hx: 'de l’addition de HX', hydration: 'de l’hydratation acide', halogenation: 'de l’addition de X₂', radical: 'de l’hydrobromation radicalaire', hydroboration: 'de l’hydroboration-oxydation', hydrogenation: 'de l’hydrogénation',
       dihydroxylation: 'de l’oxydation douce', epoxidation: 'de l’époxydation', ozonolysis: 'de l’ozonolyse réductrice', cleavage: 'de l’oxydation forte',
-      alkynehx: 'de l’addition de 2 HX', alkynehalogenation: 'de l’addition de 2 Br₂', alkynehydrogenation: 'de l’hydrogénation', alkynehydroboration: 'de l’hydroboration-oxydation', alkyneoxidation: 'de l’oxydation',
+      alkynehx: 'de l’addition de 2 HX', alkynehalogenation: 'de l’addition de 2 Br₂', alkynehydration: 'de l’hydratation', alkynehydrogenation: 'de l’hydrogénation', alkynehydroboration: 'de l’hydroboration-oxydation', alkyneoxidation: 'de l’oxydation',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
@@ -397,7 +397,7 @@ export const fr = {
       hydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], hydrogenation: [['H₂', 'Pt']], dihydroxylation: [['KMnO₄', 'H₂O, OH⁻']], epoxidation: [['MCPBA', '']],
       ozonolysis: [['1) O₃', '2) Zn, H₃O⁺']], cleavage: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O₂, H₃O⁺']],
       // The alkynes (figures 7.36 b, 7.37 a, 7.38).
-      alkynehx: [['2 HBr', '']], alkynehalogenation: [['2 Br₂', 'CH₂Cl₂']], alkynehydrogenation: [['H₂ (excès)', 'Pt']], alkynehydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], alkyneoxidation: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O']],
+      alkynehx: [['2 HBr', '']], alkynehalogenation: [['2 Br₂', 'CH₂Cl₂']], alkynehydration: [['H₂O, H₂SO₄', 'HgSO₄']], alkynehydrogenation: [['H₂ (excès)', 'Pt']], alkynehydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], alkyneoxidation: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O']],
     },
     // A product the namer leaves out (SPEC, Exercices de nomenclature, Hors programme), said by what it is.
     kinds: { acid: 'un acide carboxylique', oxirane: 'un oxirane', bridged: 'l’ion ponté', radical: 'un radical' },
@@ -421,12 +421,14 @@ export const fr = {
     helpPick: 'Touchez les conditions de votre choix : le retour dit ce qu’elles donneraient.',
     // Over the reaction arrows, as in the textbook: figure 7.6 for HX, figure 7.13 for the global hydration.
     slow: 'Étape lente', fast: 'Étape rapide', acid: 'H₂SO₄',
-    // The reagent of an acid hydration, as the title writes it.
-    water: 'H₂O (H₂SO₄)',
+    // The reagent of an acid hydration, as the title writes it; an alkyne's with its catalyst (figure 7.36 a).
+    water: 'H₂O (H₂SO₄)', waterMercury: 'H₂O (H₂SO₄, HgSO₄)', mercury: 'HgSO₄',
     // HBr with a peroxide (figure 7.12): the title of the item, what the arrows carry, the title of each line.
     radical: { reagent: 'HBr (ROOR)', peroxide: 'ROOR', energy: 'hν ou Δ', titles: ['Amorçage', 'Propagation, étape 1', 'Propagation, étape 2'] },
     // The two lines of two HX or two Br₂ on an alkyne (figure 7.35).
     additions: ['Première addition', 'Deuxième addition'],
+    // The two lines of an alkyne's hydration: to the enol, then its ketone.
+    tautomerism: ['Hydratation', 'Tautomérie'],
     restart: 'Recommencer',
     wrong: 'Pas tout à fait',
     // A step by its number, or by its title where the textbook names them (figure 7.12: Amorçage, Propagation…).
@@ -476,6 +478,15 @@ export const fr = {
         second: (product) => `Deuxième addition : les deux Br déjà liés encombrent la double liaison, et un second ion ponté ne se forme pas ; l’addition passe par un carbocation classique. Le doublet π attaque un Br du second Br₂, qui se lie au carbone qui porte le plus de H ; la charge + reste sur le plus substitué, qui porte déjà un Br. Br⁻ attaque ce carbocation : chaque carbone porte deux Br. Produit : ${product}.`,
         /** @param {string} product */
         product: (product) => `Deux Br₂ s’additionnent sur la triple liaison : chacun de ses deux carbones reçoit deux Br. Produit : ${product}.`,
+      },
+      // An alkyne's hydration, then its enol's tautomerism as the course draws it.
+      alkynehydration: {
+        /** @param {string} cation */
+        first: (cation) => `Hydratation, comme pour un alcène (figure 7.14) : le doublet π de la triple liaison attaque un H de H₃O⁺, qui se lie au carbone qui porte le plus de H ; il se forme le carbocation vinylique ${cation}, le plus substitué (Markovnikov). H₂O attaque ce carbocation : un ion oxonium. Une molécule d’eau du solvant lui arrache un H : il se forme un énol, un alcool sur un carbone de la double liaison, et H₃O⁺ est régénéré.`,
+        /** @param {string} product */
+        second: (product) => `Tautomérie, dans la même molécule : le doublet π de l’énol attaque le H du groupe OH, qui se lie à l’autre carbone de la double liaison ; les électrons de la liaison O–H forment la double liaison C=O. L’énol se réarrange ainsi en cétone, plus stable. Produit : ${product}.`,
+        /** @param {string} product */
+        product: (product) => `En milieu acide, avec HgSO₄, l’eau s’additionne sur la triple liaison selon Markovnikov : le groupe OH va sur le carbone qui porte le moins de H. L’énol formé se réarrange en cétone (tautomérie). Produit : ${product}.`,
       },
       // HBr with a peroxide, as figure 7.12 tells it.
       radical: {
@@ -563,6 +574,8 @@ export const fr = {
         cleavage: 'La double liaison se coupe : chacun de ses deux carbones reçoit un C=O.',
         alkynehx: `Les deux ${group} se lient au même carbone de la triple liaison, celui qui porte le moins de H (Markovnikov) : un dihalogénure géminal.`,
         alkynehalogenation: 'Deux Br se lient à chacun des deux carbones de la triple liaison.',
+        // The enol left as the product, or the C=O on the other carbon.
+        alkynehydration: 'Le produit est une cétone : l’énol se réarrange en cétone (tautomérie), le C=O sur le carbone de la triple liaison qui porte le moins de H (Markovnikov).',
         alkynehydroboration: 'Le C=O se forme sur le carbone de la triple liaison qui porte le plus de H (anti-Markovnikov) : un aldéhyde pour un alcyne en bout de chaîne.',
         alkyneoxidation: 'La triple liaison se coupe : chacun de ses deux carbones devient celui d’un acide carboxylique.',
       })[reaction] ?? `${GROUPS[group] ?? group} se lie au carbone le plus substitué, celui du carbocation (Markovnikov).`}`,
@@ -591,6 +604,10 @@ export const fr = {
         leaving: ({ el, bond }) => { const [first] = bond.split('–'); return `Il manque la flèche de la liaison ${bond} vers ${ELEMENTS[el] ?? el} : sans elle, le ${first} aurait ${first === 'C' ? 'cinq' : 'deux'} liaisons.`; },
         /** @param {{source: string}} p */ attack: ({ source }) => `Il manque la flèche d’un doublet de ${source} vers le carbocation.`,
         /** @param {{source: string}} p */ base: ({ source }) => `Il manque la flèche d’un doublet de ${source} (la base, le solvant) vers un H de l’ion oxonium.`,
+        // The tautomerism, as the course draws it, in one molecule: the π bond takes the H of the OH, the O–H
+        // bond forms the C=O.
+        enol: () => 'Il manque la flèche du doublet π vers le H du groupe OH : dans la même molécule, ce H passe sur le carbone de la double liaison qui ne porte pas le OH.',
+        carbonyl: () => 'Il manque la flèche de la liaison O–H vers la liaison C–O : ses électrons forment la double liaison C=O, et le carbone retrouve son octet.',
         bridge: () => 'Il manque la flèche d’un doublet de l’halogène vers le carbone qui porte la charge + : elle ferme le pont de l’ion ponté (figure 7.23).',
         /** @param {{source: string}} p */ open: ({ source }) => `Il manque la flèche d’un doublet de ${source} vers le carbone le plus substitué de l’ion ponté.`,
         // Half arrows (figure 7.12): homolysis, a bond breaking, an electron to each atom; radical, the single
@@ -612,6 +629,8 @@ export const fr = {
         leaving: ({ el, bond }) => { const [first, second] = bond.split('–'); return first === second ? `Les électrons de la liaison ${bond} partent avec le ${el} le plus éloigné (δ−).` : `Les électrons de la liaison ${bond} partent avec ${ELEMENTS[el] ?? el}, plus électronégatif.`; },
         /** @param {{source: string}} p */ attack: ({ source }) => `${source} attaque le carbone qui porte la charge +.`,
         /** @param {{source: string}} p */ base: ({ source }) => `${source}, la base, arrache un H de l’ion oxonium : sa flèche pointe vers ce H.`,
+        enol: () => 'Le doublet π attaque le H du groupe OH de la même molécule : ce H se lie au carbone de la double liaison qui ne porte pas le OH.',
+        carbonyl: () => 'Les électrons de la liaison O–H forment la double liaison C=O : la flèche pointe vers la liaison C–O.',
         bridge: () => 'Un doublet de l’halogène se lie au carbone qui porte la charge +, pour fermer le pont.',
         /** @param {{source: string}} p */ open: ({ source }) => `${source} attaque le carbone le plus substitué de l’ion ponté, du côté opposé au pont (figure 7.24).`,
       },

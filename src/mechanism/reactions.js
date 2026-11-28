@@ -10,12 +10,12 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean} | {bridge: true} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: true}) & {family?: 'alkyne'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean} | {bridge: true} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'}) & {family?: 'alkyne'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
  *   bridge: an oxirane; cut: a C=O on each carbon, for 'acid' an aldehyde going on to the acid, and a CH₂ to CO₂ + H₂O;
  *   on an alkyne (family), add twice: each group twice, the bond single; reduce: H on each carbon until the bond is
- *   single; carbonyl: the C=O of an enol's tautomer on the carbon with more H; cut: as an alkene's, each carbon
- *   taking one O more
+ *   single; carbonyl: the C=O of an enol's tautomer on the carbon with more H (h) or on the other (c); cut: as an
+ *   alkene's, each carbon taking one O more
  */
 export const NET = /** @type {Record<string, Net>} */ ({
   hx: { add: ['H', 'X'], cation: true }, // figure 7.6
@@ -30,8 +30,9 @@ export const NET = /** @type {Record<string, Net>} */ ({
   cleavage: { cut: 'acid' }, // figure 7.28: KMnO₄ concentrated; the oxidative ozonolysis gives the same (figure 7.30)
   alkynehx: { family: 'alkyne', add: ['H', 'X'], twice: true }, // figure 7.35: two HX, a geminal dihalide (Markovnikov)
   alkynehalogenation: { family: 'alkyne', add: ['X', 'X'], twice: true }, // p. 346: two Br₂, a tetrabromide
+  alkynehydration: { family: 'alkyne', carbonyl: 'c' }, // figure 7.36 a: the enol, Markovnikov, then its ketone
   alkynehydrogenation: { family: 'alkyne', reduce: true }, // figure 7.37 a: H₂ in excess, to the alkane
-  alkynehydroboration: { family: 'alkyne', carbonyl: true }, // figure 7.36 b: the enol, anti-Markovnikov, then its aldehyde
+  alkynehydroboration: { family: 'alkyne', carbonyl: 'h' }, // figure 7.36 b: the enol, anti-Markovnikov, then its aldehyde
   alkyneoxidation: { family: 'alkyne', cut: 'acid' }, // figure 7.38: KMnO₄ concentrated or the ozonolysis, the acids
 });
 
@@ -110,7 +111,7 @@ function made(d, net, h, c, x = 'Br') {
     M.setBondOrder(e, pi.id, 1);
   } else if ('carbonyl' in net) {
     M.setBondOrder(e, pi.id, 1);
-    hang(e, h.id, 'O', 2);
+    hang(e, (net.carbonyl === 'h' ? h : c).id, 'O', 2);
   } else if ('add' in net) {
     M.setBondOrder(e, pi.id, 1);
     for (let t = net.twice ? 2 : 1; t > 0; t--) net.add.forEach((g, i) => { if (g !== 'H') hang(e, [h, c][i].id, g === 'X' ? x : 'O'); });

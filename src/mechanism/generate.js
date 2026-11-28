@@ -21,7 +21,7 @@ import { fr } from '../i18n/fr.js';
  * reaction with parts taken away, as its style says.
  * @typedef {import('./check.js').Mechanism} Mechanism
  * @typedef {'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'epoxidation' | 'ozonolysis' | 'cleavage'
- *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydrogenation' | 'alkynehydroboration' | 'alkyneoxidation'} Reaction
+ *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynehydrogenation' | 'alkynehydroboration' | 'alkyneoxidation'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
@@ -32,9 +32,9 @@ import { fr } from '../i18n/fr.js';
  */
 
 export const REACTIONS = /** @type {Reaction[]} */ (['hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'epoxidation', 'ozonolysis', 'cleavage',
-  'alkynehx', 'alkynehalogenation', 'alkynehydrogenation', 'alkynehydroboration', 'alkyneoxidation']);
+  'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynehydrogenation', 'alkynehydroboration', 'alkyneoxidation']);
 /** The reactions whose mechanism is learnt; the others go without one. */
-const MECHANISMS = ['hx', 'hydration', 'halogenation', 'radical', 'alkynehx', 'alkynehalogenation'];
+const MECHANISMS = ['hx', 'hydration', 'halogenation', 'radical', 'alkynehx', 'alkynehalogenation', 'alkynehydration'];
 export const STYLES = ['progressive', 'arrows', 'structures', 'complete', 'product', 'reagents', 'substrate'];
 /**
  * The styles of a reaction: those of a mechanism, or the product, the conditions and the substrate of a global
@@ -514,6 +514,68 @@ function drawAlkyneBr2(d, bent, a, x, short) {
 }
 
 /**
+ * An alkyne's acid hydration, then its enol's tautomerism, on two lines (tests/mechanism-alkyne-hydration.test.js).
+ * Hydratation, as an alkene's (figure 7.14): alkyne + H₃O⁺ → the vinyl carbocation, its C⁺ straight, + H₂O → the
+ * oxonium + H₂O, the base, which takes the H facing it, ⇌ the enol + H₃O⁺. Tautomérie, in the same molecule as the
+ * course draws it: the π bond takes the H of the OH, which bonds to the carbon with more H, and the O–H bond forms the
+ * C=O; that H drawn facing that carbon. Short: the alkyne + H₂O, H₂SO₄ and HgSO₄ over and under the arrow (figure
+ * 7.36 a), → the ketone. Null when two atoms would stand on each other.
+ * @param {M.Doc} d @param {M.Doc} bent @param {Addition} a @param {boolean} short @returns {Mechanism | null}
+ */
+function drawAlkyneHydration(d, bent, a, short) {
+  const out = /** @type {M.Doc} */ (outcome(bent, 'alkynehydration'));
+  /** The bent alkyne made double, an O on c with its charge and its H, the first facing h; that O's id. */
+  const withO = (/** @type {number} */ hs, /** @type {number} */ charge) => {
+    const e = variant(bent, a, 'O', { order: 2, onC: 1 });
+    const at = (/** @type {string} */ id) => /** @type {M.Atom} */ (M.findAtom(e, id));
+    const c = at(a.c.id), h = at(a.h.id), o = at(/** @type {string} */ (M.neighbors(e, c.id).find((n) => at(n).element === 'O')));
+    o.charge = charge;
+    const far = (/** @type {{x: number, y: number}} */ p) => Math.hypot(p.x - h.x, p.y - h.y);
+    const spots = [120, -120].map((deg) => add(o, fromAngle(angleOf(sub(c, o)) + deg, L))).sort((u, v) => far(u) - far(v));
+    for (const p of spots.slice(0, hs)) M.addBond(e, o.id, M.addAtom(e, { element: 'H', ...p }).id);
+    return { doc: e, o: o.id };
+  };
+  const oxonium = withO(2, 1), enol = withO(1, 0);
+  if ([oxonium.doc, enol.doc, out].some(crowded)) return null;
+  if (short) {
+    const p = pen(d, a);
+    p.molecule(d); p.plus(); p.water(); p.step(fr.mechanism.acid, 'forward', fr.mechanism.mercury); p.molecule(out, undefined, true);
+    return mechanism(p.done(), [], null);
+  }
+  const hOf = (/** @type {{doc: M.Doc, o: string}} */ m) => M.neighbors(m.doc, m.o).filter((n) => M.findAtom(m.doc, n)?.element === 'H');
+  const bondOf = (/** @type {M.Doc} */ e, /** @type {string} */ u, /** @type {string} */ v) => /** @type {M.Bond} */ (M.bondBetween(e, u, v)).id;
+  // Hydratation.
+  const p1 = pen(d, a);
+  const s = p1.molecule(d); p1.plus(); const acid = p1.hydronium();
+  p1.step();
+  const k = p1.molecule(variant(d, a, '', { order: 2, charge: 1 })); p1.plus(); const water = p1.water();
+  p1.step();
+  const ox = p1.molecule(oxonium.doc, undefined, true); p1.plus(); const base = p1.water();
+  p1.step('', 'equilibrium');
+  p1.molecule(enol.doc, undefined, true); p1.plus(); p1.hydronium();
+  // The H the base takes: the one facing it.
+  const [taken] = hOf(oxonium).sort((u, v) => p1.turn(/** @type {M.Atom} */ (M.findAtom(oxonium.doc, v))).x - p1.turn(/** @type {M.Atom} */ (M.findAtom(oxonium.doc, u))).x);
+  p1.b.arrow({ bond: s.bond(a.pi.id) }, { atom: acid.h.id });
+  p1.b.arrow({ bond: acid.bond }, { atom: acid.o.id });
+  p1.b.arrow({ mark: water.lp[0] }, { atom: k.atom(a.c.id).id });
+  p1.b.arrow({ mark: base.lp[0] }, { atom: ox.atom(taken).id });
+  p1.b.arrow({ bond: ox.bond(bondOf(oxonium.doc, taken, oxonium.o)) }, { atom: ox.atom(oxonium.o).id });
+  // Tautomérie.
+  const p2 = pen(d, a);
+  const r = p2.molecule(enol.doc, undefined, true);
+  p2.step('', 'equilibrium');
+  p2.molecule(out, undefined, true);
+  const [eh] = hOf(enol);
+  p2.b.arrow({ bond: r.bond(a.pi.id) }, { atom: r.atom(eh).id });
+  p2.b.arrow({ bond: r.bond(bondOf(enol.doc, eh, enol.o)) }, { bond: r.bond(bondOf(enol.doc, a.c.id, enol.o)) });
+  const T = fr.mechanism.tautomerism;
+  const { doc, at } = stack([p1.done(), p2.done()], T);
+  // Each π arrow is drawn to the H: it forms the C–H bond on the carbon with more H.
+  const forms = { 0: /** @type {[string, string]} */ ([at(0, s.atom(a.h.id).id), at(0, acid.h.id)]), 5: /** @type {[string, string]} */ ([at(1, r.atom(a.h.id).id), at(1, r.atom(eh).id)]) };
+  return { ...mechanism(doc, ['pi', 'leaving', 'attack', 'base', 'leaving', 'enol', 'carbonyl'], forms), titles: [T[0], T[0], T[0], T[1]] };
+}
+
+/**
  * A reaction whose mechanism the course leaves out, as its global reaction: the alkene or alkyne, the conditions
  * over and under the arrow as the textbook writes them, the products that reactions.js makes, left to right with +
  * between, from the substrate drawn in zigzag (bent: an alkyne's products have no sp carbon left).
@@ -618,7 +680,8 @@ export function series(level, seed, count = 10) {
       const short = style === 'product';
       const answer = plain ? drawPlain(d, a, reaction, conditions, bent) : reaction === 'hx' ? drawHX(d, a, x, short)
         : reaction === 'hydration' ? drawHydration(d, a, short) : reaction === 'radical' ? drawRadical(d, a, short)
-          : reaction === 'alkynehx' ? drawAlkyneHX(d, bent, a, x, short) : reaction === 'alkynehalogenation' ? drawAlkyneBr2(d, bent, a, x, short) : drawHalogen(d, a, x, short);
+          : reaction === 'alkynehx' ? drawAlkyneHX(d, bent, a, x, short) : reaction === 'alkynehalogenation' ? drawAlkyneBr2(d, bent, a, x, short)
+            : reaction === 'alkynehydration' ? drawAlkyneHydration(d, bent, a, short) : drawHalogen(d, a, x, short);
       if (!answer) continue;
       const { states: all, steps: arrows } = M.regions(answer.doc);
       const later = arrows.map((_, k) => k + 1), made = arrows.map((s) => s.to);
@@ -633,7 +696,7 @@ export function series(level, seed, count = 10) {
       // A mechanism names its organic product; a global reaction all its products, as the messages call them.
       const organic = M.component(answer.doc, /** @type {string} */ (last.find((id) => M.findAtom(answer.doc, id)?.element === 'C')));
       const product = plain ? named(answer.doc, last) : nameOf(toGraph(answer.doc, organic)).name;
-      const reagent = plain ? written(conditions) : { hx: `H${x}`, halogenation: `${x}₂`, radical: fr.mechanism.radical.reagent, hydration: fr.mechanism.water, alkynehx: `2 H${x}`, alkynehalogenation: `2 ${x}₂` }[reaction] ?? '';
+      const reagent = plain ? written(conditions) : { hx: `H${x}`, halogenation: `${x}₂`, radical: fr.mechanism.radical.reagent, hydration: fr.mechanism.water, alkynehx: `2 H${x}`, alkynehalogenation: `2 ${x}₂`, alkynehydration: fr.mechanism.waterMercury }[reaction] ?? '';
       const choices = style === 'reagents' ? choose(d, reaction, reagent, parts(answer.doc, last).map((m) => m.g), seed + i) : undefined;
       // Réactifs wants three conditions at least: with fewer reactions that apply (an alkyne), another substrate.
       if (choices && choices.length < 3) continue;

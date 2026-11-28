@@ -70,6 +70,7 @@ export function solution(item) {
         : reaction === 'radical' ? (short ? [S.radical.product(product)] : [S.radical.initiation(), S.radical.first(), S.radical.second(cation, product)])
           : reaction === 'alkynehx' ? (short ? [S.alkynehx.product(x, product)] : [S.alkynehx.first(x, cation), S.alkynehx.second(x, product)])
           : reaction === 'alkynehalogenation' ? (short ? [S.alkynehalogenation.product(product)] : [S.alkynehalogenation.first(), S.alkynehalogenation.second(product)])
+          : reaction === 'alkynehydration' ? (short ? [S.alkynehydration.product(product)] : [S.alkynehydration.first(cation), S.alkynehydration.second(product)])
           : [/** @type {Record<string, any>} */ (S)[reaction](product),
           ...(style === 'substrate' ? [(/** @type {Record<string, (s: string) => string>} */ (S.back)[reaction] ?? S.back[reaction === 'hydrogenation' ? 'any' : 'cut' in net ? 'cut' : 'add'])(item.alkene)] : [])];
   return { doc: structuredClone(item.answer.doc), steps };
