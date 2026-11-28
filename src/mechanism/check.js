@@ -147,7 +147,29 @@ export function label(g) {
   // The namer names the skeleton: a radical goes by what it is.
   if (single) return fr.mechanism.kinds.radical;
   if (g.atoms.length === 2 && g.atoms[0].el === g.atoms[1].el && HALOGENS.includes(g.atoms[0].el) && !charge(g)) return `${g.atoms[0].el}₂`;
-  try { return nameOf(g).name; } catch (e) { if (e instanceof NamingError) return fr.mechanism.kinds[/** @type {'acid'} */ (kind(g))] ?? ''; throw e; }
+  try { return nameOf(g).name; } catch (e) {
+    if (!(e instanceof NamingError)) throw e;
+    const k = kind(g);
+    return (k === 'acid' && acidName(g)) || (fr.mechanism.kinds[/** @type {'acid'} */ (k)] ?? '');
+  }
+}
+
+/**
+ * An acid's name, from the aldehyde with the same carbons: -al becomes -oïque, -carbaldéhyde -carboxylique
+ * (propanal, acide propanoïque; butanedial, acide butanedioïque); nothing when the namer cannot name that aldehyde.
+ * @param {Graph} g
+ */
+function acidName(g) {
+  // The OH of each COOH taken away: an O with one single bond, to a carbon that has a C=O.
+  const keep = g.atoms.map((a, i) => !(a.el === 'O' && g.bonds.filter((b) => b.a === i || b.b === i).length === 1 && g.bonds.some((b) => (b.a === i || b.b === i) && b.order === 1
+    && g.bonds.some((c) => c.order === 2 && [c.a, c.b].includes(b.a === i ? b.b : b.a) && g.atoms[c.a === (b.a === i ? b.b : b.a) ? c.b : c.a].el === 'O'))));
+  const index = new Map(g.atoms.map((_, i) => i).filter((i) => keep[i]).map((i, k) => [i, k]));
+  /** @type {Graph} */
+  const aldehyde = { atoms: g.atoms.filter((_, i) => keep[i]), bonds: g.bonds.filter((b) => keep[b.a] && keep[b.b]).map((b) => ({ ...b, a: /** @type {number} */ (index.get(b.a)), b: /** @type {number} */ (index.get(b.b)) })) };
+  try {
+    const name = nameOf(aldehyde).name;
+    return /al$|carbaldéhyde$/.test(name) ? fr.mechanism.acidName(name.replace(/carbaldéhyde$/, 'carboxylique').replace(/al$/, 'oïque')) : '';
+  } catch (e) { if (e instanceof NamingError) return ''; throw e; }
 }
 
 /**
@@ -181,26 +203,28 @@ function kind(g) {
 }
 
 /**
- * A start drawn for products (the Substrat style): one alkene before the reaction arrow, which the reaction turns
- * into the products after it, whichever alkene it is. made: the reaction applied to a drawing, null when the
- * textbook would not decide (reactions.js outcome).
- * @param {Doc} doc @param {Mechanism} answer @param {(d: Doc) => Doc | null} made @returns {Finding[]}
+ * A start drawn for products (the Substrat style): one alkene (or alkyne) before the reaction arrow, which the
+ * reaction turns into the products after it, whichever it is. made: the reaction applied to a drawing, null when
+ * the textbook would not decide (reactions.js outcome).
+ * @param {Doc} doc @param {Mechanism} answer @param {(d: Doc) => Doc | null} made
+ * @param {'alkene' | 'alkyne'} [family] what to draw: one C=C, or one C≡C
+ * @returns {Finding[]}
  */
-export function checkSubstrate(doc, answer, made) {
+export function checkSubstrate(doc, answer, made, family = 'alkene') {
   const got = M.regions(doc), want = M.regions(answer.doc);
   if (got.arrows.length !== want.arrows.length) return [{ code: 'steps', at: 'state', step: 0, ids: got.arrows.map((r) => r.id), params: { n: want.arrows.length } }];
   const drawn = parts(doc, got.states[0]);
   const ids = drawn.flatMap((d) => d.ids);
   const pis = drawn[0]?.g.bonds.filter((b) => b.order > 1 && drawn[0].g.atoms[b.a].el === 'C' && drawn[0].g.atoms[b.b].el === 'C') ?? [];
-  if (drawn.length !== 1 || pis.length !== 1 || pis[0].order !== 2) return [{ code: 'noAlkene', at: 'state', step: 0, ids, params: {} }];
+  if (drawn.length !== 1 || pis.length !== 1 || pis[0].order !== (family === 'alkyne' ? 3 : 2)) return [{ code: 'noAlkene', at: 'state', step: 0, ids, params: { family } }];
   const alkene = structuredClone(doc);
   alkene.atoms = alkene.atoms.filter((a) => ids.includes(a.id) || (a.element === 'H' && M.neighbors(doc, a.id).some((n) => ids.includes(n))));
   alkene.bonds = alkene.bonds.filter((b) => alkene.atoms.some((a) => a.id === b.a) && alkene.atoms.some((a) => a.id === b.b));
   const out = made(alkene);
-  if (!out) return [{ code: 'undecided', at: 'state', step: 0, ids, params: {} }];
+  if (!out) return [{ code: 'undecided', at: 'state', step: 0, ids, params: { family } }];
   const gave = parts(out, out.atoms.map((a) => a.id)).map((p) => p.g);
   if (sameSet(gave, parts(answer.doc, want.states[want.arrows.length]).map((p) => p.g))) return [];
-  return [{ code: 'otherAlkene', at: 'state', step: 0, ids, params: { names: named(out) } }];
+  return [{ code: 'otherAlkene', at: 'state', step: 0, ids, params: { names: named(out), family } }];
 }
 
 // ---------- curved arrows ----------

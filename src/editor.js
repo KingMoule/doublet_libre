@@ -16,6 +16,7 @@ import * as A from './apparatus.js';
 import { LEVELS, series } from './naming/generate.js';
 import { answerDrawing, answerName, solution } from './naming/exercise.js';
 import { LEVELS as MECHANISM_LEVELS, REACTIONS, series as mechanismSeries, stylesOf } from './mechanism/generate.js';
+import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 
 /**
@@ -49,7 +50,8 @@ const MODE_TOOLS = {
  * drawing or a name is checked, its solution, and the words that change. An item is a nomenclature one
  * (naming/generate.js) or a mechanism one (mechanism/generate.js).
  * @typedef {'naming' | 'mechanism'} Kind
- * @typedef {{id: string, label: string, value: string, options: [string, string][]}} Menu
+ * @typedef {{id: string, label: string, value: string, options: ([string, string] | [string, string, string])[]}} Menu
+ *   options: value, name and, to range them under headings, the heading (Alcènes, Alcynes)
  */
 const X = fr.exercise, MX = fr.mechanism;
 /** @param {Record<string, string>} names @param {string[]} keys @returns {[string, string][]} */
@@ -76,7 +78,9 @@ const KINDS = {
     /** Two menus, the reaction and the style. @param {string} level @returns {Menu[]} */
     menus: (level) => {
       const [r, s] = level.split('-');
-      return [{ id: 'ex-reaction', label: MX.reactionMenu, value: r, options: named(MX.reactions, REACTIONS) }, { id: 'ex-style', label: MX.styleMenu, value: s, options: named(MX.levels, stylesOf(r)) }];
+      // The reactions under two headings, those of the alkenes and those of the alkynes.
+      const reactions = named(MX.reactions, REACTIONS).map(([v, name]) => /** @type {[string, string, string]} */ ([v, name, MX.families[familyOf(v)]]));
+      return [{ id: 'ex-reaction', label: MX.reactionMenu, value: r, options: reactions }, { id: 'ex-style', label: MX.styleMenu, value: s, options: named(MX.levels, stylesOf(r)) }];
     },
     // A style the reaction has not (Flèches for an ozonolysis) goes back to its first, Progressif.
     /** @param {string[]} values */ join: ([reaction, style]) => `${reaction}-${stylesOf(reaction).includes(style) ? style : 'progressive'}`,
@@ -88,7 +92,7 @@ const KINDS = {
     /** @param {any} it */ tool: (it) => (it.style === 'arrows' ? 'curved' : 'chain'),
     /** @param {any} it */
     // The alkene of a Substrat item is what the student finds: the title keeps it hidden.
-    ask: (it) => ({ prompt: /** @type {Record<string, string>} */ (MX.prompts)[it.style], target: it.style === 'reagents' ? MX.reaction(it.alkene, '?') : MX.reaction(it.style === 'substrate' ? '?' : it.alkene, it.reagent),
+    ask: (it) => ({ prompt: it.style === 'substrate' && familyOf(it.reaction) === 'alkyne' ? MX.prompts.substrateAlkyne : /** @type {Record<string, string>} */ (MX.prompts)[it.style], target: it.style === 'reagents' ? MX.reaction(it.alkene, '?') : MX.reaction(it.style === 'substrate' ? '?' : it.alkene, it.reagent),
       help: it.choices ? MX.helpPick : it.style === 'product' || it.style === 'substrate' ? MX.helpDraw : MX.help, how: /** @type {Record<string, string>} */ (MX.levels)[it.style] }),
   },
 };
@@ -1346,6 +1350,14 @@ export function startEditor(root) {
   /** @param {string} action @param {string} label @param {boolean} [on] */
   const btn = (action, label, on) => `<button type="button" data-action="${action}"${on === undefined ? '' : ` aria-pressed="${on}"`}>${label}</button>`;
 
+  /** The options of a menu, under their headings when they have some. @param {Menu} m */
+  const menuOptions = (m) => {
+    const option = (/** @type {string} */ v, /** @type {string} */ name) => `<option value="${v}"${v === m.value ? ' selected' : ''}>${name}</option>`;
+    const heads = [...new Set(m.options.map((o) => o[2]))];
+    if (heads[0] === undefined) return m.options.map(([v, name]) => option(v, name)).join('');
+    return heads.map((head) => `<optgroup label="${head}">${m.options.filter((o) => o[2] === head).map(([v, name]) => option(v, name)).join('')}</optgroup>`).join('');
+  };
+
   /** The exercise panel: the question, the answer, Vérifier, Solution, Suivant; at the end, the score. */
   function exercisePanel() {
     const ex = /** @type {NonNullable<typeof S.ex>} */ (S.ex);
@@ -1356,7 +1368,7 @@ export function startEditor(root) {
     let h = `<div class="card"><span class="card-icon"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">${ex.kind === 'mechanism' ? ICONS.curved : ICONS.chain}</svg></span>
       <div><h2>${K.title}</h2><p class="muted small">${K.seriesOf(n)}</p></div></div>
       ${K.menus(ex.level).map((m) => `<label for="${m.id}">${m.label}</label>
-      <select id="${m.id}" data-menu>${m.options.map(([v, name]) => `<option value="${v}"${v === m.value ? ' selected' : ''}>${name}</option>`).join('')}</select>`).join('')}`;
+      <select id="${m.id}" data-menu>${menuOptions(m)}</select>`).join('')}`;
     if (ex.cur >= n) {
       const good = ex.res.filter((r) => r !== 'wrong').length;
       return `${h}<h2>${X.done}</h2><p class="score">${good} / ${n}</p>${dots}

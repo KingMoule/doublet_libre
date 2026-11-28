@@ -47,7 +47,8 @@ const CHECK = `(async () => {
           if (style === 'substrate' && arrows[0].left - canvas.left < 80) problems.push('pas de place pour dessiner le substrat (' + reaction + ')');
           if (style === 'reagents') {
             const picks = [...document.querySelectorAll('.panel .picks button')];
-            if (picks.length !== 4) problems.push('choix des réactifs absents (' + reaction + ')');
+            // Three conditions at least: an alkyne has fewer reactions to choose among.
+            if (picks.length < 3) problems.push('choix des réactifs absents (' + reaction + ')');
             for (const b of picks) {
               b.scrollIntoView({ block: 'nearest' });
               if (!inScreen(b.getBoundingClientRect()) || b.scrollWidth > b.clientWidth + 1) problems.push('choix ' + b.textContent + ' inaccessible ou coupé (' + reaction + ')');

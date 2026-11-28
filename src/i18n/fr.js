@@ -196,6 +196,7 @@ export const fr = {
       'Menu Exercice, Nomenclature : des séries de dix molécules à nommer ou à dessiner, des alcanes aux cétones, corrigées règle par règle selon le manuel, avec la solution numérotée.',
       'Menu Exercice, Mécanismes : l’addition de HX, l’hydratation acide, l’addition de X₂ (par l’ion ponté) et l’hydrobromation radicalaire (en demi-flèches, comme la figure 7.12) des alcènes à compléter (les flèches, les structures, le mécanisme complet ou le produit majeur), choisies dans les menus Réaction et Style, avec un retour précis sur chaque erreur.',
       'Mécanismes, réactions sans mécanisme : hydroboration, hydrogénation, oxydations douce et forte, ozonolyse, époxydation. Dessinez le produit, choisissez les conditions, ou retrouvez l’alcène de départ ; le retour dit ce que donnerait votre réponse.',
+      'Mécanismes, alcynes : hydrogénation, hydroboration-oxydation et oxydation, sous leur propre en-tête du menu Réaction. Les acides ont maintenant leur nom (acide propanoïque).',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -375,14 +376,18 @@ export const fr = {
     /** @param {number} n */ seriesOf: (n) => `Série de ${n} mécanismes`,
     // The two menus of the panel: the reaction, then the style.
     reactionMenu: 'Réaction', styleMenu: 'Style',
+    // The headings of the Réaction menu.
+    families: { alkene: 'Alcènes', alkyne: 'Alcynes' },
     reactions: {
       hx: 'Addition de HX', hydration: 'Hydratation acide', halogenation: 'Addition de X₂', radical: 'Hydrobromation radicalaire', hydroboration: 'Hydroboration-oxydation', hydrogenation: 'Hydrogénation catalytique',
       dihydroxylation: 'Oxydation douce (KMnO₄ dilué)', epoxidation: 'Époxydation', ozonolysis: 'Ozonolyse réductrice', cleavage: 'Oxydation forte (coupure)',
+      alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
       hx: 'de l’addition de HX', hydration: 'de l’hydratation acide', halogenation: 'de l’addition de X₂', radical: 'de l’hydrobromation radicalaire', hydroboration: 'de l’hydroboration-oxydation', hydrogenation: 'de l’hydrogénation',
       dihydroxylation: 'de l’oxydation douce', epoxidation: 'de l’époxydation', ozonolysis: 'de l’ozonolyse réductrice', cleavage: 'de l’oxydation forte',
+      alkynehydrogenation: 'de l’hydrogénation', alkynehydroboration: 'de l’hydroboration-oxydation', alkyneoxidation: 'de l’oxydation',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
@@ -391,9 +396,13 @@ export const fr = {
       hx: [['HBr', '']], hydration: [['H₂O', 'H₂SO₄']], halogenation: [['Br₂', 'CH₂Cl₂']], radical: [['HBr', 'ROOR']],
       hydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], hydrogenation: [['H₂', 'Pt']], dihydroxylation: [['KMnO₄', 'H₂O, OH⁻']], epoxidation: [['MCPBA', '']],
       ozonolysis: [['1) O₃', '2) Zn, H₃O⁺']], cleavage: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O₂, H₃O⁺']],
+      // The alkynes (figures 7.36 b, 7.37 a, 7.38).
+      alkynehydrogenation: [['H₂ (excès)', 'Pt']], alkynehydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], alkyneoxidation: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O']],
     },
     // A product the namer leaves out (SPEC, Exercices de nomenclature, Hors programme), said by what it is.
     kinds: { acid: 'un acide carboxylique', oxirane: 'un oxirane', bridged: 'l’ion ponté', radical: 'un radical' },
+    // An acid named from its aldehyde's name, -al become -oïque (acide propanoïque).
+    /** @param {string} stem */ acidName: (stem) => `acide ${stem}`,
     levels: { progressive: 'Progressif', arrows: 'Flèches à compléter', structures: 'Structures à compléter', complete: 'Mécanisme complet', product: 'Produit majeur', reagents: 'Réactifs à choisir', substrate: 'Substrat de départ' },
     /** @param {string} alkene @param {string} reagent */ reaction: (alkene, reagent) => `${alkene} + ${reagent}`,
     prompts: {
@@ -403,6 +412,7 @@ export const fr = {
       product: 'Dessinez le ou les produits majeurs après la flèche de réaction.',
       reagents: 'Choisissez les conditions qui transforment cet alcène en ce produit.',
       substrate: 'Dessinez l’alcène de départ avant la flèche de réaction.',
+      substrateAlkyne: 'Dessinez l’alcyne de départ avant la flèche de réaction.',
     },
     help: 'Une flèche courbe part d’un doublet ou d’une liaison : l’outil Doublet en ajoute un sur un ion ou sur l’eau. Un H visé par une flèche se dessine (outil Atome).',
     // The Produit and Substrat styles, where nothing moves electrons.
@@ -479,11 +489,22 @@ export const fr = {
       ozonolysis: (product) => `L’ozone coupe la double liaison, puis le zinc en milieu acide, un réducteur, laisse un C=O sur chacun de ses deux carbones : les aldéhydes restent des aldéhydes (ozonolyse réductrice).${product ? ` Produits : ${product}.` : ''}`,
       /** @param {string} product */
       cleavage: (product) => `La double liaison se coupe et chacun de ses deux carbones reçoit un C=O ; dans ce milieu oxydant, un aldéhyde va jusqu’à l’acide carboxylique, et un CH₂ jusqu’à CO₂ et H₂O (oxydation forte, ou ozonolyse oxydante).${product ? ` Produits : ${product}.` : ''}`,
+      // The alkynes (section 7.6).
+      /** @param {string} product */
+      alkynehydrogenation: (product) => `Avec H₂ en excès et un catalyseur (Ni, Pt ou Pd/C), deux H s’additionnent sur chaque carbone de la triple liaison : l’alcyne devient un alcane.${product ? ` Produit : ${product}.` : ''}`,
+      /** @param {string} product */
+      alkynehydroboration: (product) => `BH₃ s’additionne sur la triple liaison, puis H₂O₂ en milieu basique donne un énol, le groupe OH sur le carbone qui porte le plus de H (anti-Markovnikov). L’énol se réarrange (tautomérie) : un aldéhyde pour un alcyne en bout de chaîne.${product ? ` Produit : ${product}.` : ''}`,
+      /** @param {string} product */
+      alkyneoxidation: (product) => `L’oxydation forte (KMnO₄ concentré) ou l’ozonolyse coupe la triple liaison : chacun de ses carbones devient celui d’un acide carboxylique ; un carbone de bout de chaîne va jusqu’à CO₂ et H₂O.${product ? ` Produits : ${product}.` : ''}`,
       // Back from the products to the alkene (Substrat): by what the reaction does.
       back: {
         /** @param {string} alkene */ add: (alkene) => `Pour remonter au substrat, on enlève ce que la réaction a ajouté et on remet la double liaison entre les deux carbones qui le portent. Substrat : ${alkene}.`,
         /** @param {string} alkene */ cut: (alkene) => `Pour remonter au substrat, on enlève les oxygènes des C=O et on relie leurs deux carbones par une double liaison (manuel, p. 342). Substrat : ${alkene}.`,
         /** @param {string} alkene */ any: (alkene) => `Plusieurs alcènes donnent cet alcane : une double liaison entre deux carbones voisins du squelette, n’importe où, est juste. Par exemple : ${alkene}.`,
+        // The alkynes: back to the triple bond.
+        /** @param {string} alkyne */ alkynehydrogenation: (alkyne) => `Plusieurs alcynes donnent cet alcane : une triple liaison entre deux carbones voisins du squelette qui portent chacun au moins deux H dans l’alcane est juste. Par exemple : ${alkyne}.`,
+        /** @param {string} alkyne */ alkynehydroboration: (alkyne) => `Pour remonter au substrat, on enlève l’oxygène du C=O et on relie son carbone à son voisin par une triple liaison. Substrat : ${alkyne}.`,
+        /** @param {string} alkyne */ alkyneoxidation: (alkyne) => `Pour remonter au substrat, on enlève les oxygènes des deux acides et on relie leurs deux carbones par une triple liaison (un CO₂ était le carbone d’un bout de chaîne). Substrat : ${alkyne}.`,
       },
     },
     findings: {
@@ -517,14 +538,20 @@ export const fr = {
         hydrogenation: 'Un H se lie à chaque carbone de la double liaison : le squelette ne change pas.',
         ozonolysis: 'La double liaison se coupe : chacun de ses deux carbones reçoit un C=O.',
         cleavage: 'La double liaison se coupe : chacun de ses deux carbones reçoit un C=O.',
+        alkynehydroboration: 'Le C=O se forme sur le carbone de la triple liaison qui porte le plus de H (anti-Markovnikov) : un aldéhyde pour un alcyne en bout de chaîne.',
+        alkyneoxidation: 'La triple liaison se coupe : chacun de ses deux carbones devient celui d’un acide carboxylique.',
       })[reaction] ?? `${GROUPS[group] ?? group} se lie au carbone le plus substitué, celui du carbocation (Markovnikov).`}`,
       /** @param {{name: string, other: string, reaction: string}} p */
       otherReaction: ({ name, other, reaction }) => `${name ? `Votre produit : ${name}. ` : ''}C’est le produit ${fr.mechanism.of[other]}, pas celui ${fr.mechanism.of[reaction]}.`,
       // The Substrat style: what is drawn before the arrow.
-      noAlkene: () => 'Dessinez un alcène, une seule molécule avec une seule double liaison C=C, avant la flèche de réaction.',
-      undecided: () => 'Cet alcène donnerait deux produits en quantités semblables : ses deux carbones portent autant de H.',
-      /** @param {{names: string}} p */
-      otherAlkene: ({ names }) => (names ? `Votre alcène donnerait : ${names}.` : 'Votre alcène ne donnerait pas ces produits.'),
+      // An alkene or, for an alkyne's reaction, an alkyne (family).
+      /** @param {{family: string}} p */
+      noAlkene: ({ family }) => (family === 'alkyne' ? 'Dessinez un alcyne, une seule molécule avec une seule triple liaison C≡C, avant la flèche de réaction.'
+        : 'Dessinez un alcène, une seule molécule avec une seule double liaison C=C, avant la flèche de réaction.'),
+      /** @param {{family: string}} p */
+      undecided: ({ family }) => `${family === 'alkyne' ? 'Cet alcyne' : 'Cet alcène'} donnerait deux produits en quantités semblables : ses deux carbones portent autant de H.`,
+      /** @param {{names: string, family: string}} p */
+      otherAlkene: ({ names, family }) => { const it = family === 'alkyne' ? 'Votre alcyne' : 'Votre alcène'; return names ? `${it} donnerait : ${names}.` : `${it} ne donnerait pas ces produits.`; },
       // The Réactifs style: what the conditions chosen would give.
       /** @param {{names: string}} p */
       otherConditions: ({ names }) => (names ? `Avec ces conditions, on obtiendrait : ${names}.` : 'Ces conditions ne donneraient pas ce produit.'),

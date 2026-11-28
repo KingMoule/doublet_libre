@@ -92,3 +92,18 @@ test('an alkene has one C=C and no C≡C; its size is the generator’s business
   assert.deepEqual(names('C=CCCCCCCC', 'hydrogenation'), ['nonane']);
   assert.equal(addition(alkene('C=CC'), 'hx')?.cation, 'secondary');
 });
+
+test('an alkyne: H₂ in excess gives the alkane, hydroboration the carbonyl of its enol, oxidation the acids (figures 7.36 b, 7.37 a, 7.38)', () => {
+  assert.deepEqual(names('C#CCC', 'alkynehydrogenation'), ['butane']);
+  // Hydroboration puts the OH of the enol on the carbon with more H, anti-Markovnikov: an aldehyde, after tautomerism.
+  assert.deepEqual(names('C#CCC', 'alkynehydroboration'), ['butanal']);
+  assert.deepEqual(names('CCC#CCC', 'alkynehydroboration'), ['hexan-3-one']);
+  assert.equal(names('CC#CCC', 'alkynehydroboration'), null); // two different carbons without H: two ketones
+  assert.ok(gives('CCC#CCC', 'alkyneoxidation', ['CCC(=O)O', 'CCC(=O)O']));
+  // The H of a terminal alkyne: one O more than an alkene's CH₂, which gives CO₂ and H₂O already.
+  assert.ok(gives('C#CCC', 'alkyneoxidation', ['CCC(=O)O', 'O=C=O', 'O']));
+  // Each reaction to its own family.
+  assert.equal(addition(alkene('C#CC'), 'hydrogenation'), null);
+  assert.equal(addition(alkene('C=CC'), 'alkynehydrogenation'), null);
+  assert.equal(addition(alkene('C=CC#C'), 'alkynehydrogenation'), null);
+});

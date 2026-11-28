@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
 import { LEVELS, series, stylesOf } from '../src/mechanism/generate.js';
-import { checkMechanism } from '../src/mechanism/check.js';
+import { checkMechanism, label } from '../src/mechanism/check.js';
+import { fromSmiles } from '../src/naming/graph.js';
 import { answerMechanism, answerReagents, solution } from '../src/mechanism/exercise.js';
 import { fr } from '../src/i18n/fr.js';
 
@@ -125,7 +126,16 @@ test('products the namer leaves out are said by what they are; a product forgott
   M.removeAtom(d, /** @type {M.Atom} */ (d.atoms.find((a) => a.element === 'O' && !M.neighbors(d, a.id).length)).id);
   assert.equal(answerMechanism(cut, d).lines[0], 'Produit : Il manque H₂O parmi les produits.');
   assert.equal(series('epoxidation-product', 1).items[0].product, 'un oxirane');
-  assert.match(find('cleavage-product', (i) => i.product.includes('acide')).product, /un acide carboxylique/);
+  assert.match(find('cleavage-product', (i) => i.product.includes('acide')).product, /acide \S+oïque/);
+});
+
+test('an acid is named from its aldehyde, -al becoming -oïque, as chapter 7 names them', () => {
+  const name = (/** @type {string} */ smiles) => label(fromSmiles(smiles));
+  assert.equal(name('CC(=O)O'), 'acide éthanoïque');
+  assert.equal(name('CC(C)CC(=O)O'), 'acide 3-méthylbutanoïque');
+  assert.equal(name('OC(=O)CCC(=O)O'), 'acide butanedioïque');
+  assert.equal(name('CC(=O)CCC(=O)O'), 'acide 4-oxopentanoïque');
+  assert.equal(name('OC(=O)C1CCCCC1'), 'acide cyclohexanecarboxylique');
 });
 
 test('the solution says what the reaction does, and for a substrate how to go back', () => {
