@@ -29,6 +29,7 @@ export const NET = /** @type {Record<string, Net>} */ ({
   ozonolysis: { cut: 'carbonyl' }, // figure 7.30: reductive, Zn, H₃O⁺
   cleavage: { cut: 'acid' }, // figure 7.28: KMnO₄ concentrated; the oxidative ozonolysis gives the same (figure 7.30)
   alkynehx: { family: 'alkyne', add: ['H', 'X'], twice: true }, // figure 7.35: two HX, a geminal dihalide (Markovnikov)
+  alkynehalogenation: { family: 'alkyne', add: ['X', 'X'], twice: true }, // p. 346: two Br₂, a tetrabromide
   alkynehydrogenation: { family: 'alkyne', reduce: true }, // figure 7.37 a: H₂ in excess, to the alkane
   alkynehydroboration: { family: 'alkyne', carbonyl: true }, // figure 7.36 b: the enol, anti-Markovnikov, then its aldehyde
   alkyneoxidation: { family: 'alkyne', cut: 'acid' }, // figure 7.38: KMnO₄ concentrated or the ozonolysis, the acids

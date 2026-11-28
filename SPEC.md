@@ -112,6 +112,10 @@ Les **alcynes** ont un mécanisme à compléter :
 - **Addition de 2 HX** (figure 7.35), sur deux lignes titrées « Première addition » et « Deuxième addition ». Chacune s'écrit comme HX sur un alcène : π vers le H (sur le carbone qui porte le plus de H), H–X vers X, X⁻ vers C⁺.
   - Première addition : l'alcyne, le carbocation vinylique (son C⁺ reste droit), l'halogénure vinylique.
   - Deuxième addition : le carbocation sur le carbone qui porte déjà X (stabilisé par résonance), le dihalogénure géminal.
+- **Addition de 2 Br₂** (CH₂Cl₂), sur deux lignes titrées de même. Le manuel dit seulement que le mécanisme est celui des alcènes, fait deux fois (p. 346) ; le cours précise que l'ion ponté ne se forme qu'à la première addition :
+  - Première addition, comme X₂ sur un alcène : π vers le Br le plus proche et Br–Br vers l'autre → le carbocation vinylique, Br sur le carbone qui porte le plus de H, + Br⁻ ; un doublet de ce Br ferme le pont → l'ion ponté ; Br⁻ l'ouvre sur le carbone le plus substitué → le dibromoalcène, ses deux Br de part et d'autre (anti).
+  - Deuxième addition : les deux Br déjà liés encombrent la double liaison, pas de second pont : π vers le Br le plus proche, qui se lie au carbone qui porte le plus de H, Br–Br vers l'autre → le carbocation classique + Br⁻ → le tétrabromure.
+  - Cl₂ est laissé de côté : il passe par un carbocation dès la première addition (p. 346).
 
 Et pour les **alcynes** (section 7.6), sous leur propre en-tête du menu Réaction :
 - **hydrogénation**, « H₂ (excès), Pt », jusqu'à l'alcane (figure 7.37 a) ;
