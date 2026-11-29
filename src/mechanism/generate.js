@@ -19,7 +19,7 @@ import { fr } from '../i18n/fr.js';
  * textbook would not decide, and those of more than 8 carbons, are left out. An item is the whole mechanism or
  * reaction with parts taken away, as its style says.
  * @typedef {import('./check.js').Mechanism} Mechanism
- * @typedef {'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'epoxidation' | 'ozonolysis' | 'cleavage'
+ * @typedef {'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'ozonolysis' | 'cleavage'
  *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynealkylation' | 'alkynecarbonyl' | 'alkynehydrogenation'
  *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate'} Style
@@ -31,7 +31,7 @@ import { fr } from '../i18n/fr.js';
  *   choose from (Réactifs); once: one equivalent of HX or Br₂ on an alkyne, the first addition only
  */
 
-export const REACTIONS = /** @type {Reaction[]} */ (['hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'epoxidation', 'ozonolysis', 'cleavage',
+export const REACTIONS = /** @type {Reaction[]} */ (['hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage',
   'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynelindlar', 'alkynesodium', 'alkynehydroboration', 'alkyneoxidation']);
 const HALIDES = ['Br', 'Cl', 'Br', 'I'];
 const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ does not add

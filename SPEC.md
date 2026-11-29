@@ -104,7 +104,6 @@ Les réactions dont le cours ne demande pas le mécanisme se font en **réaction
 - **hydroboration-oxydation**, « 1) BH₃ 2) H₂O₂, OH⁻ », anti-Markovnikov (figure 7.15) ;
 - **hydrogénation catalytique**, « H₂, Pt » (figure 7.19) ;
 - **oxydation douce**, « KMnO₄, H₂O, OH⁻ », qui donne un diol vicinal (figure 7.26) ;
-- **époxydation**, « MCPBA » (figure 7.32) ;
 - **ozonolyse réductrice**, « 1) O₃ 2) Zn, H₃O⁺ » (figure 7.30) ;
 - **oxydation forte**, « KMnO₄ conc., H₃O⁺ », ou ozonolyse oxydante « 1) O₃ 2) H₂O₂, H₃O⁺ » : les acides, et CO₂ et H₂O pour un CH₂ (figures 7.28 et 7.30) ; pas sur l'éthène.
 
@@ -138,7 +137,7 @@ Un alcyne vient d'une petite recette (`src/mechanism/alkynes.js`) : une chaîne 
 
 Un acide se nomme d'après l'aldéhyde de mêmes carbones : -al devient -oïque, -carbaldéhyde -carboxylique (acide propanoïque, acide butanedioïque).
 
-**Table des réactions** (`src/mechanism/reactions.js`, pur) : le résultat net de chaque réaction sur les deux carbones de la double liaison. Pour une addition, ce que reçoit chacun, celui qui porte le plus de H d'abord ; ou un O qui les ponte ; ou une coupure, avec un C=O sur chacun. La table donne :
+**Table des réactions** (`src/mechanism/reactions.js`, pur) : le résultat net de chaque réaction sur les deux carbones de la double liaison. Pour une addition, ce que reçoit chacun, celui qui porte le plus de H d'abord ; ou une coupure, avec un C=O sur chacun. La table donne :
 - les produits dessinés ;
 - la correction du style Substrat ;
 - les choix du style Réactifs ;
@@ -190,7 +189,7 @@ Dans l'éditeur, l'option Simple de l'outil Liaison sur un coin le rend simple ;
 - charge oubliée ;
 - isomère du produit, dit selon la règle de la réaction (Markovnikov, anti-Markovnikov pour l'hydroboration, deux OH sur les deux carbones…) ;
 - produit d'une autre réaction de la table sur le même alcène, nommée (« C'est le produit de l'hydratation acide, pas celui de l'hydroboration-oxydation ») ;
-- autre espèce, nommée par le nommeur ; ce qu'il laisse de côté se dit par ce que c'est (CO₂, un acide carboxylique, un oxirane) ;
+- autre espèce, nommée par le nommeur ; ce qu'il laisse de côté se dit par ce que c'est (CO₂, un acide carboxylique) ;
 - flèche manquante ou mal dirigée, dite selon son rôle ;
 - flèche à l'envers ;
 - H sur le mauvais carbone de la double liaison ;
@@ -222,7 +221,7 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 12 | Exercices de nomenclature (voir la section) : mode Exercice, d'abord alcanes, cycloalcanes et halogénés de bout en bout (graphe, nommeur, générateur, interface), puis une famille du manuel par PR, jusqu'aux cétones, et le Mélange | Par famille : molécules et noms en SMILES dans les tests, une erreur typique reconnue par règle ; une série faite dans l'app dans les deux sens | faite |
 | 13 | Exercices de mécanisme (voir la section), preuve de concept sur l'addition de HX aux alcènes : correction, puis générateur et quatre styles de numéros, puis menu Exercice et interface | Chaque erreur typique donne son retour ; chaque mécanisme généré passe sa propre correction ; un numéro de chaque style fait dans l'app | faite |
 | 14 | Hydratation acide dans les exercices de mécanisme : une correction qui ne dépend plus de HX, le générateur à deux réactions, deux menus (Réaction, Style) | Le mécanisme de la figure 7.14 juste, et chaque oubli typique (flèche de la base, + de l'oxonium, alcool anti-Markovnikov) avec son retour ; un numéro Flèches et un numéro Produit faits dans l’app | faite |
-| 15 | Réactions des alcènes sans mécanisme (hydroboration, hydrogénation, oxydations douce et forte, ozonolyse, époxydation) : table du résultat net, styles Produit, Réactifs et Substrat | Chaque produit construit d'après sa figure ; un mauvais produit, un mauvais alcène et de mauvaises conditions avec leur retour, dans l'app ; `edges.mjs` vérifie la place de chaque style | faite |
+| 15 | Réactions des alcènes sans mécanisme (hydroboration, hydrogénation, oxydations douce et forte, ozonolyse ; l'époxydation, d'abord prévue, a été retirée : pas vue en classe) : table du résultat net, styles Produit, Réactifs et Substrat | Chaque produit construit d'après sa figure ; un mauvais produit, un mauvais alcène et de mauvaises conditions avec leur retour, dans l'app ; `edges.mjs` vérifie la place de chaque style | faite |
 | 16 | Addition de X₂ par l'ion ponté : la correction connaît le pont (se fermant sur l'un ou l'autre carbone), son ouverture sur le carbone le plus substitué, et dit chaque flèche par la liaison qu'elle rompt | Les figures 7.23 et 7.24 construites à la main ; chaque mécanisme généré passe sa propre correction ; un numéro Flèches fait dans l'app, avec le pont fermé sur l'autre carbone et Cl⁻ sur le mauvais | faite |
 | 17 | Hydrobromation radicalaire (figure 7.12) : mécanisme sur plusieurs lignes, électrons célibataires et demi-flèches dans la correction, atome R, coefficient (2 RO•), titres des étapes, générateur | La figure 7.12 construite à la main, chaque oubli typique avec son retour ; chaque mécanisme généré passe sa propre correction ; un numéro Flèches fait dans l'app, avec une flèche pleine au lieu d'une demi-flèche | faite |
 | 18 | Alcynes : substrats dessinés droits, réactions sans mécanisme (hydrogénation, hydroboration, oxydation), menu Réaction en deux en-têtes ; puis HX et Br₂ (1 ou 2 éq.), l'hydratation avec la tautomérie, l'ion acétylure et l'élongation | Chaque produit construit d'après sa figure ; un mauvais alcyne en Substrat avec son retour, dans l'app ; puis chaque mécanisme à la main avant son générateur | faite |
