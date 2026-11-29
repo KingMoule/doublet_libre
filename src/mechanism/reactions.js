@@ -12,7 +12,8 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
  * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {bridge: true} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'}) & {family?: 'alkyne'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
- *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring (fixes);
+ *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring, or as the cis or
+ *   trans C=C of an alkyne added to once (fixes);
  *   bridge: an oxirane; cut: a C=O on each carbon, for 'acid' an aldehyde going on to the acid, and a CH₂ to CO₂ + H₂O;
  *   on an alkyne (family), add twice: each group twice, the bond single; reduce: H on each carbon until the bond is
  *   single; carbonyl: the C=O of an enol's tautomer on the carbon with more H (h) or on the other (c); cut: as an
@@ -31,9 +32,11 @@ export const NET = /** @type {Record<string, Net>} */ ({
   ozonolysis: { cut: 'carbonyl' }, // figure 7.30: reductive, Zn, H₃O⁺
   cleavage: { cut: 'acid' }, // figure 7.28: KMnO₄ concentrated; the oxidative ozonolysis gives the same (figure 7.30)
   alkynehx: { family: 'alkyne', add: ['H', 'X'], twice: true }, // figure 7.35: two HX, a geminal dihalide (Markovnikov)
-  alkynehalogenation: { family: 'alkyne', add: ['X', 'X'], twice: true }, // p. 346: two Br₂, a tetrabromide
+  alkynehalogenation: { family: 'alkyne', add: ['X', 'X'], twice: true, stereo: 'anti' }, // p. 346: two Br₂, a tetrabromide; at 1 éq., anti
   alkynehydration: { family: 'alkyne', carbonyl: 'c' }, // figure 7.36 a: the enol, Markovnikov, then its ketone
   alkynehydrogenation: { family: 'alkyne', reduce: true }, // figure 7.37 a: H₂ in excess, to the alkane
+  alkynelindlar: { family: 'alkyne', add: ['H', 'H'], stereo: 'syn' }, // figure 7.37 b: one H₂ on Lindlar's catalyst, the cis alkene
+  alkynesodium: { family: 'alkyne', add: ['H', 'H'], stereo: 'anti' }, // figure 7.37 c: Na(s) in NH₃(l), the trans alkene
   alkynehydroboration: { family: 'alkyne', carbonyl: 'h' }, // figure 7.36 b: the enol, anti-Markovnikov, then its aldehyde
   alkyneoxidation: { family: 'alkyne', cut: 'acid' }, // figure 7.38: KMnO₄ concentrated or the ozonolysis, the acids
   alkynealkylation: { family: 'alkyne', extend: 'halide' }, // figure 7.39: NaNH₂, then a primary halide (SN2)
@@ -128,8 +131,47 @@ function ringed(d, net, h, c) {
  * @param {M.Doc} d @param {string} reaction a key of NET
  */
 export function fixes(d, reaction) {
-  const a = addition(d, reaction);
-  return a && ringed(d, NET[reaction], a.h, a.c) ? [a.h.id, a.c.id] : [];
+  const a = addition(d, reaction), net = NET[reaction];
+  if (!a) return [];
+  if (ringed(d, net, a.h, a.c)) return [a.h.id, a.c.id];
+  // An alkyne added to once: its C=C, when each carbon keeps a group besides the other (not a CH₂=).
+  return 'add' in net && net.stereo && net.family === 'alkyne' && !net.twice && [a.h, a.c].every((t, i) => beside(d, t, [a.c, a.h][i])) ? [a.pi.id] : [];
+}
+
+/** The (Z) or (E) a reaction gives the C=C it fixes, by its rule: an R before an H, a Br before a C, no CIP rules needed. @param {M.Doc} d @param {string} reaction */
+export function zE(d, reaction) {
+  const net = NET[reaction];
+  return 'stereo' in net && fixes(d, reaction).some((id) => M.findBond(d, id)) ? (net.stereo === 'syn' ? '(Z)-' : '(E)-') : '';
+}
+
+/** The neighbour of t other than not, but an H. @param {M.Doc} d @param {M.Atom} t @param {M.Atom} not */
+const beside = (d, t, not) => M.neighbors(d, t.id).find((n) => n !== not.id && M.findAtom(d, n)?.element !== 'H');
+
+/**
+ * Turns, rigidly about an atom, what hangs from it beyond its neighbour from, so that from stands at the angle deg.
+ * @param {M.Doc} e @param {M.Atom} at @param {string} from @param {number} deg
+ */
+function turn(e, at, from, deg) {
+  const by = deg - angleOf(sub(/** @type {M.Atom} */ (M.findAtom(e, from)), at));
+  const seen = new Set([at.id, from]);
+  for (const q = [from]; q.length;) for (const n of M.neighbors(e, /** @type {string} */ (q.shift()))) if (!seen.has(n)) { seen.add(n); q.push(n); }
+  seen.delete(at.id);
+  for (const t of e.atoms.filter((s) => seen.has(s.id))) Object.assign(t, add(at, fromAngle(angleOf(sub(t, at)) + by, Math.hypot(t.x - at.x, t.y - at.y))));
+}
+
+/**
+ * The C=C of an alkyne added to once, at 120° (GR-3.2.1): h's group turned to 120° from the bond, on the side it was
+ * drawn (the first, in line); c's to 120° too, on the same side for cis, the other for trans. Straight or bent, the
+ * alkyne gives the same: u the direction h → c, h's group at u ± 120°, c's at u ± 60°.
+ * @param {M.Doc} e @param {M.Atom} h @param {M.Atom} c @param {boolean} cis
+ */
+function bend(e, h, c, cis) {
+  const p = beside(e, h, c), q = beside(e, c, h);
+  if (!p || !q) return;
+  const u = angleOf(sub(c, h));
+  const side = Math.sign(Math.sin(((angleOf(sub(/** @type {M.Atom} */ (M.findAtom(e, p)), h)) - u) * Math.PI) / 180)) || 1;
+  turn(e, h, p, u + 120 * side);
+  turn(e, c, q, u + 60 * (cis ? side : -side));
 }
 
 /**
@@ -176,7 +218,10 @@ function made(d, net, h, c, x = 'Br') {
     M.setBondOrder(e, pi.id, 1);
     hang(e, (net.carbonyl === 'h' ? h : c).id, 'O', 2);
   } else if ('add' in net) {
-    M.setBondOrder(e, pi.id, 1);
+    // Once on an alkyne (Lindlar, Na in NH₃): a double bond left, cis or trans.
+    const half = net.family === 'alkyne' && !net.twice;
+    M.setBondOrder(e, pi.id, half ? 2 : 1);
+    if (half && net.stereo) bend(e, h, c, net.stereo === 'syn');
     /** @type {(string | undefined)[]} */
     const added = [undefined, undefined];
     for (let t = net.twice ? 2 : 1; t > 0; t--) net.add.forEach((g, i) => { if (g !== 'H') added[i] = hang(e, [h, c][i].id, g === 'X' ? x : 'O'); });

@@ -1,8 +1,8 @@
 // @ts-check
 import { fr } from '../i18n/fr.js';
 import * as M from '../model.js';
-import { checkMechanism, checkSubstrate, named, parts, sameSet } from './check.js';
-import { NET, familyOf, outcome } from './reactions.js';
+import { checkMechanism, checkSubstrate, named, parts, sameProducts, sameSet } from './check.js';
+import { NET, familyOf, fixes, outcome, zE } from './reactions.js';
 import { chiral } from './stereo.js';
 
 /**
@@ -18,14 +18,13 @@ const molecules = (d) => parts(d, d.atoms.map((a) => a.id)).map((m) => m.g);
 
 /**
  * The conditions chosen for a Réactifs item: right when the reaction turns the alkene into the products given,
- * whichever reaction it is; otherwise what they would give.
+ * whichever reaction it is, stereo included; otherwise what they would give, with its (Z) or (E).
  * @param {Item} item @param {string} picked a reaction of the table @returns {Answer}
  */
 export function answerReagents(item, picked) {
-  const out = outcome(item.substrate, picked);
-  const { states } = M.regions(item.answer.doc);
-  if (out && sameSet(molecules(out), parts(item.answer.doc, states[states.length - 1]).map((m) => m.g))) return { verdict: 'right', title: fr.exercise.right, lines: [], ids: [] };
-  return { verdict: 'wrong', title: X.wrong, lines: [X.findings.otherConditions({ names: out ? named(out) : '' })], ids: [] };
+  const d = item.substrate, out = outcome(d, picked), mine = outcome(d, item.reaction);
+  if (out && mine && sameProducts(mine, out, fixes(d, item.reaction))) return { verdict: 'right', title: fr.exercise.right, lines: [], ids: [] };
+  return { verdict: 'wrong', title: X.wrong, lines: [X.findings.otherConditions({ names: out ? zE(d, picked) + named(out) : '' })], ids: [] };
 }
 
 /**

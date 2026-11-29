@@ -11,7 +11,7 @@ import { answerMechanism, answerReagents, solution } from '../src/mechanism/exer
  * (SPEC, Exercices de mécanisme): hydrogenation, hydroboration-oxidation, oxidation.
  * @typedef {import('../src/mechanism/generate.js').Item} Item
  */
-const PLAIN = ['alkynehydrogenation', 'alkynehydroboration', 'alkyneoxidation'];
+const PLAIN = ['alkynehydrogenation', 'alkynelindlar', 'alkynesodium', 'alkynehydroboration', 'alkyneoxidation'];
 const items = PLAIN.flatMap((r) => [1, 2].flatMap((s) => series(`${r}-progressive`, s).items));
 const angle = (/** @type {M.Doc} */ d, /** @type {string} */ id) => {
   const a = /** @type {M.Atom} */ (M.findAtom(d, id));
@@ -61,6 +61,8 @@ test('each alkyne item is right drawn as expected, and drawn as the app draws', 
 test('the conditions are written as figures 7.36 to 7.38 write them', () => {
   const arrow = (/** @type {string} */ r, /** @type {number} */ s) => { const [a] = series(`${r}-product`, s).items[0].answer.doc.reactionArrows; return [a.above, a.below]; };
   assert.deepEqual(arrow('alkynehydrogenation', 1), ['H₂ (excès)', 'Pt']);
+  assert.deepEqual(arrow('alkynelindlar', 1), ['H₂', 'catalyseur de Lindlar']); // figure 7.37 b
+  assert.deepEqual(arrow('alkynesodium', 1), ['Na(s)', 'NH₃(l)']); // figure 7.37 c
   assert.deepEqual(arrow('alkynehydroboration', 1), ['1) BH₃', '2) H₂O₂, OH⁻']);
   const both = new Set([1, 2].flatMap((s) => series('alkyneoxidation-product', s).items.map((i) => i.answer.doc.reactionArrows[0].above)));
   assert.deepEqual([...both].sort(), ['1) O₃', 'KMnO₄ conc.']);
