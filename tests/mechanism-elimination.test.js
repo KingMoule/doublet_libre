@@ -140,3 +140,59 @@ test('figure 9.23: the E1 checks as drawn, Br⁻ kept or not past its step; the 
   assert.equal(said(e1, 'e1', without(1), '2-méthylpropène'), 'Étape 2 : Il manque la flèche d’un doublet de H₂O (la base) vers un H d’un carbone β, voisin du carbone lié à l’halogène.');
   assert.equal(said(e1, 'e1', without(2), '2-méthylpropène'), 'Étape 2 : Il manque la flèche de la liaison C–H vers la liaison C–C : ses électrons forment la double liaison.');
 });
+
+/** A molecule in SMILES drawn with the given heights, one bond apart along x. @param {string} smiles @param {number[]} ys */
+function bent(smiles, ys) {
+  const d = drawn(smiles);
+  d.atoms.forEach((t, i) => { t.y = ys[i % ys.length]; });
+  return d;
+}
+/** Whether p (on a) and q (on b) are drawn on either side of the a=b bond. @param {M.Doc} d @param {string} a @param {string} b @param {string} p @param {string} q */
+function across(d, a, b, p, q) {
+  const [A, B, P, Q] = [a, b, p, q].map((id) => /** @type {M.Atom} */ (M.findAtom(d, id)));
+  const of = (/** @type {M.Atom} */ s) => Math.sign((B.x - A.x) * (s.y - A.y) - (B.y - A.y) * (s.x - A.x));
+  return of(P) * of(Q) < 0;
+}
+/** A C=C carbon's other neighbours. @param {M.Doc} d @param {string} at @param {string} not the other carbon */
+const branches = (d, at, not) => M.neighbors(d, at).filter((n) => n !== not);
+
+test('a major alkene with two isomers is drawn E, whatever the drawing it came from (CIP, figures 9.20 and 9.21)', () => {
+  // 3-bromopentane → (E)-pent-2-ène: its CH₃ and its CH₂CH₃ on either side of the C=C.
+  for (const ys of [[0, 40], [0, 40, 0, 40, 40, 0], [0, 0, 40, 40, 0, 40], [40, 0, 0, 0, 40, 40]]) {
+    const [major] = /** @type {NonNullable<ReturnType<typeof elimination>>} */ (elimination(bent('CCC(Br)CC', ys), 2));
+    const pi = /** @type {M.Bond} */ (M.findBond(major.doc, /** @type {string} */ (major.bond)));
+    const [p] = branches(major.doc, pi.a, pi.b), [q] = branches(major.doc, pi.b, pi.a);
+    assert.ok(across(major.doc, pi.a, pi.b, p, q), ys.join());
+  }
+  // 2-bromo-3-méthylpentane → (E)-3-méthylpent-2-ène: on C3, CH₂CH₃ outranks CH₃ (figure 9.20).
+  // Heights all different: no atom in line with the C=C, which a drawing at 120° never has.
+  for (const ys of [[0, 30, 70, 20, 90, 50, 10], [5, 60, 25, 80, 40, 15, 70]]) {
+    const [major] = /** @type {NonNullable<ReturnType<typeof elimination>>} */ (elimination(bent('CC(Br)C(C)CC', ys), 2));
+    const pi = /** @type {M.Bond} */ (M.findBond(major.doc, /** @type {string} */ (major.bond)));
+    const two = (/** @type {string} */ at, /** @type {string} */ not) => branches(major.doc, at, not);
+    const [a, b] = two(pi.a, pi.b).length === 2 ? [pi.a, pi.b] : [pi.b, pi.a];
+    const ethyl = /** @type {string} */ (two(a, b).find((n) => M.neighbors(major.doc, n).length === 2));
+    assert.ok(across(major.doc, a, b, ethyl, two(b, a)[0]), ys.join());
+  }
+  // No isomers: two CH₃ on one carbon of 2-méthylbut-2-ène; the C=C of cyclohexène, cis in its ring.
+  assert.equal(elimination(drawn('CC(Br)C(C)C'), 2)?.[0].bond, null);
+  assert.equal(elimination(drawn('BrC1CCCCC1'), 2)?.[0].bond, null);
+});
+
+test('the Z isomer drawn as the product has its message (figure 9.21)', () => {
+  const [major] = /** @type {NonNullable<ReturnType<typeof elimination>>} */ (elimination(drawn('CCC(Br)CC'), 2));
+  // The product alone after an arrow, its C=C fixed.
+  const doc = structuredClone(major.doc);
+  M.addReactionArrow(doc, { x1: -200, y1: 0, x2: -120, y2: 0, kind: 'forward', above: '', below: '' });
+  const ans = { doc, roles: {}, stereo: [/** @type {string} */ (major.bond)] };
+  assert.deepEqual(checkMechanism(doc, ans), []);
+  // Z: one carbon's branch mirrored across the C=C.
+  const z = structuredClone(doc);
+  const pi = /** @type {M.Bond} */ (M.findBond(z, /** @type {string} */ (major.bond)));
+  const [q] = branches(z, pi.b, pi.a);
+  const A = /** @type {M.Atom} */ (M.findAtom(z, pi.a)), B = /** @type {M.Atom} */ (M.findAtom(z, pi.b));
+  const ux = (B.x - A.x) / 40, uy = (B.y - A.y) / 40;
+  const mirror = (/** @type {M.Atom} */ t) => { const k = (t.x - A.x) * ux + (t.y - A.y) * uy; Object.assign(t, { x: 2 * (A.x + k * ux) - t.x, y: 2 * (A.y + k * uy) - t.y }); };
+  for (const id of [q, ...M.neighbors(z, q).filter((n) => n !== pi.b)]) mirror(/** @type {M.Atom} */ (M.findAtom(z, id)));
+  assert.equal(answerMechanism(item(ans, 'e2', '(E)-pent-2-ène'), z).lines[0], 'Produit : L’isomère E est majoritaire : les groupes de plus haute priorité de part et d’autre de la double liaison, avec moins d’interactions gauches entre les plus volumineux (figure 9.21).');
+});

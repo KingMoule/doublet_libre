@@ -2,6 +2,7 @@
 import * as M from '../model.js';
 import { add, angleOf, fromAngle, mid, nextBondAngle, scale, sub } from '../geometry.js';
 import { sameMolecule, toGraph } from '../naming/graph.js';
+import { side } from './stereo.js';
 
 /**
  * What each reaction of the textbook's chapter 7 makes of an alkene or an alkyne, as one table (SPEC, Exercices de
@@ -178,9 +179,10 @@ export function displacement(d, order, nu) {
  * the fewest H on its C=C, first (Zaïtsev, figure 9.17). Null on another molecule (site), unless X's carbon is
  * secondary or tertiary for an E2 (order 2: a primary with a base that is not crowded makes an SN2, figure 9.27), a
  * carbocation that stays for an E1; and when two different alkenes are as substituted (hex-2-ène and hex-3-ène).
- * Each alkene: its drawing (doc, g), the β carbon whose H leaves, the H left on its C=C.
+ * Each alkene: its drawing (doc, g), the β carbon whose H leaves, the H left on its C=C; the major's C=C drawn E when
+ * it has two isomers (figure 9.21), its id then in bond.
  * @param {M.Doc} d @param {1 | 2} order
- * @returns {{doc: M.Doc, g: import('../naming/graph.js').Graph, beta: M.Atom, c: M.Atom, x: M.Atom, cation: 'secondary' | 'tertiary', hs: number}[] | null}
+ * @returns {{doc: M.Doc, g: import('../naming/graph.js').Graph, beta: M.Atom, c: M.Atom, x: M.Atom, cation: 'secondary' | 'tertiary', hs: number, bond: string | null}[] | null}
  */
 export function elimination(d, order) {
   const s = site(d, (n, at) => (order === 2 ? n >= 2 : cationic(d, n, at)));
@@ -194,10 +196,69 @@ export function elimination(d, order) {
     M.removeAtom(doc, s.x.id);
     M.setBondOrder(doc, /** @type {M.Bond} */ (M.bondBetween(doc, s.c.id, id)).id, 2);
     const g = toGraph(doc);
-    if (!out.some((p) => sameMolecule(p.g, g))) out.push({ doc, g, beta, c: s.c, x: s.x, cation: s.n === 3 ? 'tertiary' : 'secondary', hs: M.hydrogenCount(d, s.c) + M.hydrogenCount(d, beta) - 1 });
+    if (!out.some((p) => sameMolecule(p.g, g))) out.push({ doc, g, beta, c: s.c, x: s.x, cation: s.n === 3 ? 'tertiary' : 'secondary', hs: M.hydrogenCount(d, s.c) + M.hydrogenCount(d, beta) - 1, bond: null });
   }
   out.sort((p, q) => p.hs - q.hs);
-  return !out.length || (out.length > 1 && out[0].hs === out[1].hs) ? null : out;
+  if (!out.length || (out.length > 1 && out[0].hs === out[1].hs)) return null;
+  out[0].bond = entgegen(out[0].doc, s.c.id, out[0].beta.id);
+  return out;
+}
+
+// Atomic numbers, for the CIP rules.
+const Z = /** @type {Record<string, number>} */ ({ H: 1, C: 6, N: 7, O: 8, F: 9, S: 16, Cl: 17, Br: 35, I: 53 });
+
+/**
+ * How two branches rank by the CIP rules (P-92.1.4), each followed away from the atom it hangs from (fa, fb): the
+ * higher atomic number first; then the atoms each carries, highest first, its H implicit; then those branches in
+ * turn, the higher first. Positive when a ranks higher, 0 when they are alike; an atom met again round a ring ends there.
+ * @param {M.Doc} d @param {string} a @param {string} fa @param {string} b @param {string} fb @param {Set<string>} [seen]
+ * @returns {number}
+ */
+function cip(d, a, fa, b, fb, seen = new Set()) {
+  const z = (/** @type {string} */ id) => (id ? Z[/** @type {M.Atom} */ (M.findAtom(d, id)).element] ?? 0 : 1);
+  if (z(a) !== z(b)) return z(a) - z(b);
+  if (seen.has(a) || seen.has(b)) return 0;
+  const path = new Set([...seen, a, b]);
+  /** Two branches of one atom: an H (id '') or another atom. @param {{id: string, from: string}} u @param {{id: string, from: string}} v */
+  const rank = (u, v) => (u.id && v.id ? cip(d, u.id, u.from, v.id, v.from, path) : z(u.id) - z(v.id));
+  /** An atom's branches, H included, the higher first. @param {string} at @param {string} from */
+  const kids = (at, from) => [...M.neighbors(d, at).filter((n) => n !== from), ...Array(M.hydrogenCount(d, /** @type {M.Atom} */ (M.findAtom(d, at)))).fill('')]
+    .map((id) => ({ id, from: at })).sort((u, v) => rank(v, u));
+  const ka = kids(a, fa), kb = kids(b, fb);
+  for (let i = 0; i < Math.max(ka.length, kb.length); i++) if ((ka[i] ? z(ka[i].id) : 0) !== (kb[i] ? z(kb[i].id) : 0)) return (ka[i] ? z(ka[i].id) : 0) - (kb[i] ? z(kb[i].id) : 0);
+  for (let i = 0; i < ka.length; i++) { const r = rank(ka[i], kb[i]); if (r) return r; }
+  return 0;
+}
+
+/**
+ * The C=C between a and b drawn E when it has two isomers (P-93.4.2.1.1): on each carbon the branch of higher priority
+ * (CIP), those two on either side of the bond, what hangs from b mirrored across it if need be. The bond's id; null
+ * when a carbon carries two branches alike (two H, two CH₃) or the bond is in a ring, which keeps it cis.
+ * @param {M.Doc} d @param {string} a @param {string} b
+ */
+function entgegen(d, a, b) {
+  if (cyclic(d, a, b)) return null;
+  /** @param {string} at @param {string} other */
+  const top = (at, other) => {
+    const ns = M.neighbors(d, at).filter((n) => n !== other);
+    const r = ns.length === 2 ? cip(d, ns[0], at, ns[1], at) : ns.length === 1 && M.hydrogenCount(d, /** @type {M.Atom} */ (M.findAtom(d, at))) === 1 ? 1 : 0;
+    return r > 0 ? ns[0] : r < 0 ? ns[1] : null;
+  };
+  const p = top(a, b), q = top(b, a);
+  if (!p || !q) return null;
+  if (side(d, a, b, p, q) > 0) {
+    const A = /** @type {M.Atom} */ (M.findAtom(d, a)), B = /** @type {M.Atom} */ (M.findAtom(d, b));
+    const len = Math.hypot(B.x - A.x, B.y - A.y), ux = (B.x - A.x) / len, uy = (B.y - A.y) / len;
+    // What hangs from b, away from a, mirrored across the line of the C=C.
+    const far = new Set([b]);
+    for (const t of far) for (const n of M.neighbors(d, t)) if (n !== a) far.add(n);
+    for (const id of far) {
+      if (id === b) continue;
+      const t = /** @type {M.Atom} */ (M.findAtom(d, id)), k = (t.x - A.x) * ux + (t.y - A.y) * uy;
+      Object.assign(t, { x: 2 * (A.x + k * ux) - t.x, y: 2 * (A.y + k * uy) - t.y });
+    }
+  }
+  return /** @type {M.Bond} */ (M.bondBetween(d, a, b)).id;
 }
 
 /**
