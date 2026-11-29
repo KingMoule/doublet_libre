@@ -475,6 +475,15 @@ export function startEditor(root) {
   }
 
   /**
+   * What the drawing has at a point, under the curved arrows already drawn: their click zone runs along their whole
+   * path, over the bond or atom they land near, and a new arrow starts or ends on those electrons, never on an arrow.
+   * @param {{clientX:number, clientY:number}} e @returns {Hit | null}
+   */
+  function beneath(e) {
+    return document.elementsFromPoint(e.clientX, e.clientY).filter((el) => svg.contains(el)).map(hitOf).find((h) => h && h.kind !== 'curved') ?? null;
+  }
+
+  /**
    * Where a curved arrow starts: a lone pair or single electron, a bond, or an atom
    * (its electron mark nearest to the pointer).
    * @param {Hit | null} hit @param {{x:number,y:number}} p @returns {M.Anchor | null}
@@ -494,7 +503,7 @@ export function startEditor(root) {
    * @param {{clientX:number, clientY:number}} e @param {{x:number,y:number}} p @param {M.Anchor} from @returns {M.Anchor | null}
    */
   function arrowTarget(e, p, from) {
-    const hit = hitOf(document.elementFromPoint(e.clientX, e.clientY));
+    const hit = beneath(e);
     const fromAtom = 'mark' in from ? S.doc.marks.find((m) => m.id === from.mark)?.atom : undefined;
     if (hit?.kind === 'atom') return hit.id === fromAtom ? null : { atom: hit.id };
     if (hit?.kind === 'bond') return 'bond' in from && from.bond === hit.id ? null : { bond: hit.id };
@@ -632,7 +641,7 @@ export function startEditor(root) {
       return;
     }
     if (S.tool === 'curved') {
-      const from = arrowSource(hit, p);
+      const from = arrowSource(beneath(e), p);
       if (from) S.drag = { type: 'curved', from, start: p, moved: false };
       return;
     }
