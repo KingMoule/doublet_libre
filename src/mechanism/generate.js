@@ -44,10 +44,11 @@ const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ doe
  * @typedef {{d: M.Doc, bent: M.Doc, a: Addition, x: string, short: boolean, once: boolean, prey: Prey | null,
  *   conditions: string[], reaction: Reaction}} Draft
  * @typedef {{x?: (k: number) => string, once?: boolean, prey?: 'halide' | 'carbonyl', skip?: (d: M.Doc, a: Addition) => boolean,
- *   draw?: (draft: Draft) => Mechanism | null, reagent?: (draft: Draft) => string}} Way
+ *   draw?: (draft: Draft) => Mechanism | null, reagent?: (draft: Draft) => string, progressive?: Style[]}} Way
  *   x: the halogen of item k; once: one equivalent every other item; prey: what an acetylide ion attacks; skip: the
  *   substrates the reaction leaves out; draw: its mechanism (a global reaction has none: drawPlain); reagent: as a
- *   title writes it (a global reaction's conditions otherwise)
+ *   title writes it (a global reaction's conditions otherwise); progressive: its own Progressif, when its other
+ *   styles already show what it teaches
  */
 const halide = (/** @type {number} */ k) => HALIDES[k % HALIDES.length], halogen = (/** @type {number} */ k) => HALOGENS[k % 2], bromine = () => 'Br';
 /** An acetylide ion needs an H on the triple bond; its chain grows by three carbons at most, to ten. @param {M.Doc} d @param {Addition} a */
@@ -57,8 +58,10 @@ const grown = ({ prey }) => { const A = fr.mechanism.acetylide, p = /** @type {P
 
 /** What each reaction adds to a series, by reaction; the others are global reactions that take every substrate. */
 const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
-  // Cl₂ and Br₂ take turns, hν ou Δ written with them (figures 6.14, 6.15).
-  alkanehalogenation: { x: halogen, draw: drawSubstitution, reagent: ({ x }) => `${x}₂ (${fr.mechanism.radical.energy})` },
+  // Cl₂ and Br₂ take turns, hν ou Δ written with them (figures 6.14, 6.15). Its mechanism shows the H that leaves:
+  // the major product is chosen in the Produit style alone, four items in ten.
+  alkanehalogenation: { x: halogen, draw: drawSubstitution, reagent: ({ x }) => `${x}₂ (${fr.mechanism.radical.energy})`,
+    progressive: ['arrows', 'arrows', 'structures', 'structures', 'complete', 'complete', 'product', 'product', 'product', 'product'] },
   hx: { x: halide, draw: drawHX, reagent: ({ x }) => `H${x}` },
   // An oxonium needs room for its two H.
   hydration: { skip: (d, a) => !a.hs, draw: drawHydration, reagent: () => fr.mechanism.water },
@@ -882,7 +885,7 @@ export function series(level, seed, count = 10) {
       // At most one item in three with wedges.
       if (fixing({ doc: d }) && 3 * items.filter((t) => t.answer.stereo?.length).length >= i + 1) continue;
       // Progressive: a style the reaction has not (Réactifs, for the alkynes) gives the product to draw.
-      const turn = plain ? PLAIN_PROGRESSIVE[i % 10] : PROGRESSIVE[i % 10];
+      const turn = (way.progressive ?? (plain ? PLAIN_PROGRESSIVE : PROGRESSIVE))[i % 10];
       const style = chosen !== 'progressive' ? /** @type {Style} */ (chosen) : stylesOf(reaction).includes(turn) ? turn : 'product';
       const ways = /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[reaction] ?? [];
       const conditions = ways[(seed + i) % (ways.length || 1)];
