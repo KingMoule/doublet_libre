@@ -4,7 +4,7 @@ import * as M from './model.js';
 import { renderDoc, defaultBend, bendFromControl, docBounds, esc, layout, STYLE } from './render.js';
 import { ELEMENT_KEYS } from './chem.js';
 import {
-  add, sub, dist, cross, angleOf, angleDiff, angularGaps, fromAngle, snapAngle, nextBondAngle,
+  add, sub, dist, cross, mid, angleOf, angleDiff, angularGaps, fromAngle, snapAngle, nextBondAngle,
   zigzag, ringAt, ringOnBond, ringOnAtom, pinchView, zoomView, hexVertex, hexCenter, hexEdges, normDeg,
 } from './geometry.js';
 import { sampleSN2 } from './sample.js';
@@ -499,7 +499,8 @@ export function startEditor(root) {
   }
 
   /**
-   * Where a curved arrow ends: an atom, a bond, or the midpoint of the bond it forms.
+   * Where a curved arrow ends: an atom, a bond, or the midpoint of the bond it forms, from the atom of its lone pair
+   * or single electron, or from either atom of its bond (two half arrows meeting there, a radical chain).
    * @param {{clientX:number, clientY:number}} e @param {{x:number,y:number}} p @param {M.Anchor} from @returns {M.Anchor | null}
    */
   function arrowTarget(e, p, from) {
@@ -507,8 +508,9 @@ export function startEditor(root) {
     const fromAtom = 'mark' in from ? S.doc.marks.find((m) => m.id === from.mark)?.atom : undefined;
     if (hit?.kind === 'atom') return hit.id === fromAtom ? null : { atom: hit.id };
     if (hit?.kind === 'bond') return 'bond' in from && from.bond === hit.id ? null : { bond: hit.id };
-    const partner = fromAtom ? M.formingPartner(S.doc, fromAtom, p) : null;
-    return fromAtom && partner ? { between: [fromAtom, partner] } : null;
+    const bond = 'bond' in from ? M.findBond(S.doc, from.bond) : undefined;
+    const pair = M.formingBond(S.doc, fromAtom ? [fromAtom] : bond ? [bond.a, bond.b] : [], p);
+    return pair ? { between: pair } : null;
   }
 
   /** End of a new reaction arrow: dragged (15° steps, at least 40 long) or 80 to the right on a click. @param {any} D @param {{x:number,y:number}} p */
@@ -758,9 +760,13 @@ export function startEditor(root) {
       case 'chain':
         S.preview = { points: sketch(D, p, e) };
         break;
-      case 'curved':
-        S.preview = { points: [D.start, p] };
+      case 'curved': {
+        // Aimed at a bond that forms, the line goes to its middle, where the arrow will end.
+        const to = arrowTarget(e, p, D.from);
+        const [a, b] = to && 'between' in to ? to.between.map((id) => /** @type {M.Atom} */ (M.findAtom(S.doc, id))) : [];
+        S.preview = { points: [D.start, a && b ? mid(a, b) : p] };
         break;
+      }
       case 'rxnNew':
         S.preview = { points: [D.start, rxnEnd(D, p)] };
         break;

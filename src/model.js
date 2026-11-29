@@ -155,18 +155,21 @@ export function regions(doc) {
 const LINE = 100;
 
 /**
- * The atom whose midpoint with atomId lies within tol of p: the partner of a bond that an
- * arrow dropped there would form.
- * @param {Doc} doc @param {string} atomId @param {{x: number, y: number}} p @param {number} [tol]
+ * The bond an arrow dropped at p would form: one of the atoms its electrons come from (a lone pair's or a single
+ * electron's atom, either atom of a bond) and another atom, their midpoint the nearest to p within tol, as two half
+ * arrows meet in the middle of the bond they form (radical chain, textbook ch. 6). Null when none is near.
+ * @param {Doc} doc @param {string[]} from @param {{x: number, y: number}} p @param {number} [tol]
+ * @returns {[string, string] | null}
  */
-export function formingPartner(doc, atomId, p, tol = 10) {
-  const a = findAtom(doc, atomId);
-  if (!a) return null;
+export function formingBond(doc, from, p, tol = 16) {
+  /** @type {[string, string] | null} */
   let best = null;
   let bestD = tol;
-  for (const o of doc.atoms) {
-    const d = Math.hypot((a.x + o.x) / 2 - p.x, (a.y + o.y) / 2 - p.y);
-    if (o.id !== atomId && d < bestD) { best = o.id; bestD = d; }
+  for (const a of doc.atoms.filter((t) => from.includes(t.id))) {
+    for (const o of doc.atoms) {
+      const d = Math.hypot((a.x + o.x) / 2 - p.x, (a.y + o.y) / 2 - p.y);
+      if (!from.includes(o.id) && d < bestD) { best = [a.id, o.id]; bestD = d; }
+    }
   }
   return best;
 }
