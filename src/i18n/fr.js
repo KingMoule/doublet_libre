@@ -696,6 +696,10 @@ export const fr = {
         alkyneoxidation: 'La triple liaison se coupe : chacun de ses deux carbones devient celui d’un acide carboxylique.',
         alkynelindlar: 'Un H se lie à chaque carbone de la triple liaison, qui devient double : le squelette ne change pas.',
         alkynesodium: 'Un H se lie à chaque carbone de la triple liaison, qui devient double : le squelette ne change pas.',
+        sn2: 'Le nucléophile prend la place de l’halogène, sur le même carbone : le squelette ne change pas.',
+        sn1: 'Le solvant prend la place de l’halogène, sur le carbone du carbocation : le squelette ne change pas.',
+        e2: `La double liaison se forme entre le carbone qui portait l’halogène et un de ses voisins (β) ; règle de Zaïtsev : l’alcène le plus substitué, qui a le moins de H sur sa double liaison, est majoritaire : ${major}.`,
+        e1: `La double liaison se forme entre le carbone qui portait l’halogène et un de ses voisins (β) ; règle de Zaïtsev : l’alcène le plus substitué, qui a le moins de H sur sa double liaison, est majoritaire : ${major}.`,
       })[reaction] ?? `${GROUPS[group] ?? group} se lie au carbone le plus substitué, celui du carbocation (Markovnikov).`}`),
       // The stereo a reaction fixes (stereo.js): on a ring, two centres by their wedges; from an alkyne, the C=C.
       /** @param {{reaction: string, group: string}} p */
@@ -747,6 +751,10 @@ export const fr = {
         // An SN1's first step (figure 9.11): C–X breaks alone.
         /** @param {{el: string, bond: string}} p */
         ionization: ({ el, bond }) => `Il manque la flèche de la liaison ${bond} vers ${ELEMENTS[el] ?? el} : la liaison se rompt seule, et l’halogène part avec son doublet (rupture hétérolytique), ce qui laisse un carbocation.`,
+        // An elimination (figures 9.17 and 9.23): the base takes an H of a β carbon, whose C–H bond becomes the π bond.
+        /** @param {{source: string}} p */
+        beta: ({ source }) => `Il manque la flèche d’un doublet ${de(source)} (la base) vers un H d’un carbone β, voisin du carbone lié à l’halogène.`,
+        double: () => 'Il manque la flèche de la liaison C–H vers la liaison C–C : ses électrons forment la double liaison.',
         addition: () => 'Il manque la flèche du doublet de l’ion acétylure vers le carbone du C=O, pauvre en électrons (δ+).',
         oxygen: () => 'Il manque la flèche du doublet π du C=O vers l’oxygène : il devient un ion alcoolate, et le carbone garde quatre liaisons.',
         protonation: () => 'Il manque la flèche d’un doublet de l’ion alcoolate (O⁻) vers un H de H₃O⁺.',
@@ -779,6 +787,9 @@ export const fr = {
         /** @param {{source: string}} p */
         sn2: ({ source }) => `${source ? cap(source) : 'Le nucléophile'} attaque le carbone lié à l’halogène, pauvre en électrons (δ+).`,
         /** @param {{el: string, bond: string}} p */ ionization: ({ el, bond }) => `Les électrons de la liaison ${bond} partent avec ${ELEMENTS[el] ?? el}, plus électronégatif.`,
+        /** @param {{source: string}} p */
+        beta: ({ source }) => `${cap(source)}, la base, arrache le H d’un carbone β, voisin du carbone lié à l’halogène (figure 9.14) : celui qui mène à l’alcène le plus substitué (règle de Zaïtsev).`,
+        double: () => 'Les électrons de la liaison C–H forment la double liaison avec le carbone qui portait l’halogène : la flèche pointe vers la liaison C–C.',
         addition: () => 'L’ion acétylure attaque le carbone du C=O, pauvre en électrons (δ+), pas l’oxygène.',
         oxygen: () => 'Le doublet π du C=O va vers l’oxygène, plus électronégatif.',
         protonation: () => 'L’ion alcoolate (O⁻) arrache un H de H₃O⁺ : sa flèche pointe vers ce H.',

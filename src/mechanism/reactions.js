@@ -10,7 +10,7 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2}) & {family?: 'alkyne' | 'alkane' | 'halide'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2}) & {family?: 'alkyne' | 'alkane' | 'halide'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
  *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring, or as the cis or
  *   trans C=C of an alkyne added to once (fixes);
@@ -20,7 +20,8 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
  *   alkene's, each carbon taking one O more; extend: the acetylide ion of a terminal alkyne, then a halide or a
  *   carbonyl compound, which the table does not choose (no outcome); substitute: on an alkane (chapter 6), X in place
  *   of an H, the major product of substitution(); displace: on a halide (chapter 9), the nucleophile in place of X,
- *   in one step (2, SN2) or through a carbocation (1, SN1), the product of displacement()
+ *   in one step (2, SN2) or through a carbocation (1, SN1), the product of displacement(); eliminate: on a halide,
+ *   X and a β H away, in one step (2, E2) or through a carbocation (1, E1), the major alkene of elimination()
  */
 export const NET = /** @type {Record<string, Net>} */ ({
   alkanehalogenation: { family: 'alkane', substitute: true }, // figures 6.14, 6.15: Cl₂ or Br₂, hν ou Δ
@@ -45,6 +46,8 @@ export const NET = /** @type {Record<string, Net>} */ ({
   alkynecarbonyl: { family: 'alkyne', extend: 'carbonyl' }, // p. 351: NaNH₂, then an aldehyde or a ketone, then H₃O⁺
   sn2: { family: 'halide', displace: 2 }, // figure 9.8: one step, on a methyl, primary or secondary carbon (table 9.9)
   sn1: { family: 'halide', displace: 1 }, // figure 9.11: through a carbocation, on a secondary or tertiary carbon
+  e2: { family: 'halide', eliminate: 2 }, // figure 9.17: one step, a strong base, on a secondary or tertiary carbon
+  e1: { family: 'halide', eliminate: 1 }, // figure 9.23: through a carbocation, the solvent a weak base
 });
 
 /** Whether a reaction is an alkane's, an alkene's, an alkyne's or a halide's. @param {string} reaction a key of NET */
@@ -65,7 +68,7 @@ const carbons = (d, id) => M.neighbors(d, id).filter((n) => M.findAtom(d, n)?.el
  */
 export function addition(d, reaction) {
   const net = NET[reaction];
-  if ('substitute' in net || 'displace' in net) return null;
+  if ('substitute' in net || 'displace' in net || 'eliminate' in net) return null;
   // An alkene's reaction wants one C=C and no C≡C; an alkyne's one C≡C and no C=C.
   const order = net.family === 'alkyne' ? 3 : 2;
   const pis = d.bonds.filter((b) => b.order === order);
@@ -92,6 +95,7 @@ export function outcome(d, reaction, x = 'Br') {
   const net = NET[reaction];
   if ('substitute' in net) return substitution(d, x)?.[0].doc ?? null;
   if ('displace' in net) return displacement(d, net.displace, x)?.doc ?? null;
+  if ('eliminate' in net) return elimination(d, net.eliminate)?.[0].doc ?? null;
   const a = addition(d, reaction);
   return a && !('extend' in NET[reaction]) ? made(d, NET[reaction], a.h, a.c, x) : null;
 }
@@ -137,25 +141,63 @@ export function substitution(d, x) {
 const NUCLEOPHILES = /** @type {Record<string, string[]>} */ ({ OH: ['O'], OCH3: ['O', 'C'], OCH2CH3: ['O', 'C', 'C'], I: ['I'] });
 
 /**
- * A nucleophilic substitution on a halide (9.3): the nucleophile's atoms where X was, then the rest of its chain.
- * Null unless the molecule has one X (Cl, Br or I: no F, p. 407) and carbons alone otherwise, all bonds single (an X on
- * an sp² carbon does not leave, p. 408); unless its carbon is methyl, primary or secondary for an SN2 (order 2, figure
- * 9.10), secondary or tertiary for an SN1, a secondary C⁺ next to a carbon with three carbons or more rearranging
- * (Complément d'info); and for I⁻ on an iodide, which changes nothing.
+ * Where a halide reacts: its X and the carbon of X, with that carbon's class (its number of carbons, n). Null unless
+ * the molecule has one X (Cl, Br or I: no F, p. 407) and carbons alone otherwise, all bonds single (an X on an sp²
+ * carbon does not leave, p. 408), and unless ok(n, carbon) holds.
+ * @param {M.Doc} d @param {(n: number, at: string) => boolean} ok
+ */
+function site(d, ok) {
+  const xs = d.atoms.filter((t) => t.element !== 'C');
+  if (xs.length !== 1 || !['Cl', 'Br', 'I'].includes(xs[0].element) || d.bonds.some((b) => b.order !== 1)) return null;
+  const [x] = xs, [at] = M.neighbors(d, x.id);
+  const n = at ? carbons(d, at).length : 0;
+  return at && ok(n, at) ? { x, c: /** @type {M.Atom} */ (M.findAtom(d, at)), n } : null;
+}
+/** A carbocation that forms and stays (SN1, E1): tertiary, or secondary with no neighbour of three carbons or more, which would shift to it (Complément d'info). @param {M.Doc} d @param {number} n @param {string} at */
+const cationic = (d, n, at) => n === 3 || (n === 2 && !carbons(d, at).some((id) => carbons(d, id).length >= 3));
+
+/**
+ * A nucleophilic substitution on a halide (9.3): the nucleophile's atoms where X was, then the rest of its chain. Null
+ * on another molecule (site), unless its carbon is methyl, primary or secondary for an SN2 (order 2, figure 9.10), a
+ * carbocation that stays for an SN1; and for I⁻ on an iodide, which changes nothing.
  * @param {M.Doc} d @param {1 | 2} order @param {string} nu a key of NUCLEOPHILES
  * @returns {{doc: M.Doc, c: M.Atom, x: M.Atom, cation: 'methyl' | 'primary' | 'secondary' | 'tertiary'} | null}
  */
 export function displacement(d, order, nu) {
-  const group = NUCLEOPHILES[nu], xs = d.atoms.filter((t) => t.element !== 'C');
-  if (!group || xs.length !== 1 || !['Cl', 'Br', 'I'].includes(xs[0].element) || d.bonds.some((b) => b.order !== 1)) return null;
-  const [x] = xs, [at] = M.neighbors(d, x.id);
-  if (!at || (nu === 'I' && x.element === 'I')) return null;
-  const n = carbons(d, at).length;
-  if (order === 2 ? n > 2 : n < 2 || (n === 2 && carbons(d, at).some((id) => carbons(d, id).length >= 3))) return null;
+  const group = NUCLEOPHILES[nu], s = site(d, (n, at) => (order === 2 ? n <= 2 : cationic(d, n, at)));
+  if (!group || !s || (nu === 'I' && s.x.element === 'I')) return null;
   const doc = structuredClone(d);
-  /** @type {M.Atom} */ (M.findAtom(doc, x.id)).element = group[0];
-  group.slice(1).reduce((prev, el) => /** @type {M.Bond} */ (M.findBond(doc, hang(doc, prev, el))).b, x.id);
-  return { doc, c: /** @type {M.Atom} */ (M.findAtom(d, at)), x, cation: /** @type {const} */ (['methyl', 'primary', 'secondary', 'tertiary'])[n] };
+  /** @type {M.Atom} */ (M.findAtom(doc, s.x.id)).element = group[0];
+  group.slice(1).reduce((prev, el) => /** @type {M.Bond} */ (M.findBond(doc, hang(doc, prev, el))).b, s.x.id);
+  return { doc, c: s.c, x: s.x, cation: /** @type {const} */ (['methyl', 'primary', 'secondary', 'tertiary'])[s.n] };
+}
+
+/**
+ * An elimination on a halide (9.4): X leaves, and an H of a β carbon (a neighbour of X's carbon, figure 9.14), which
+ * makes the C=C between them. One alkene per β carbon that has an H, those alike made one; the most substituted, with
+ * the fewest H on its C=C, first (Zaïtsev, figure 9.17). Null on another molecule (site), unless X's carbon is
+ * secondary or tertiary for an E2 (order 2: a primary with a base that is not crowded makes an SN2, figure 9.27), a
+ * carbocation that stays for an E1; and when two different alkenes are as substituted (hex-2-ène and hex-3-ène).
+ * Each alkene: its drawing (doc, g), the β carbon whose H leaves, the H left on its C=C.
+ * @param {M.Doc} d @param {1 | 2} order
+ * @returns {{doc: M.Doc, g: import('../naming/graph.js').Graph, beta: M.Atom, c: M.Atom, x: M.Atom, cation: 'secondary' | 'tertiary', hs: number}[] | null}
+ */
+export function elimination(d, order) {
+  const s = site(d, (n, at) => (order === 2 ? n >= 2 : cationic(d, n, at)));
+  if (!s) return null;
+  /** @type {NonNullable<ReturnType<typeof elimination>>} */
+  const out = [];
+  for (const id of carbons(d, s.c.id)) {
+    const beta = /** @type {M.Atom} */ (M.findAtom(d, id));
+    if (!M.hydrogenCount(d, beta)) continue;
+    const doc = structuredClone(d);
+    M.removeAtom(doc, s.x.id);
+    M.setBondOrder(doc, /** @type {M.Bond} */ (M.bondBetween(doc, s.c.id, id)).id, 2);
+    const g = toGraph(doc);
+    if (!out.some((p) => sameMolecule(p.g, g))) out.push({ doc, g, beta, c: s.c, x: s.x, cation: s.n === 3 ? 'tertiary' : 'secondary', hs: M.hydrogenCount(d, s.c) + M.hydrogenCount(d, beta) - 1 });
+  }
+  out.sort((p, q) => p.hs - q.hs);
+  return !out.length || (out.length > 1 && out[0].hs === out[1].hs) ? null : out;
 }
 
 /**

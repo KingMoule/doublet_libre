@@ -1,0 +1,142 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as M from '../src/model.js';
+import { builder } from '../src/templates.js';
+import { checkMechanism } from '../src/mechanism/check.js';
+import { fromSmiles, toGraph } from '../src/naming/graph.js';
+import { nameOf } from '../src/naming/namer.js';
+import { elimination, familyOf, outcome } from '../src/mechanism/reactions.js';
+import { answerMechanism } from '../src/mechanism/exercise.js';
+
+/** A molecule written in SMILES as a drawing, its atoms one bond apart (where they are does not matter here). @param {string} smiles */
+function drawn(smiles) {
+  const g = fromSmiles(smiles);
+  const d = M.emptyDoc();
+  const ids = g.atoms.map((a, i) => M.addAtom(d, { element: a.el, x: 40 * i, y: 40 * (i % 2) }).id);
+  for (const b of g.bonds) M.addBond(d, ids[b.a], ids[b.b], /** @type {1 | 2 | 3} */ (b.order));
+  return d;
+}
+/** The alkenes of an elimination by name, the major first, or null. @param {string} smiles @param {1 | 2} order */
+const alkenes = (smiles, order) => elimination(drawn(smiles), order)?.map((p) => nameOf(toGraph(p.doc)).name) ?? null;
+
+test('E2 and E1: a halide’s, the C=C between the carbon of X and a β carbon, the most substituted alkene first (Zaïtsev)', () => {
+  assert.equal(familyOf('e2'), 'halide');
+  assert.equal(familyOf('e1'), 'halide');
+  assert.deepEqual(alkenes('CC(Br)C(C)C', 2), ['2-méthylbut-2-ène', '3-méthylbut-1-ène']); // figure 9.17
+  assert.deepEqual(alkenes('CCC(C)(C)Br', 2), ['2-méthylbut-2-ène', '2-méthylbut-1-ène']); // figure 9.18, NaOCH₂CH₃
+  assert.deepEqual(alkenes('CC(C)(Br)C(C)C', 1), ['2,3-diméthylbut-2-ène', '2,3-diméthylbut-1-ène']); // figure 9.24
+  assert.equal(nameOf(toGraph(/** @type {M.Doc} */ (outcome(drawn('CC(C)(C)Br'), 'e1')))).name, alkenes('CC(C)(C)Br', 1)?.[0]); // figure 9.23
+  // A primary halide with a base that is not crowded: an SN2 (figure 9.27); no carbocation for an E1.
+  assert.equal(alkenes('CCCBr', 2), null);
+  assert.equal(alkenes('CCCBr', 1), null);
+  // Two different alkenes as substituted: hex-2-ène and hex-3-ène; and an E1 whose C⁺ would rearrange.
+  assert.equal(alkenes('CCC(Br)CCC', 2), null);
+  assert.equal(alkenes('CC(Br)C(C)(C)C', 1), null);
+});
+
+/**
+ * Figure 9.17, flat, with HO⁻ as the base: HO⁻ + 2-bromo-3-méthylbutane, the H of its C3 drawn, Δ, → 2-méthylbut-2-ène
+ * + H₂O + Br⁻. One step: a lone pair of HO⁻ to that H, the C–H bond to the C–C bond, the C–Br bond to Br.
+ */
+function figure917() {
+  const b = builder();
+  const o = b.atom('O', 0, 0, -1, 3);
+  b.plus(40);
+  const c = [b.atom('C', 80, 20), b.atom('C', 114.64, 0), b.atom('C', 149.28, 20), b.atom('C', 183.92, 0)];
+  b.bond(c[0], c[1]);
+  const cc = b.bond(c[1], c[2]);
+  const c4 = b.bond(c[2], c[3]);
+  const me = b.atom('C', 169.28, 54.64);
+  b.bond(c[2], me);
+  const br = b.atom('Br', 114.64, -40, 0, 3);
+  const cbr = b.bond(c[1], br);
+  const h = b.atom('H', 129.28, 54.64);
+  const ch = b.bond(c[2], h);
+  b.step(230, 300, 'Δ');
+  const p = [b.atom('C', 340, 20), b.atom('C', 374.64, 0), b.atom('C', 409.28, 20), b.atom('C', 443.92, 0)];
+  b.bond(p[0], p[1]); b.bond(p[1], p[2], 2); b.bond(p[2], p[3]);
+  b.bond(p[2], b.atom('C', 409.28, 60));
+  b.plus(490);
+  b.atom('O', 530, 0, 0, 2);
+  b.plus(565);
+  b.atom('Br', 600, 0, -1, 4);
+  b.arrow({ mark: o.lp[0] }, { atom: h.id });
+  b.arrow({ bond: ch }, { bond: cc });
+  b.arrow({ bond: cbr }, { atom: br.id });
+  const doc = b.done();
+  return { doc, roles: Object.fromEntries(doc.curvedArrows.map((a, i) => [a.id, ['beta', 'double', 'leaving'][i]])), ids: { c, c4, p } };
+}
+
+/**
+ * Figure 9.23, flat: 2-bromo-2-méthylpropane → (Étape lente) the carbocation, an H of a CH₃ drawn, + Br⁻ + water, the
+ * base → (Étape rapide) 2-méthylpropène + H₃O⁺ + Br⁻, Br⁻ optional past its step.
+ */
+function figure923() {
+  const b = builder();
+  const c0 = b.atom('C', 40, 0);
+  for (const [dx, dy] of [[0, -40], [-40, 0], [0, 40]]) b.bond(c0, b.atom('C', 40 + dx, dy));
+  const br = b.atom('Br', 80, 0, 0, 3);
+  const cbr = b.bond(c0, br);
+  b.step(120, 190, 'Étape lente');
+  const cp = b.atom('C', 260, 0, 1);
+  const top = b.atom('C', 260, -40);
+  const cc = b.bond(cp, top);
+  b.bond(cp, b.atom('C', 220, 0)); b.bond(cp, b.atom('C', 260, 40));
+  const h = b.atom('H', 294.64, -60);
+  const ch = b.bond(top, h);
+  b.plus(310, 20);
+  b.atom('Br', 345, 20, -1, 4);
+  b.plus(375, 20);
+  const water = b.atom('O', 350, -60, 0, 2);
+  b.step(420, 490, 'Étape rapide');
+  const a = b.atom('C', 560, 0);
+  b.bond(a, b.atom('C', 560, -40), 2); b.bond(a, b.atom('C', 520, 0)); b.bond(a, b.atom('C', 560, 40));
+  b.plus(600);
+  b.atom('O', 635, 0, 1, 1);
+  b.plus(670);
+  const last = b.atom('Br', 705, 0, -1, 4);
+  b.arrow({ bond: cbr }, { atom: br.id });
+  b.arrow({ mark: water.lp[0] }, { atom: h.id });
+  b.arrow({ bond: ch }, { bond: cc });
+  const doc = b.done();
+  return { doc, roles: Object.fromEntries(doc.curvedArrows.map((x, i) => [x.id, ['ionization', 'beta', 'double'][i]])), optional: [last.id] };
+}
+
+/** The item a series would make of it. @param {any} ans @param {string} reaction @param {string} product */
+const item = (ans, reaction, product) => /** @type {import('../src/mechanism/generate.js').Item} */ ({
+  reaction, style: 'complete', x: 'OH', substrate: ans.doc, answer: ans, steps: ans.doc.reactionArrows.map((/** @type {unknown} */ _, /** @type {number} */ k) => k + 1),
+  alkene: '', reagent: '', product, cation: 'secondary', given: ans.doc,
+});
+/** What the exercise says of the figure changed by f. @param {any} ans @param {string} reaction @param {(d: M.Doc) => void} f */
+const said = (ans, reaction, f, product = '2-méthylbut-2-ène') => { const d = structuredClone(ans.doc); f(d); return answerMechanism(item(ans, reaction, product), d).lines[0]; };
+const without = (/** @type {number} */ k) => (/** @type {M.Doc} */ d) => { d.curvedArrows.splice(k, 1); };
+
+test('figure 9.17: the E2 checks as drawn, each arrow said by what it does', () => {
+  const e2 = figure917();
+  assert.deepEqual(checkMechanism(e2.doc, e2), []);
+  assert.equal(said(e2, 'e2', without(0)), 'Étape 1 : Il manque la flèche d’un doublet de HO⁻ (la base) vers un H d’un carbone β, voisin du carbone lié à l’halogène.');
+  assert.equal(said(e2, 'e2', without(1)), 'Étape 1 : Il manque la flèche de la liaison C–H vers la liaison C–C : ses électrons forment la double liaison.');
+  // The C–X bond, said as for any leaving group.
+  assert.equal(said(e2, 'e2', without(2)), 'Étape 1 : Il manque la flèche de la liaison C–Br vers le brome : sans elle, le C aurait cinq liaisons.');
+  // The base toward an H of the C4, a γ carbon (figure 9.14).
+  assert.equal(said(e2, 'e2', (d) => {
+    const g = M.addAtom(d, { element: 'H', x: 213.92, y: -20 });
+    M.addBond(d, e2.ids.c[3].id, g.id);
+    d.curvedArrows[0].to = { atom: g.id };
+  }), 'Étape 1 : HO⁻, la base, arrache le H d’un carbone β, voisin du carbone lié à l’halogène (figure 9.14) : celui qui mène à l’alcène le plus substitué (règle de Zaïtsev).');
+  // The less substituted alkene drawn (Zaïtsev).
+  assert.equal(said(e2, 'e2', (d) => {
+    M.setBondOrder(d, /** @type {M.Bond} */ (M.bondBetween(d, e2.ids.p[1].id, e2.ids.p[2].id)).id, 1);
+    M.setBondOrder(d, /** @type {M.Bond} */ (M.bondBetween(d, e2.ids.p[0].id, e2.ids.p[1].id)).id, 2);
+  }), 'Produit : Votre produit : 3-méthylbut-1-ène. La double liaison se forme entre le carbone qui portait l’halogène et un de ses voisins (β) ; règle de Zaïtsev : l’alcène le plus substitué, qui a le moins de H sur sa double liaison, est majoritaire : 2-méthylbut-2-ène.');
+});
+
+test('figure 9.23: the E1 checks as drawn, Br⁻ kept or not past its step; the base’s arrows said', () => {
+  const e1 = figure923();
+  assert.deepEqual(checkMechanism(e1.doc, e1), []);
+  const bare = structuredClone(e1.doc);
+  M.removeAtom(bare, e1.optional[0]);
+  assert.deepEqual(checkMechanism(bare, e1), []);
+  assert.equal(said(e1, 'e1', without(1), '2-méthylpropène'), 'Étape 2 : Il manque la flèche d’un doublet de H₂O (la base) vers un H d’un carbone β, voisin du carbone lié à l’halogène.');
+  assert.equal(said(e1, 'e1', without(2), '2-méthylpropène'), 'Étape 2 : Il manque la flèche de la liaison C–H vers la liaison C–C : ses électrons forment la double liaison.');
+});
