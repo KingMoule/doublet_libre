@@ -184,14 +184,14 @@ Na⁺ n'est pas dessiné (p. 407). La stéréo n'est pas demandée : la solution
 
 **Élimination d'ordre 2** (figure 9.17)
 - Une étape, trois flèches : le doublet de la base vers un H d'un carbone β, la liaison C–H vers la liaison C–C (elle devient π), la liaison C–X vers X → l'alcène + l'acide conjugué de la base + X⁻.
-- Conditions : « NaOH, Δ » ou « CH₃CH₂ONa, CH₃CH₂OH, Δ ».
+- Conditions, comme le titre les écrit, ce qui suit la base écrit sur la flèche : « NaOH (Δ) » ou « CH₃CH₂ONa (CH₃CH₂OH, Δ) ».
 - Substrats : un secondaire ou un tertiaire qui a un H β. Un primaire, avec une base peu encombrée, fait une SN2 (figure 9.27).
 
 **Élimination d'ordre 1** (figure 9.23)
 - Deux étapes :
   - R–X → R⁺ + X⁻ (lente) ;
   - le solvant arrache un H β → l'alcène + l'acide conjugué du solvant (rapide).
-- Conditions : « H₂O, Δ » ou « CH₃OH, Δ ».
+- Conditions : « H₂O (Δ) » ou « CH₃OH (Δ) ».
 - Substrats : ceux de la SN1.
 
 **Le produit d'une élimination** (`elimination`, `src/mechanism/reactions.js`)
@@ -327,6 +327,6 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 20 | Halogénation radicalaire des alcanes (chapitre 6) : produit majoritaire en chloration (nombre de H × vitesse du radical) et en bromation (radical le plus stable), mécanisme en demi-flèches sur trois lignes, espèce facultative (H–X), recette d'alcanes, en-tête Alcanes du menu | Les figures 6.6, 6.7, 6.13 à 6.15 et l'exemple 6.2 construits à la main, chaque erreur avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, un minoritaire avec son pourcentage, le majoritaire avec ou sans H–Cl, les demi-flèches tracées | faite |
 | 21 | Composés halogénés, SN2 et SN1 (OH⁻, RO⁻, I⁻ ; H₂O, alcools) : famille et en-tête du menu Réaction, recette de composés halogénés | Les figures 9.8 et 9.11 construites à la main, chaque oubli avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, une SN2 et une SN1 faites aux flèches | faite |
 | 22 | Nommeur : nitriles, thiols, amines (annexe C) ; SN2 par CN⁻, HS⁻ et NH₃ (l'ammonium, puis l'amine) | Les noms de l'annexe C en SMILES dans les tests ; l'exemple 9.2 construit à la main | à faire |
-| 23 | E2 et E1 : règle de Zaïtsev, l'isomère E (règles CIP), leur Progressif 2/2/2/4 | Les figures 9.17, 9.21, 9.23 et 9.24 construites à la main ; chaque numéro Produit offre deux alcènes ou E et Z ; dans l'app, le minoritaire et l'isomère Z avec leur retour | à faire |
+| 23 | E2 et E1 : règle de Zaïtsev, l'isomère E (règles CIP), leur Progressif 2/2/2/4 | Les figures 9.17, 9.21, 9.23 et 9.24 construites à la main ; chaque numéro Produit offre deux alcènes ou E et Z ; le minoritaire et l'isomère Z avec leur retour (tests) ; dans l'app, une E2 et une E1 faites aux flèches, chaque flèche oubliée avec son retour, et la solution d'un numéro Produit | faite |
 | 24 | Substitution ou élimination ? : la voie à choisir (tableau 9.11), puis le produit à dessiner | La figure 9.28 construite à la main ; chaque numéro a ses quatre choix, dont le bon selon le tableau ; dans l'app, un mauvais choix avec sa raison, puis le bon choix et le bon produit | à faire |
 | 25 | Réactions globales des composés halogénés : déshydrohalogénation double, réactifs de Grignard | Chaque produit construit d'après sa figure ; un mauvais produit avec son retour, dans l'app | à faire |
