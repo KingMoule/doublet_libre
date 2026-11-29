@@ -141,7 +141,8 @@ test('an acid is named from its aldehyde, -al becoming -oïque, as chapter 7 nam
 test('the solution says what the reaction does, and for a substrate how to go back', () => {
   for (const item of plain) {
     const { steps: said } = solution(item);
-    assert.equal(said.length, item.style === 'substrate' ? 2 : 1, item.alkene);
+    // A product on a ring whose stereo the reaction fixes: one sentence more (mechanism-stereo.test.js).
+    assert.equal(said.length, (item.style === 'substrate' ? 2 : 1) + (item.answer.stereo?.length ? 1 : 0), item.alkene);
     if (item.style === 'substrate') assert.ok(said[1].includes(item.alkene), item.alkene);
     else if (item.product) assert.ok(said[0].includes(item.product), item.alkene);
   }

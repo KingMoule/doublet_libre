@@ -3,6 +3,7 @@ import { fr } from '../i18n/fr.js';
 import * as M from '../model.js';
 import { checkMechanism, checkSubstrate, named, parts, sameSet } from './check.js';
 import { NET, familyOf, outcome } from './reactions.js';
+import { chiral } from './stereo.js';
 
 /**
  * What a mechanism exercise shows: the verdict on a drawing, with the first thing wrong and what to
@@ -78,5 +79,8 @@ export function solution(item) {
           : reaction === 'alkynecarbonyl' ? (short ? [S.acetylide.carbonyl(product)] : [S.acetylide.ion(), S.acetylide.addition(), S.acetylide.protonation(product)])
           : [/** @type {Record<string, any>} */ (S)[reaction](product),
           ...(style === 'substrate' ? [(/** @type {Record<string, (s: string) => string>} */ (S.back)[reaction] ?? S.back[reaction === 'hydrogenation' ? 'any' : 'cut' in net ? 'cut' : 'add'])(item.alkene)] : [])];
-  return { doc: structuredClone(item.answer.doc), steps };
+  // The stereo the reaction fixes on a ring, and the enantiomer formed as much (stereo.js).
+  const { doc, stereo = [] } = item.answer;
+  const faces = stereo.length ? [`${X.findings.stereo({ reaction, group: x })}${chiral(doc, stereo) ? ` ${S.racemic}` : ''}`] : [];
+  return { doc: structuredClone(doc), steps: [...steps, ...faces] };
 }

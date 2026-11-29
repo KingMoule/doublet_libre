@@ -144,6 +144,13 @@ Un acide se nomme d'après l'aldéhyde de mêmes carbones : -al devient -oïque,
 
 Une égalité entre deux carbones différents n'est écartée que si la réaction y met deux groupes différents. Un réarrangement n'est écarté que là où il y a un carbocation.
 
+**Stéréo sur un cycle** : la table dit si l'addition est syn (H₂, BH₃, KMnO₄ dilué : p. 328, 330, 337) ou anti (X₂, p. 333). Elle compte quand la double liaison est dans un cycle et que ses deux carbones deviennent stéréogènes, chacun avec deux groupes différents hors du cycle (un H compte). Le produit porte alors des coins, le bout étroit sur le centre :
+- le groupe ajouté prend le coin, sur la face de l'addition ;
+- là où la réaction ajoute un H, laissé implicite, c'est le groupe déjà là qui prend le coin, sur l'autre face (le CH₃ haché du 2-méthylcyclopentanol) ;
+- le premier coin est plein.
+
+Un groupe ajouté sur un atome de cycle part vers l'extérieur, même quand un cycle de sept laisse plus de place dedans. La solution dit la règle, et ajoute l'énantiomère formé en même quantité, sauf pour un produit qui est sa propre image dans un miroir (cis-1,2-diméthylcyclohexane). Sur une chaîne, ni coins ni correction de la stéréo.
+
 **Un numéro** est un mécanisme complet dont des parties sont cachées : les états (réactifs, intermédiaires, produit) entre des flèches de réaction, et les flèches courbes de chaque étape, chacune avec son rôle (π vers le H d'un acide, H–Y vers Y, un nucléophile vers C⁺, l'eau qui arrache un H de l'oxonium). Le style dit ce qui est donné :
 
 | Style | Donné | Demandé |
@@ -155,7 +162,11 @@ Une égalité entre deux carbones différents n'est écartée que si la réactio
 | Réactifs (réaction globale) | L'alcène et le produit, « ? » sur la flèche | Les conditions, à toucher parmi quatre : celles de la réaction, et celles de trois autres réactions de la table qui donnent autre chose sur cet alcène |
 | Substrat (réaction globale) | Les conditions et le produit | L'alcène de départ : tout alcène que la réaction transforme en ce produit est juste |
 
-**Générateur** (`src/mechanism/generate.js`) : les alcènes viennent du générateur de nomenclature, déjà dessinés et nommés ; il écarte ceux dont le H pourrait aller sur l'un ou l'autre carbone (sauf si les deux donnent le même produit) et ceux dont le carbocation se réarrangerait. La double liaison fait face aux réactifs, à sa droite : un alcène est dessiné en miroir au besoin. H₃O⁺ est dessiné H–O⁺(H)–H avec ses H, l'eau H₂O avec ses deux doublets, l'oxonium avec ses deux H ; la dernière étape de l'hydratation porte ⇌. Le style Produit de l'hydratation est la réaction globale : alcène + H₂O, H₂SO₄ sur la flèche (figure 7.13). Un niveau est une réaction et un style : Progressif (3 Flèches, 3 Structures, 2 Complet, 2 Produit ; pour une réaction globale, 4 Produit, 3 Réactifs, 3 Substrat) ou un style seul. Les alcènes ont 8 carbones au plus. Une réaction globale s'écrit en entier : l'alcène, ses conditions au-dessus et au-dessous d'une flèche assez longue pour elles, ses produits de gauche à droite.
+**Générateur** (`src/mechanism/generate.js`) : les alcènes viennent du générateur de nomenclature, déjà dessinés et nommés ; il écarte ceux dont le H pourrait aller sur l'un ou l'autre carbone (sauf si les deux donnent le même produit) et ceux dont le carbocation se réarrangerait. La double liaison fait face aux réactifs, à sa droite : un alcène est dessiné en miroir au besoin. H₃O⁺ est dessiné H–O⁺(H)–H avec ses H, l'eau H₂O avec ses deux doublets, l'oxonium avec ses deux H ; la dernière étape de l'hydratation porte ⇌. Le style Produit de l'hydratation est la réaction globale : alcène + H₂O, H₂SO₄ sur la flèche (figure 7.13). Un niveau est une réaction et un style : Progressif (3 Flèches, 3 Structures, 2 Complet, 2 Produit ; pour une réaction globale, 4 Produit, 3 Réactifs, 3 Substrat) ou un style seul. Les alcènes ont 8 carbones au plus. Une réaction globale s'écrit en entier : l'alcène, ses conditions au-dessus et au-dessous d'une flèche assez longue pour elles, ses produits de gauche à droite. Un alcène dont le produit ne se nomme pas sans parenthèses (un 3-(bromométhyl)heptane) est remplacé par le suivant.
+
+Pour H₂, BH₃, KMnO₄ dilué et X₂, un numéro sur trois environ (jamais plus) part d'un cycloalcène dont la réaction fixe les deux centres. Ces cycloalcènes viennent d'une petite recette du générateur de nomenclature, hors de ses niveaux : un cycle de 5 à 7 carbones et sa C=C, un méthyle ou un éthyle sur chacun de ses deux carbones ou non. Les autres numéros viennent d'alcènes dont la réaction ne fixe rien.
+
+Dans l'éditeur, l'option Simple de l'outil Liaison sur un coin le rend simple ; sur une liaison simple, elle la rend double, puis triple, puis simple. C'est le moyen d'enlever un coin en exercice, où le panneau montre l'exercice.
 
 **Correction** (`src/mechanism/check.js`, pur) : tout le dessin de l'étudiant, donné et ajouté, se compare au mécanisme attendu, état par état (découpés par les flèches de réaction), sur les graphes comme en nomenclature.
 - Une flèche courbe se lit par les électrons qu'elle déplace (n'importe quel doublet d'un atome, ou une liaison) et par où ils vont. Une flèche vers un atome vaut la flèche vers la liaison qu'elle forme avec l'atome de départ (π vers le H, ou vers la liaison C–H en formation).

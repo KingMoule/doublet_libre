@@ -6,7 +6,7 @@ import { STYLE, textWidth } from '../render.js';
 import { atomsOf, label, named, parts, sameSet } from './check.js';
 import { series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
-import { apex, familyOf, outcome, addition as sides } from './reactions.js';
+import { NET, apex, familyOf, fixes, outcome, addition as sides } from './reactions.js';
 import { alkynes } from './alkynes.js';
 import { nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
@@ -197,7 +197,7 @@ function pen(d, a) {
       const made = new Map(atoms.map((t, i) => [t.id, b.atom(t.element, ...put(pts[i].x + shift, pts[i].y - midY), t.charge, lone(t))]));
       /** @type {Map<string, string>} */
       const bonds = new Map();
-      for (const bd of src.bonds) { const p = made.get(bd.a), q = made.get(bd.b); if (p && q) bonds.set(bd.id, b.bond(p, q, bd.order)); }
+      for (const bd of src.bonds) { const p = made.get(bd.a), q = made.get(bd.b); if (p && q) bonds.set(bd.id, b.bond(p, q, bd.order, bd.stereo)); }
       left = Math.max(...pts.map((p) => p.x)) + shift;
       return { atom: (/** @type {string} */ id) => /** @type {{id: string, lp: string[]}} */ (made.get(id)), bond: (/** @type {string} */ id) => /** @type {string} */ (bonds.get(id)) };
     },
@@ -315,12 +315,13 @@ function drawHalogen(d, a, x, short) {
     p.b.arrow({ mark: halide.lp[0] }, { atom: ion.atom(a.c.id) });
     p.b.arrow({ bond: ring.opens }, { atom: ring.g.id });
   }
-  p.molecule(out, out.atoms.map((t) => t.id), true);
+  const all = out.atoms.map((t) => t.id);
+  const stereo = fixed(d, 'halogenation', all, p.molecule(out, all, true));
   const doc = p.done();
   // The dipole induced in X–X (figure 7.23), below as for H–X; drawn, not asked.
   M.addMark(doc, x2.near.id, 'partial', { value: 'δ+', angle: 225 });
   M.addMark(doc, x2.far.id, 'partial', { value: 'δ−', angle: 315 });
-  return mechanism(doc, short ? [] : ['pi', 'leaving', 'bridge', 'open', 'leaving'], null);
+  return { ...mechanism(doc, short ? [] : ['pi', 'leaving', 'bridge', 'open', 'leaving'], null), stereo };
 }
 
 /**
@@ -700,9 +701,16 @@ function drawPlain(d, a, reaction, [above, below], bent) {
   p.alkene();
   p.step(above, 'forward', below);
   const leftmost = (/** @type {string[]} */ ids) => Math.min(...ids.map((id) => p.turn(/** @type {M.Atom} */ (M.findAtom(out, id))).x));
-  molecules.sort((u, v) => leftmost(u) - leftmost(v)).forEach((ids, k) => { if (k) p.plus(); p.molecule(out, ids); });
-  return mechanism(p.done(), [], null);
+  const stereo = molecules.sort((u, v) => leftmost(u) - leftmost(v)).flatMap((ids, k) => { if (k) p.plus(); return fixed(bent, reaction, ids, p.molecule(out, ids)); });
+  return { ...mechanism(p.done(), [], null), stereo };
 }
+
+/**
+ * The centres a reaction fixes (reactions.js fixes) in one of its products, by their ids once the pen drew it.
+ * @param {M.Doc} d the substrate @param {Reaction} reaction @param {string[]} ids the atoms of one of its products
+ * @param {{atom: (id: string) => {id: string}}} drawn what the pen made of it
+ */
+const fixed = (d, reaction, ids, drawn) => fixes(d, reaction).filter((id) => ids.includes(id)).map((id) => drawn.atom(id).id);
 
 /** Conditions over and under an arrow as a title writes them: « 1) BH₃ 2) H₂O₂, OH⁻ », « H₂, Pt ». @param {string[]} conditions */
 const written = (conditions) => conditions.filter(Boolean).join(conditions[0].startsWith('1)') ? ' ' : ', ');
@@ -762,14 +770,21 @@ function hide(doc, states, keep) {
 export function series(level, seed, count = 10) {
   const [reaction, chosen] = /** @type {[Reaction, string]} */ (level.split('-'));
   const plain = !MECHANISMS.includes(reaction);
+  // An addition whose stereo shows on a ring (syn or anti): cycloalkenes too, for one item in three.
+  const onRing = familyOf(reaction) === 'alkene' && 'stereo' in NET[reaction];
   /** @type {Item[]} */
   const items = [];
   const seen = new Set();
   for (let chunk = 0; items.length < count; chunk++) {
     if (chunk > 50) throw new Error(`mechanism: no ${level} after ${chunk} chunks`);
     // The alkenes of the nomenclature generator, or alkynes drawn twice (alkynes.js).
+    const from = (/** @type {string} */ family) => namingSeries(family, seed * 53 + chunk, 10).items.map((it) => ({ doc: it.doc, bent: it.doc, name: it.name }));
+    // One substrate in three, while there are some, a cycloalkene whose two centres the reaction fixes (figure 7.21),
+    // and only those: the other alkenes leave the stereo out.
+    const fixing = (/** @type {{doc: M.Doc}} */ s) => onRing && fixes(s.doc, reaction).length > 0;
+    const rings = from('cycloalkenes').filter(fixing);
     const substrates = familyOf(reaction) === 'alkyne' ? alkynes(seed * 53 + chunk, 10)
-      : namingSeries('alkenes', seed * 53 + chunk, 10).items.map((it) => ({ doc: it.doc, bent: it.doc, name: it.name }));
+      : from('alkenes').filter((s) => !fixing(s)).flatMap((s, k) => (k % 2 && rings.length ? [s, /** @type {typeof s} */ (rings.shift())] : [s]));
     for (const { doc: d, bent, name } of substrates) {
       if (items.length >= count || seen.has(name) || d.atoms.filter((t) => t.element === 'C').length > 8) continue;
       const a = addition(d, reaction);
@@ -782,6 +797,8 @@ export function series(level, seed, count = 10) {
         || (PREY[reaction] && (M.hydrogenCount(d, a.h) === 0 || d.atoms.filter((t) => t.element === 'C').length > 7))
         || (reaction === 'alkyneoxidation' && M.hydrogenCount(d, a.h) > 0) || (reaction === 'cleavage' && M.hydrogenCount(d, a.c) === 2)) continue;
       const i = items.length;
+      // At most one item in three with wedges.
+      if (fixing({ doc: d }) && 3 * items.filter((t) => t.answer.stereo?.length).length >= i + 1) continue;
       // Progressive: a style the reaction has not (Réactifs, for the alkynes) gives the product to draw.
       const turn = plain ? PLAIN_PROGRESSIVE[i % 10] : PROGRESSIVE[i % 10];
       const style = chosen !== 'progressive' ? /** @type {Style} */ (chosen) : stylesOf(reaction).includes(turn) ? turn : 'product';

@@ -1,5 +1,5 @@
 // @ts-check
-import { emptyDoc, addAtom, addBond, addMark, addCurvedArrow, addReactionArrow, addText, addPiece } from './model.js';
+import { emptyDoc, addAtom, addBond, addMark, addCurvedArrow, addReactionArrow, addText, addPiece, setStereo } from './model.js';
 import { defaultBend } from './render.js';
 import { sampleSN2 } from './sample.js';
 import { worldJoints, place, toWorld } from './apparatus.js';
@@ -28,8 +28,8 @@ export function builder() {
       const rad = Array.from({ length: radicals }, () => addMark(d, id, 'radical').id);
       return { id, lp, rad };
     },
-    /** @param {{id: string}} a @param {{id: string}} b @param {1 | 2 | 3} [order] */
-    bond: (a, b, order = 1) => addBond(d, a.id, b.id, order).id,
+    /** @param {{id: string}} a @param {{id: string}} b @param {1 | 2 | 3} [order] @param {'wedge' | 'hash'} [stereo] its narrow end on a */
+    bond: (a, b, order = 1, stereo) => { const id = addBond(d, a.id, b.id, order).id; if (stereo) setStereo(d, id, stereo); return id; },
     /** @param {number} x @param {number} y */
     plus: (x, y = 0) => { addText(d, { x, y, text: '+' }); },
     /** Any text: a coefficient (2 R–O•), the title of a line. @param {number} x @param {number} y @param {string} text @param {number} [size] */

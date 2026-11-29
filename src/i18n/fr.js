@@ -197,6 +197,7 @@ export const fr = {
       'Menu Exercice, Mécanismes : l’addition de HX, l’hydratation acide, l’addition de X₂ (par l’ion ponté) et l’hydrobromation radicalaire (en demi-flèches, comme la figure 7.12) des alcènes à compléter (les flèches, les structures, le mécanisme complet ou le produit majeur), choisies dans les menus Réaction et Style, avec un retour précis sur chaque erreur.',
       'Mécanismes, réactions sans mécanisme : hydroboration, hydrogénation, oxydations douce et forte, ozonolyse, époxydation. Dessinez le produit, choisissez les conditions, ou retrouvez l’alcène de départ ; le retour dit ce que donnerait votre réponse.',
       'Mécanismes, alcynes : l’addition de HX à compléter, 1 ou 2 éq., sur deux lignes comme la figure 7.35, celle de Br₂ (l’ion ponté à la première addition, un carbocation à la deuxième), l’hydratation suivie de la tautomérie de l’énol, et l’ion acétylure qui allonge la chaîne par un halogénure ou par un aldéhyde ou une cétone ; hydrogénation, hydroboration-oxydation et oxydation, sous leur propre en-tête du menu Réaction. Les acides ont maintenant leur nom (acide propanoïque).',
+      'Mécanismes, stéréo sur un cycle : H₂, l’hydroboration et KMnO₄ dilué s’additionnent du même côté (syn), X₂ de part et d’autre (anti). Montrez-le par des coins pleins et hachés (outil Liaison), le cycle à plat ; un seul énantiomère suffit. Simple sur un coin le rend simple.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -458,6 +459,8 @@ export const fr = {
     },
     solution: {
       cations: { primary: 'primaire', secondary: 'secondaire', tertiary: 'tertiaire' },
+      // A product with an enantiomer: the addition on the other face of the ring gives it (stereo.js chiral).
+      racemic: 'L’addition sur l’autre face donne son énantiomère, en même quantité : un mélange racémique.',
       hx: {
         /** @param {string} x @param {string} cation */
         first: (x, cation) => `Étape 1, lente : le doublet π de l’alcène (nucléophile) attaque le H de H${x} (électrophile, δ+) ; la liaison H–${x} se rompt et ses électrons partent avec le ${x}. Le H se lie au carbone de la double liaison qui porte le plus de H : il se forme le carbocation ${cation}, le plus substitué possible (Markovnikov).`,

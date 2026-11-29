@@ -1,5 +1,6 @@
 // @ts-check
 import * as M from '../model.js';
+import { isomorphisms, toGraph } from '../naming/graph.js';
 
 /**
  * The stereo a reaction fixes, read off a drawing as a student draws it (SPEC, Exercices de mécanisme, Correction):
@@ -77,4 +78,22 @@ export function stereoWrong(drawn, expected, fixed, matches) {
     });
   });
   return right ? '' : 'stereo';
+}
+
+/**
+ * Whether a product drawn with the centres a reaction fixes has an enantiomer, formed as much (a racemic mixture):
+ * unless a match of the molecule onto itself turns each of them to the other hand, its own mirror image (méso:
+ * cis-1,2-diméthylcyclohexane).
+ * @param {M.Doc} d @param {string[]} fixed
+ */
+export function chiral(d, fixed) {
+  const centres = fixed.filter((id) => M.findAtom(d, id));
+  if (!centres.length) return false;
+  const g = toGraph(d, M.component(d, centres[0]));
+  const ids = /** @type {string[]} */ (g.ids);
+  for (const iso of isomorphisms(g, g)) {
+    const to = (/** @type {string} */ id) => ids[iso[ids.indexOf(id)]];
+    if (centres.every((id) => { const around = heavy(d, id); return hand(d, id, around) === -hand(d, to(id), around.map(to)); })) return false;
+  }
+  return true;
 }

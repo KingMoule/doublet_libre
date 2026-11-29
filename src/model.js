@@ -418,10 +418,11 @@ export function setBondOrder(doc, id, order) {
   if (order !== 1) delete b.stereo;
 }
 
-/** @param {Doc} doc @param {string} id */
+/** The next order, 1 → 2 → 3 → 1; a wedge first becomes a plain single bond. @param {Doc} doc @param {string} id */
 export function cycleBondOrder(doc, id) {
   const b = findBond(doc, id);
-  if (b) setBondOrder(doc, id, b.order === 3 ? 1 : /** @type {2 | 3} */ (b.order + 1));
+  if (b?.stereo) delete b.stereo;
+  else if (b) setBondOrder(doc, id, b.order === 3 ? 1 : /** @type {2 | 3} */ (b.order + 1));
 }
 
 /** @param {Doc} doc @param {string} id @param {'none' | 'wedge' | 'hash'} stereo */
