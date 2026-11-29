@@ -211,7 +211,7 @@ Ont leur retour : un alcène minoritaire (Zaïtsev), l'isomère Z, et un H arrac
 - Vérifier corrige d'abord le choix, puis le produit ; le numéro est juste quand les deux le sont. Un mauvais choix reçoit la raison du tableau.
 - Les conditions suivent le tableau 9.11 :
   - primaire, nucléophile fort et peu encombré, solvant aprotique, basse température → SN2 ;
-  - secondaire, nucléophile fort et peu basique (I⁻, HS⁻, CN⁻), solvant aprotique, basse température → SN2 ;
+  - secondaire, nucléophile fort et peu basique (I⁻ ; HS⁻ et CN⁻ avec la phase 22), solvant aprotique, basse température → SN2 ;
   - secondaire ou tertiaire, base forte, Δ → E2 ;
   - secondaire ou tertiaire, H₂O ou un alcool, basse température → SN1 ;
   - les mêmes à température élevée → E1. On suit le tableau, même si la figure 9.26 b montre une SN1 encore majoritaire à 65 °C.
@@ -328,5 +328,5 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 21 | Composés halogénés, SN2 et SN1 (OH⁻, RO⁻, I⁻ ; H₂O, alcools) : famille et en-tête du menu Réaction, recette de composés halogénés | Les figures 9.8 et 9.11 construites à la main, chaque oubli avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, une SN2 et une SN1 faites aux flèches | faite |
 | 22 | Nommeur : nitriles, thiols, amines (annexe C) ; SN2 par CN⁻, HS⁻ et NH₃ (l'ammonium, puis l'amine) | Les noms de l'annexe C en SMILES dans les tests ; l'exemple 9.2 construit à la main | à faire |
 | 23 | E2 et E1 : règle de Zaïtsev, l'isomère E (règles CIP), leur Progressif 2/2/2/4 | Les figures 9.17, 9.21, 9.23 et 9.24 construites à la main ; chaque numéro Produit offre deux alcènes ou E et Z ; le minoritaire et l'isomère Z avec leur retour (tests) ; dans l'app, une E2 et une E1 faites aux flèches, chaque flèche oubliée avec son retour, et la solution d'un numéro Produit | faite |
-| 24 | Substitution ou élimination ? : la voie à choisir (tableau 9.11), puis le produit à dessiner | La figure 9.28 construite à la main ; chaque numéro a ses quatre choix, dont le bon selon le tableau ; dans l'app, un mauvais choix avec sa raison, puis le bon choix et le bon produit | à faire |
+| 24 | Substitution ou élimination ? : la voie à choisir (tableau 9.11, `pathOf`), puis le produit à dessiner, style Voie et produit | Le tableau éprouvé sur les figures 9.26 à 9.28 et l'exercice 9.27 ; chaque numéro a ses quatre choix, dont le bon selon le tableau ; dans l'app, un mauvais choix avec sa raison, puis le bon choix et le produit qui manque, et les boutons sur un téléphone | faite |
 | 25 | Réactions globales des composés halogénés : déshydrohalogénation double, réactifs de Grignard | Chaque produit construit d'après sa figure ; un mauvais produit avec son retour, dans l'app | à faire |

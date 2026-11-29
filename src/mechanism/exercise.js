@@ -10,12 +10,25 @@ import { chiral } from './stereo.js';
  * What a mechanism exercise shows: the verdict on a drawing, with the first thing wrong and what to
  * outline, and the solution. Pure, so the editor only displays it.
  * @typedef {import('./generate.js').Item} Item
- * @typedef {{verdict: 'right' | 'wrong', title: string, lines: string[], ids: string[]}} Answer
+ * @typedef {{verdict: 'right' | 'wrong' | 'empty', title: string, lines: string[], ids: string[]}} Answer empty: nothing
+ *   to check yet (a Voie item without its path)
  */
 
 const X = fr.mechanism;
 /** The molecules of a drawing, as graphs. @param {M.Doc} d */
 const molecules = (d) => parts(d, d.atoms.map((a) => a.id)).map((m) => m.g);
+
+/**
+ * A Voie item (table 9.11): the path chosen first, a wrong one told why; then the product drawn, as in the Produit
+ * style of that path.
+ * @param {Item} item @param {M.Doc} doc @param {string} picked a path, or nothing yet @returns {Answer}
+ */
+export function answerPathway(item, doc, picked) {
+  const P = X.pathway;
+  if (!picked) return { verdict: 'empty', title: P.pick, lines: [], ids: [] };
+  if (picked !== item.reaction) return { verdict: 'wrong', title: X.wrong, lines: [P.wrong(picked, item.reaction, item.cation, item.x)], ids: [] };
+  return answerMechanism(item, doc);
+}
 
 /**
  * The conditions chosen for a Réactifs item: right when the reaction turns the alkene into the products given,
@@ -90,7 +103,7 @@ function regioselectivity({ substrate, x }) {
  * @param {Item} item
  */
 function eliminated(item) {
-  const S = X.solution.halide, H = X.halide, { x, product, reaction, style } = item, short = style === 'product';
+  const S = X.solution.halide, H = X.halide, { x, product, reaction, style } = item, short = style === 'product' || style === 'pathway';
   const minors = (elimination(item.substrate, reaction === 'e2' ? 2 : 1) ?? []).slice(1).map((p) => label(toGraph(p.doc)));
   const steps = reaction === 'e2' ? [(short ? S.e2Product : S.e2)(H.ion[x], product)]
     : short ? [S.e1Product(H.sn1[x], product)] : [S.ionization(X.solution.cations[item.cation]), S.e1(H.sn1[x], product)];
@@ -102,7 +115,8 @@ export function solution(item) {
   const { x, product, style, reaction } = item;
   const S = X.solution, cation = S.cations[item.cation];
   const net = NET[reaction];
-  const short = style === 'product';
+  // A Voie item: its path's product, as in the Produit style, after the line of table 9.11 that gives that path.
+  const short = style === 'product' || style === 'pathway';
   const steps = reaction === 'alkanehalogenation' ? [...(short ? [S.alkane.product(x, product)] : [S.alkane.initiation(x), S.alkane.first(x, cation), S.alkane.second(x, product)]), regioselectivity(item)]
     : reaction === 'hx' ?(short ? [S.hx.product(x, product)] : [S.hx.first(x, cation), S.hx.second(x, product)])
     : reaction === 'hydration' ? (short ? [S.hydration.product(product)] : [S.hydration.first(cation), S.hydration.second(), S.hydration.third(product)])
@@ -125,5 +139,5 @@ export function solution(item) {
   // The stereo the reaction fixes on a ring, and the enantiomer formed as much (stereo.js).
   const { doc, stereo = [] } = item.answer;
   const faces = stereo.length ? [`${X.findings.stereo({ reaction, group: x })}${chiral(doc, stereo) ? ` ${S.racemic}` : ''}`] : [];
-  return { doc: structuredClone(doc), steps: [...steps, ...faces] };
+  return { doc: structuredClone(doc), steps: [...(style === 'pathway' ? [X.pathway.row(reaction, x)] : []), ...steps, ...faces] };
 }

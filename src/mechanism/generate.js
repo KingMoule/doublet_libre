@@ -6,7 +6,7 @@ import { STYLE, textWidth } from '../render.js';
 import { atomsOf, label, named, parts, sameProducts, sameSet } from './check.js';
 import { series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
-import { NET, apex, displacement, elimination, familyOf, fixes, outcome, substitution, addition as sides } from './reactions.js';
+import { NET, apex, displacement, elimination, familyOf, fixes, outcome, pathOf, substitution, addition as sides } from './reactions.js';
 import { alkynes } from './alkynes.js';
 import { nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
@@ -22,8 +22,8 @@ import { fr } from '../i18n/fr.js';
  * @typedef {import('./check.js').Mechanism} Mechanism
  * @typedef {'alkanehalogenation' | 'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'ozonolysis' | 'cleavage'
  *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynealkylation' | 'alkynecarbonyl' | 'alkynehydrogenation'
- *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation' | 'sn2' | 'sn1' | 'e2' | 'e1'} Reaction
- * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate'} Style
+ *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation' | 'sn2' | 'sn1' | 'e2' | 'e1' | 'competition'} Reaction
+ * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate' | 'pathway'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'methyl' | 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
  *   choices?: {reaction: Reaction, text: string}[], once?: boolean}} Item
@@ -34,7 +34,7 @@ import { fr } from '../i18n/fr.js';
 
 export const REACTIONS = /** @type {Reaction[]} */ (['alkanehalogenation', 'hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage',
   'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynelindlar', 'alkynesodium', 'alkynehydroboration', 'alkyneoxidation',
-  'sn2', 'sn1', 'e2', 'e1']);
+  'sn2', 'sn1', 'e2', 'e1', 'competition']);
 const HALIDES = ['Br', 'Cl', 'Br', 'I'];
 const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ does not add
 
@@ -95,7 +95,7 @@ export const STYLES = ['progressive', 'arrows', 'structures', 'complete', 'produ
  * reaction; the conditions only when its family has four reactions at least to choose among.
  * @param {string} reaction
  */
-export const stylesOf = (reaction) => (WAYS[/** @type {Reaction} */ (reaction)]?.draw ? STYLES.slice(0, 5)
+export const stylesOf = (reaction) => (reaction === 'competition' ? ['pathway'] : WAYS[/** @type {Reaction} */ (reaction)]?.draw ? STYLES.slice(0, 5)
   : REACTIONS.filter((r) => familyOf(r) === familyOf(reaction)).length >= 4 ? ['progressive', 'product', 'reagents', 'substrate'] : ['progressive', 'product', 'substrate']);
 /** A level is a reaction and one of its styles: hx-progressive, hydration-arrows, ozonolysis-substrate… */
 export const LEVELS = REACTIONS.flatMap((r) => stylesOf(r).map((s) => `${r}-${s}`));
@@ -1070,6 +1070,31 @@ function hide(doc, states, keep) {
   return d;
 }
 
+// The paths a Voie item asks for in turn, all four of table 9.11, in the order of its buttons.
+const PATHS = /** @type {Reaction[]} */ (['sn2', 'sn1', 'e2', 'e1']);
+
+/**
+ * A Voie series (table 9.11, exercise 9.8): each item a halide and its conditions, taken from the Produit style of
+ * the path they make the major one (reactions.js pathOf), the temperature written (25 °C for a substitution; an
+ * elimination's has its Δ); the four paths to choose from, then that product to draw.
+ * @param {number} seed @param {number} count @returns {Item[]}
+ */
+function pathways(seed, count) {
+  /** @type {Item[]} */
+  const items = [];
+  for (let k = 0; items.length < count; k++) {
+    if (k > 100 * count) throw new Error('mechanism: no competition-pathway');
+    // An elimination is heated, a substitution not.
+    const path = PATHS[(seed + items.length) % PATHS.length], heated = path[0] === 'e';
+    const [it] = series(`${path}-product`, seed * 31 + k, 1).items;
+    if (items.some((u) => u.alkene === it.alkene) || pathOf(it.cation, it.x, path === 'sn1' || path === 'e1', heated) !== path) continue;
+    const cold = fr.mechanism.pathway.cold;
+    const reagent = heated ? it.reagent : path === 'sn2' ? `${it.reagent.slice(0, -1)}, ${cold})` : `${it.reagent} (${cold})`;
+    items.push({ ...it, style: 'pathway', reagent, choices: PATHS.map((r) => ({ reaction: r, text: fr.mechanism.pathway.names[r] })) });
+  }
+  return items;
+}
+
 /**
  * A series of a reaction in one style, or going from arrows to whole mechanisms; the same seed gives everyone
  * the same series.
@@ -1077,6 +1102,7 @@ function hide(doc, states, keep) {
  */
 export function series(level, seed, count = 10) {
   const [reaction, chosen] = /** @type {[Reaction, string]} */ (level.split('-'));
+  if (reaction === 'competition') return { level, seed, items: pathways(seed, count) };
   const way = WAYS[reaction] ?? {};
   const plain = !way.draw;
   // An addition whose stereo shows on a ring (syn or anti): cycloalkenes too, for one item in three.
