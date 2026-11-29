@@ -217,7 +217,7 @@ export const fr = {
       'Mécanismes, stéréo sur un cycle : H₂, l’hydroboration et KMnO₄ dilué s’additionnent du même côté (syn), X₂ de part et d’autre (anti). Montrez-le par des coins pleins et hachés (outil Liaison), le cycle à plat ; un seul énantiomère suffit. Simple sur un coin le rend simple.',
       'Mécanismes, alcynes réduits à moitié : le catalyseur de Lindlar donne l’alcène cis, Na dans NH₃ l’alcène trans (figure 7.37), nommés (Z) ou (E) ; la géométrie de l’alcène est corrigée, comme celle du dibromoalcène de Br₂ à 1 éq.',
       'Mécanismes, alcanes : l’halogénation radicalaire (chapitre 6), Cl₂ et Br₂ en alternance, en demi-flèches sur trois lignes (amorçage, propagation). Dessinez le produit majoritaire : la chloration compte chaque sorte de H (nombre × vitesse 1,0 ; 3,8 ; 5,0), la bromation passe par le radical le plus stable ; un produit minoritaire a son retour, et la solution donne les pourcentages.',
-      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻ ou I⁻) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (tableau 9.11), puis dessiner le produit.',
+      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻ ou I⁻) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (tableau 9.11), puis dessiner le produit. La déshydrohalogénation double donne l’alcyne (NaNH₂ en excès), en réaction globale.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -406,7 +406,7 @@ export const fr = {
       alkynehx: 'Addition de HX', alkynehalogenation: 'Addition de Br₂', alkynehydration: 'Hydratation des alcynes',
       alkynealkylation: 'Élongation par un halogénure', alkynecarbonyl: 'Élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
       alkynelindlar: 'Hydrogénation partielle (Lindlar)', alkynesodium: 'Réduction par Na dans NH₃',
-      sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)', competition: 'Substitution ou élimination ?',
+      sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)', competition: 'Substitution ou élimination ?', dehydrohalogenation: 'Déshydrohalogénation double',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
@@ -416,7 +416,7 @@ export const fr = {
       alkynehx: 'de l’addition de HX', alkynehalogenation: 'de l’addition de Br₂', alkynehydration: 'de l’hydratation',
       alkynealkylation: 'de l’élongation par un halogénure', alkynecarbonyl: 'de l’élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'de l’hydrogénation', alkynehydroboration: 'de l’hydroboration-oxydation', alkyneoxidation: 'de l’oxydation',
       alkynelindlar: 'de l’hydrogénation partielle (catalyseur de Lindlar)', alkynesodium: 'de la réduction par Na dans NH₃',
-      sn2: 'de la substitution nucléophile (SN2)', sn1: 'de la substitution nucléophile (SN1)', e2: 'de l’élimination (E2)', e1: 'de l’élimination (E1)', competition: 'de la voie majoritaire',
+      sn2: 'de la substitution nucléophile (SN2)', sn1: 'de la substitution nucléophile (SN1)', e2: 'de l’élimination (E2)', e1: 'de l’élimination (E1)', competition: 'de la voie majoritaire', dehydrohalogenation: 'de la déshydrohalogénation double',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
@@ -430,6 +430,9 @@ export const fr = {
       alkynealkylation: [['1) NaNH₂, NH₃(l)', '2) bromométhane']], alkynecarbonyl: [['1) NaNH₂, NH₃(l)', '2) éthanal 3) H₃O⁺']], alkynehydrogenation: [['H₂ (excès)', 'Pt']], alkynehydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], alkyneoxidation: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O']],
       // The controlled reductions (figure 7.37 b and c).
       alkynelindlar: [['H₂', 'catalyseur de Lindlar']], alkynesodium: [['Na(s)', 'NH₃(l)']],
+      // The halides: the double dehydrohalogenation (figure 9.29); the four paths, as choices of the Réactifs style.
+      dehydrohalogenation: [['NaNH₂ (excès)', 'NH₃(l)']],
+      sn2: [['NaOH', 'DMSO']], sn1: [['H₂O', '']], e2: [['CH₃CH₂ONa', 'CH₃CH₂OH, Δ']], e1: [['H₂O', 'Δ']],
     },
     // A product the namer leaves out (SPEC, Exercices de nomenclature, Hors programme), said by what it is.
     kinds: { acid: 'un acide carboxylique', bridged: 'l’ion ponté', radical: 'un radical', acetylide: 'l’ion acétylure' },
@@ -445,6 +448,7 @@ export const fr = {
       pathway: 'Choisissez la voie que prend la réaction, puis dessinez le produit majoritaire après la flèche de réaction.',
       reagents: 'Choisissez les conditions qui transforment cet alcène en ce produit.',
       reagentsAlkyne: 'Choisissez les conditions qui transforment cet alcyne en ce produit.',
+      reagentsHalide: 'Choisissez les conditions qui transforment ce composé halogéné en ce produit.',
       substrate: 'Dessinez l’alcène de départ avant la flèche de réaction.',
       substrateAlkyne: 'Dessinez l’alcyne de départ avant la flèche de réaction.',
     },

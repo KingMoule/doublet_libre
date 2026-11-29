@@ -6,9 +6,9 @@ import { STYLE, textWidth } from '../render.js';
 import { atomsOf, label, named, parts, sameProducts, sameSet } from './check.js';
 import { series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
-import { NET, apex, displacement, elimination, familyOf, fixes, outcome, pathOf, substitution, addition as sides } from './reactions.js';
+import { NET, apex, dehydrohalogenation, displacement, elimination, familyOf, fixes, outcome, pathOf, substitution, addition as sides } from './reactions.js';
 import { alkynes } from './alkynes.js';
-import { nameOf } from '../naming/namer.js';
+import { NamingError, nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
 
 /**
@@ -22,7 +22,7 @@ import { fr } from '../i18n/fr.js';
  * @typedef {import('./check.js').Mechanism} Mechanism
  * @typedef {'alkanehalogenation' | 'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'ozonolysis' | 'cleavage'
  *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynealkylation' | 'alkynecarbonyl' | 'alkynehydrogenation'
- *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation' | 'sn2' | 'sn1' | 'e2' | 'e1' | 'competition'} Reaction
+ *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation' | 'sn2' | 'sn1' | 'e2' | 'e1' | 'competition' | 'dehydrohalogenation'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate' | 'pathway'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'methyl' | 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
@@ -34,7 +34,7 @@ import { fr } from '../i18n/fr.js';
 
 export const REACTIONS = /** @type {Reaction[]} */ (['alkanehalogenation', 'hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage',
   'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynelindlar', 'alkynesodium', 'alkynehydroboration', 'alkyneoxidation',
-  'sn2', 'sn1', 'e2', 'e1', 'competition']);
+  'sn2', 'sn1', 'e2', 'e1', 'competition', 'dehydrohalogenation']);
 const HALIDES = ['Br', 'Cl', 'Br', 'I'];
 const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ does not add
 
@@ -96,6 +96,8 @@ export const STYLES = ['progressive', 'arrows', 'structures', 'complete', 'produ
  * @param {string} reaction
  */
 export const stylesOf = (reaction) => (reaction === 'competition' ? ['pathway'] : WAYS[/** @type {Reaction} */ (reaction)]?.draw ? STYLES.slice(0, 5)
+  // A halide's global reaction has no Substrat: several halides give its product (a geminal and a vicinal; Cl, Br or I).
+  : familyOf(reaction) === 'halide' ? ['progressive', 'product', 'reagents']
   : REACTIONS.filter((r) => familyOf(r) === familyOf(reaction)).length >= 4 ? ['progressive', 'product', 'reagents', 'substrate'] : ['progressive', 'product', 'substrate']);
 /** A level is a reaction and one of its styles: hx-progressive, hydration-arrows, ozonolysis-substrate… */
 export const LEVELS = REACTIONS.flatMap((r) => stylesOf(r).map((s) => `${r}-${s}`));
@@ -123,10 +125,11 @@ function addition(d, reaction, x) {
   const s = familyOf(reaction) === 'alkane' ? substitution(d, x) : null;
   // A halide: X that leaves (h), its carbon (c) and what that carbon is (reactions.js displacement, elimination).
   const h = 'displace' in net ? displacement(d, net.displace, x) : 'eliminate' in net ? elimination(d, net.eliminate)?.[0] ?? null : null;
+  const u = 'unsaturate' in net ? dehydrohalogenation(d) : null;
   // Their pi is never read, nor a halide's x, xh and top.
   /** @param {M.Atom} p @param {M.Atom} q @param {string} cation */
   const cast = (p, q, cation) => /** @type {NonNullable<ReturnType<typeof sides>>} */ (/** @type {unknown} */ ({ h: p, c: q, cation }));
-  const a = s ? cast(s[0].c, s[0].c, s[0].cation) : h ? cast(h.x, h.c, h.cation) : sides(d, reaction);
+  const a = s ? cast(s[0].c, s[0].c, s[0].cation) : h ? cast(h.x, h.c, h.cation) : u ? cast(u.x, u.c, 'primary') : sides(d, reaction);
   if (!a) return null;
   const free = (/** @type {{x: number, y: number}} */ pt) => d.atoms.every((t) => Math.hypot(t.x - pt.x, t.y - pt.y) >= 0.75 * L);
   const out = (/** @type {M.Atom} */ t) => beyond(t, M.neighbors(d, t.id).map((n) => /** @type {M.Atom} */ (M.findAtom(d, n))));
@@ -1032,7 +1035,8 @@ const written = (conditions) => conditions.filter(Boolean).join(conditions[0].st
  */
 function choose(d, reaction, text, k) {
   const mine = /** @type {M.Doc} */ (outcome(d, reaction));
-  const others = REACTIONS.filter((r) => { if (r === reaction || familyOf(r) !== familyOf(reaction)) return false; const out = outcome(d, r); return !out || !sameProducts(mine, out, fixes(d, reaction)); });
+  // Only reactions with conditions to write (not the Voie, which has none of its own).
+  const others = REACTIONS.filter((r) => { if (r === reaction || familyOf(r) !== familyOf(reaction) || !(r in fr.mechanism.conditions)) return false; const out = outcome(d, r); return !out || !sameProducts(mine, out, fixes(d, reaction)); });
   const start = k % others.length;
   const list = [...others.slice(start), ...others.slice(0, start)].slice(0, 3)
     .map((r) => ({ reaction: r, text: written(/** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[r][0]) }));
@@ -1068,6 +1072,21 @@ function hide(doc, states, keep) {
     d.texts = d.texts.filter((t) => t.x < lo || t.x > hi || lineOf(t.y) !== line[k]);
   }
   return d;
+}
+
+/**
+ * Dihalides for a double dehydrohalogenation (9.6), each from an alkyne of the recipe, which it gives back: 2 HBr on it,
+ * geminal (figure 7.35), or Br₂ on its cis alkene, vicinal, every other one; named, drawn in zigzag. Those the namer
+ * leaves out, or that would not give one alkyne, are left out.
+ * @param {number} seed
+ */
+function dihalides(seed) {
+  return alkynes(seed, 10).flatMap(({ bent }, k) => {
+    const cis = k % 2 ? null : outcome(bent, 'alkynelindlar');
+    const d = k % 2 ? outcome(bent, 'alkynehx') : cis && outcome(cis, 'halogenation');
+    if (!d || !dehydrohalogenation(d)) return [];
+    try { return [{ doc: d, bent: d, name: nameOf(toGraph(d)).name }]; } catch (e) { if (e instanceof NamingError) return []; throw e; }
+  });
 }
 
 // The paths a Voie item asks for in turn, all four of table 9.11, in the order of its buttons.
@@ -1118,7 +1137,8 @@ export function series(level, seed, count = 10) {
     // and only those: the other alkenes leave the stereo out.
     const fixing = (/** @type {{doc: M.Doc}} */ s) => onRing && fixes(s.doc, reaction).length > 0;
     const rings = from('cycloalkenes').filter(fixing);
-    const substrates = familyOf(reaction) === 'alkane' ? from('simpleAlkanes') : familyOf(reaction) === 'halide' ? from('haloalkanes') : familyOf(reaction) === 'alkyne' ? alkynes(seed * 53 + chunk, 10)
+    const substrates = familyOf(reaction) === 'alkane' ? from('simpleAlkanes') : reaction === 'dehydrohalogenation' ? dihalides(seed * 53 + chunk)
+      : familyOf(reaction) === 'halide' ? from('haloalkanes') : familyOf(reaction) === 'alkyne' ? alkynes(seed * 53 + chunk, 10)
       : from('alkenes').filter((s) => !fixing(s)).flatMap((s, k) => (k % 2 && rings.length ? [s, /** @type {typeof s} */ (rings.shift())] : [s]));
     for (const { doc: d, bent, name } of substrates) {
       if (items.length >= count || seen.has(name) || d.atoms.filter((t) => t.element === 'C').length > 8) continue;
