@@ -61,7 +61,9 @@ export function answerMechanism(item, doc) {
   const product = f.at === 'state' && f.step === states.length - 1;
   // A wrong product that another reaction gives: that reaction is named, rather than what is wrong with it.
   const other = product && item.style === 'product' && f.code !== 'steps' ? otherReaction(item, doc) : undefined;
-  const params = { ...f.params, reaction: item.reaction, family: familyOf(item.reaction), last: product, x: item.x, ...(f.code === 'isomer' && familyOf(item.reaction) === 'alkane' ? shares(item, String(f.params.name)) : {}) };
+  const params = { ...f.params, reaction: item.reaction, family: familyOf(item.reaction), last: product, x: item.x, ...(f.code === 'isomer' && familyOf(item.reaction) === 'alkane' ? shares(item, String(f.params.name)) : {}),
+    // An elimination's isomer: the major alkene, which Zaïtsev's rule gives.
+    ...(f.code === 'isomer' && 'eliminate' in NET[item.reaction] ? { major: item.product } : {}) };
   const say = /** @type {Record<string, any>} */ (X.findings)[other ? 'otherReaction' : f.code];
   const text = other ? say({ ...params, other }) : typeof say === 'function' ? say(params) : say[/** @type {string} */ (f.role)](params);
   const { titles } = item.answer;

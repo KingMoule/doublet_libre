@@ -132,6 +132,14 @@ test('figure 9.8: the SN2 checks as drawn, each arrow said by what it does', () 
   assert.equal(said(sn2, 'sn2', without(1)), 'Étape 1 : Il manque la flèche de la liaison C–Br vers le brome : sans elle, le C aurait cinq liaisons.');
   // HO⁻ toward the CH₃ rather than the carbon bonded to Br.
   assert.equal(said(sn2, 'sn2', (d) => { d.curvedArrows[0].to = { atom: sn2.ids.me.id }; }), 'Étape 1 : HO⁻ attaque le carbone lié à l’halogène, pauvre en électrons (δ+).');
+  // An isomer of the product: the O between the two carbons (méthoxyméthane) rather than where Br was.
+  assert.equal(said(sn2, 'sn2', (d) => {
+    const [o, c1] = d.atoms.filter((t) => t.x >= 320 && t.x < 360);
+    const c2 = /** @type {M.Atom} */ (d.atoms.find((t) => t.x > 380 && t.x < 400));
+    // Not M.removeBond, which would take the CH₃ left alone away with it.
+    d.bonds = d.bonds.filter((b) => b.id !== /** @type {M.Bond} */ (M.bondBetween(d, c1.id, c2.id)).id);
+    M.addBond(d, o.id, c2.id);
+  }), 'Produit : Votre produit : méthoxyméthane. Le nucléophile prend la place de l’halogène, sur le même carbone : le squelette ne change pas.');
   // Br⁻ left out of the products.
   assert.equal(said(sn2, 'sn2', (d) => { M.removeAtom(d, /** @type {M.Atom} */ (d.atoms.find((t) => t.charge === -1 && t.element === 'Br')).id); }), 'Produit : Il manque Br⁻ parmi les produits.');
 });
