@@ -3,10 +3,10 @@ import * as M from '../model.js';
 import { add, angleOf, fromAngle, nextBondAngle, sub, zigzag } from '../geometry.js';
 import { builder } from '../templates.js';
 import { STYLE, textWidth } from '../render.js';
-import { atomsOf, label, named, parts, sameSet } from './check.js';
+import { atomsOf, label, named, parts, sameProducts, sameSet } from './check.js';
 import { series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
-import { NET, apex, familyOf, fixes, outcome, addition as sides } from './reactions.js';
+import { NET, apex, familyOf, fixes, outcome, addition as sides, zE } from './reactions.js';
 import { alkynes } from './alkynes.js';
 import { nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
@@ -22,7 +22,7 @@ import { fr } from '../i18n/fr.js';
  * @typedef {import('./check.js').Mechanism} Mechanism
  * @typedef {'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'epoxidation' | 'ozonolysis' | 'cleavage'
  *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynealkylation' | 'alkynecarbonyl' | 'alkynehydrogenation'
- *   | 'alkynehydroboration' | 'alkyneoxidation'} Reaction
+ *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
@@ -33,7 +33,7 @@ import { fr } from '../i18n/fr.js';
  */
 
 export const REACTIONS = /** @type {Reaction[]} */ (['hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'epoxidation', 'ozonolysis', 'cleavage',
-  'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynehydroboration', 'alkyneoxidation']);
+  'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynelindlar', 'alkynesodium', 'alkynehydroboration', 'alkyneoxidation']);
 /** The reactions whose mechanism is learnt; the others go without one. */
 const MECHANISMS = ['hx', 'hydration', 'halogenation', 'radical', 'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl'];
 /** What an acetylide ion attacks, by reaction. */
@@ -486,8 +486,10 @@ function drawAlkyneBr2(d, bent, a, x, short, once) {
   if ([cation, ion, alkene, second, out].some(crowded)) return null;
   if (short) {
     const p = pen(d, a);
-    p.molecule(d); p.plus(); if (!once) p.coefficient(2); p.x2(x); p.step(fr.mechanism.conditions.alkynehalogenation[0][1]); p.molecule(once ? alkene : out, undefined, true);
-    return mechanism(p.done(), [], null);
+    p.molecule(d); p.plus(); if (!once) p.coefficient(2); p.x2(x); p.step(fr.mechanism.conditions.alkynehalogenation[0][1]);
+    const made = p.molecule(once ? alkene : out, undefined, true);
+    // One equivalent: the C=C left, its two Br trans (anti), is corrected so.
+    return { ...mechanism(p.done(), [], null), stereo: once ? [made.bond(a.pi.id)] : [] };
   }
   const p1 = pen(d, a);
   const s = p1.molecule(d); p1.plus(); const x1 = p1.x2(x);
@@ -496,8 +498,8 @@ function drawAlkyneBr2(d, bent, a, x, short, once) {
   p1.step();
   const b = p1.molecule(ion, undefined, true); p1.plus(); const ion1 = p1.halide(x);
   p1.step();
-  p1.molecule(alkene, undefined, true);
-  const held = /** @type {string} */ (M.neighbors(cation, a.h.id).find((n) => M.findAtom(cation, n)?.element === x));
+  const first = p1.molecule(alkene, undefined, true);
+  const held =/** @type {string} */ (M.neighbors(cation, a.h.id).find((n) => M.findAtom(cation, n)?.element === x));
   p1.b.arrow({ bond: s.bond(a.pi.id) }, { atom: x1.near.id });
   p1.b.arrow({ bond: x1.bond }, { atom: x1.far.id });
   p1.b.arrow({ mark: k.atom(held).lp[0] }, { atom: k.atom(a.c.id).id });
@@ -521,7 +523,7 @@ function drawAlkyneBr2(d, bent, a, x, short, once) {
     M.addMark(doc, at(line, m.far.id), 'partial', { value: 'δ−', angle: 315 });
   });
   const roles = ['pi', 'leaving', 'bridge', 'open', 'leaving', 'pi', 'leaving', 'attack'];
-  return once ? mechanism(doc, roles.slice(0, 5), null) : { ...mechanism(doc, roles, null), titles: [T[0], T[0], T[0], T[1], T[1]] };
+  return once ? { ...mechanism(doc, roles.slice(0, 5), null), stereo: [first.bond(a.pi.id)] } : { ...mechanism(doc, roles, null), titles: [T[0], T[0], T[0], T[1], T[1]] };
 }
 
 /**
@@ -706,25 +708,28 @@ function drawPlain(d, a, reaction, [above, below], bent) {
 }
 
 /**
- * The centres a reaction fixes (reactions.js fixes) in one of its products, by their ids once the pen drew it.
+ * The centres and the C=C a reaction fixes (reactions.js fixes) in one of its products, by their ids once the pen drew it.
  * @param {M.Doc} d the substrate @param {Reaction} reaction @param {string[]} ids the atoms of one of its products
- * @param {{atom: (id: string) => {id: string}}} drawn what the pen made of it
+ * @param {{atom: (id: string) => {id: string}, bond: (id: string) => string}} drawn what the pen made of it
  */
-const fixed = (d, reaction, ids, drawn) => fixes(d, reaction).filter((id) => ids.includes(id)).map((id) => drawn.atom(id).id);
+const fixed = (d, reaction, ids, drawn) => fixes(d, reaction).flatMap((id) => {
+  const b = M.findBond(d, id);
+  return b ? (ids.includes(b.a) ? [drawn.bond(id)] : []) : ids.includes(id) ? [drawn.atom(id).id] : [];
+});
 
 /** Conditions over and under an arrow as a title writes them: « 1) BH₃ 2) H₂O₂, OH⁻ », « H₂, Pt ». @param {string[]} conditions */
 const written = (conditions) => conditions.filter(Boolean).join(conditions[0].startsWith('1)') ? ' ' : ', ');
 
 /**
  * The four conditions of a Réactifs item: the reaction's, and those of three other reactions of its family that do
- * not give these products on this substrate (never two ways to the same products), even those the table leaves
- * undecided (two products, a rearrangement); the right one in a place that changes with k.
- * @param {M.Doc} d @param {Reaction} reaction @param {string} text its conditions
- * @param {import('../naming/graph.js').Graph[]} products @param {number} k
+ * not give these products on this substrate, stereo included (never two ways to the same products; Na in NH₃
+ * against Lindlar), even those the table leaves undecided (two products, a rearrangement); the right one in a place
+ * that changes with k.
+ * @param {M.Doc} d @param {Reaction} reaction @param {string} text its conditions @param {number} k
  */
-function choose(d, reaction, text, products, k) {
-  const gives = (/** @type {string} */ r) => { const out = outcome(d, r); return out && parts(out, out.atoms.map((t) => t.id)).map((m) => m.g); };
-  const others = REACTIONS.filter((r) => { if (r === reaction || familyOf(r) !== familyOf(reaction)) return false; const g = gives(r); return !g || !sameSet(g, products); });
+function choose(d, reaction, text, k) {
+  const mine = /** @type {M.Doc} */ (outcome(d, reaction));
+  const others = REACTIONS.filter((r) => { if (r === reaction || familyOf(r) !== familyOf(reaction)) return false; const out = outcome(d, r); return !out || !sameProducts(mine, out, fixes(d, reaction)); });
   const start = k % others.length;
   const list = [...others.slice(start), ...others.slice(0, start)].slice(0, 3)
     .map((r) => ({ reaction: r, text: written(/** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[r][0]) }));
@@ -827,12 +832,14 @@ export function series(level, seed, count = 10) {
       const last = all[all.length - 1];
       // A mechanism names its organic product; a global reaction all its products, as the messages call them.
       const organic = M.component(answer.doc, /** @type {string} */ (last.find((id) => M.findAtom(answer.doc, id)?.element === 'C')));
-      const product = plain ? named(answer.doc, last) : label(toGraph(answer.doc, organic));
+      const called = plain ? named(answer.doc, last) : label(toGraph(answer.doc, organic));
       // A product the namer leaves out (a 3-(bromométhyl)heptane, with parentheses): another alkene.
-      if (!product) continue;
+      if (!called) continue;
+      // The C=C an alkyne added to once keeps: (Z) for syn, (E) for anti (the Br trans of one Br₂).
+      const product = (once && reaction === 'alkynehalogenation' ? '(E)-' : zE(d, reaction)) + called;
       const A = fr.mechanism.acetylide;
       const reagent = plain ? written(conditions) : prey ? `${A.base} ${A.then(prey.name, prey.by === 'carbonyl')}` : { hx: `H${x}`, halogenation: `${x}₂`, radical: fr.mechanism.radical.reagent, hydration: fr.mechanism.water, alkynehx: fr.mechanism.equivalents(`H${x}`, once), alkynehalogenation: fr.mechanism.equivalents(`${x}₂`, once), alkynehydration: fr.mechanism.waterMercury }[reaction] ?? '';
-      const choices = style === 'reagents' ? choose(d, reaction, reagent, parts(answer.doc, last).map((m) => m.g), seed + i) : undefined;
+      const choices = style === 'reagents' ? choose(d, reaction, reagent, seed + i) : undefined;
       // Réactifs wants three conditions at least: with fewer reactions that apply (an alkyne), another substrate.
       if (choices && choices.length < 3) continue;
       seen.add(name);

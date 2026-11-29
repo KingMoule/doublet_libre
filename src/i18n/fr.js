@@ -198,6 +198,7 @@ export const fr = {
       'Mécanismes, réactions sans mécanisme : hydroboration, hydrogénation, oxydations douce et forte, ozonolyse, époxydation. Dessinez le produit, choisissez les conditions, ou retrouvez l’alcène de départ ; le retour dit ce que donnerait votre réponse.',
       'Mécanismes, alcynes : l’addition de HX à compléter, 1 ou 2 éq., sur deux lignes comme la figure 7.35, celle de Br₂ (l’ion ponté à la première addition, un carbocation à la deuxième), l’hydratation suivie de la tautomérie de l’énol, et l’ion acétylure qui allonge la chaîne par un halogénure ou par un aldéhyde ou une cétone ; hydrogénation, hydroboration-oxydation et oxydation, sous leur propre en-tête du menu Réaction. Les acides ont maintenant leur nom (acide propanoïque).',
       'Mécanismes, stéréo sur un cycle : H₂, l’hydroboration et KMnO₄ dilué s’additionnent du même côté (syn), X₂ de part et d’autre (anti). Montrez-le par des coins pleins et hachés (outil Liaison), le cycle à plat ; un seul énantiomère suffit. Simple sur un coin le rend simple.',
+      'Mécanismes, alcynes réduits à moitié : le catalyseur de Lindlar donne l’alcène cis, Na dans NH₃ l’alcène trans (figure 7.37), nommés (Z) ou (E) ; la géométrie de l’alcène est corrigée, comme celle du dibromoalcène de Br₂ à 1 éq.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -384,6 +385,7 @@ export const fr = {
       dihydroxylation: 'Oxydation douce (KMnO₄ dilué)', epoxidation: 'Époxydation', ozonolysis: 'Ozonolyse réductrice', cleavage: 'Oxydation forte (coupure)',
       alkynehx: 'Addition de HX', alkynehalogenation: 'Addition de Br₂', alkynehydration: 'Hydratation des alcynes',
       alkynealkylation: 'Élongation par un halogénure', alkynecarbonyl: 'Élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
+      alkynelindlar: 'Hydrogénation partielle (Lindlar)', alkynesodium: 'Réduction par Na dans NH₃',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
@@ -391,6 +393,7 @@ export const fr = {
       dihydroxylation: 'de l’oxydation douce', epoxidation: 'de l’époxydation', ozonolysis: 'de l’ozonolyse réductrice', cleavage: 'de l’oxydation forte',
       alkynehx: 'de l’addition de HX', alkynehalogenation: 'de l’addition de Br₂', alkynehydration: 'de l’hydratation',
       alkynealkylation: 'de l’élongation par un halogénure', alkynecarbonyl: 'de l’élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'de l’hydrogénation', alkynehydroboration: 'de l’hydroboration-oxydation', alkyneoxidation: 'de l’oxydation',
+      alkynelindlar: 'de l’hydrogénation partielle (catalyseur de Lindlar)', alkynesodium: 'de la réduction par Na dans NH₃',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
@@ -402,6 +405,8 @@ export const fr = {
       // The alkynes (figures 7.36 b, 7.37 a, 7.38).
       alkynehx: [['HBr (2 éq.)', '']], alkynehalogenation: [['Br₂ (2 éq.)', 'CH₂Cl₂']], alkynehydration: [['H₂O, H₂SO₄', 'HgSO₄']],
       alkynealkylation: [['1) NaNH₂, NH₃(l)', '2) bromométhane']], alkynecarbonyl: [['1) NaNH₂, NH₃(l)', '2) éthanal 3) H₃O⁺']], alkynehydrogenation: [['H₂ (excès)', 'Pt']], alkynehydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], alkyneoxidation: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O']],
+      // The controlled reductions (figure 7.37 b and c).
+      alkynelindlar: [['H₂', 'catalyseur de Lindlar']], alkynesodium: [['Na(s)', 'NH₃(l)']],
     },
     // A product the namer leaves out (SPEC, Exercices de nomenclature, Hors programme), said by what it is.
     kinds: { acid: 'un acide carboxylique', oxirane: 'un oxirane', bridged: 'l’ion ponté', radical: 'un radical' },
@@ -415,6 +420,7 @@ export const fr = {
       complete: 'Dessinez le mécanisme : les flèches courbes de chaque étape, chaque intermédiaire, puis le produit.',
       product: 'Dessinez le ou les produits majeurs après la flèche de réaction.',
       reagents: 'Choisissez les conditions qui transforment cet alcène en ce produit.',
+      reagentsAlkyne: 'Choisissez les conditions qui transforment cet alcyne en ce produit.',
       substrate: 'Dessinez l’alcène de départ avant la flèche de réaction.',
       substrateAlkyne: 'Dessinez l’alcyne de départ avant la flèche de réaction.',
     },
@@ -563,6 +569,10 @@ export const fr = {
       alkynehydroboration: (product) => `BH₃ s’additionne sur la triple liaison, puis H₂O₂ en milieu basique donne un énol, le groupe OH sur le carbone qui porte le plus de H (anti-Markovnikov). L’énol se réarrange (tautomérie) : un aldéhyde pour un alcyne en bout de chaîne.${product ? ` Produit : ${product}.` : ''}`,
       /** @param {string} product */
       alkyneoxidation: (product) => `L’oxydation forte (KMnO₄ concentré) ou l’ozonolyse coupe la triple liaison : chacun de ses carbones devient celui d’un acide carboxylique ; un carbone de bout de chaîne va jusqu’à CO₂ et H₂O.${product ? ` Produits : ${product}.` : ''}`,
+      /** @param {string} product */
+      alkynelindlar: (product) => `Le catalyseur de Lindlar (Pd sur CaCO₃, désactivé par l’acétate de plomb) arrête l’hydrogénation à l’alcène : un seul H₂ s’additionne.${product ? ` Produit : ${product}.` : ''}`,
+      /** @param {string} product */
+      alkynesodium: (product) => `Le sodium dans l’ammoniac liquide réduit la triple liaison en double liaison : il donne un électron à l’alcyne, NH₃ un H, et cela deux fois.${product ? ` Produit : ${product}.` : ''}`,
       // Back from the products to the alkene (Substrat): by what the reaction does.
       back: {
         /** @param {string} alkene */ add: (alkene) => `Pour remonter au substrat, on enlève ce que la réaction a ajouté et on remet la double liaison entre les deux carbones qui le portent. Substrat : ${alkene}.`,
@@ -572,6 +582,8 @@ export const fr = {
         /** @param {string} alkyne */ alkynehydrogenation: (alkyne) => `Plusieurs alcynes donnent cet alcane : une triple liaison entre deux carbones voisins du squelette qui portent chacun au moins deux H dans l’alcane est juste. Par exemple : ${alkyne}.`,
         /** @param {string} alkyne */ alkynehydroboration: (alkyne) => `Pour remonter au substrat, on enlève l’oxygène du C=O et on relie son carbone à son voisin par une triple liaison. Substrat : ${alkyne}.`,
         /** @param {string} alkyne */ alkyneoxidation: (alkyne) => `Pour remonter au substrat, on enlève les oxygènes des deux acides et on relie leurs deux carbones par une triple liaison (un CO₂ était le carbone d’un bout de chaîne). Substrat : ${alkyne}.`,
+        /** @param {string} alkyne */ alkynelindlar: (alkyne) => `Pour remonter au substrat, on remet une triple liaison à la place de la double liaison. Substrat : ${alkyne}.`,
+        /** @param {string} alkyne */ alkynesodium: (alkyne) => `Pour remonter au substrat, on remet une triple liaison à la place de la double liaison. Substrat : ${alkyne}.`,
       },
     },
     findings: {
@@ -615,6 +627,8 @@ export const fr = {
         alkynehydration: 'Le produit est une cétone : l’énol se réarrange en cétone (tautomérie), le C=O sur le carbone de la triple liaison qui porte le moins de H (Markovnikov).',
         alkynehydroboration: 'Le C=O se forme sur le carbone de la triple liaison qui porte le plus de H (anti-Markovnikov) : un aldéhyde pour un alcyne en bout de chaîne.',
         alkyneoxidation: 'La triple liaison se coupe : chacun de ses deux carbones devient celui d’un acide carboxylique.',
+        alkynelindlar: 'Un H se lie à chaque carbone de la triple liaison, qui devient double : le squelette ne change pas.',
+        alkynesodium: 'Un H se lie à chaque carbone de la triple liaison, qui devient double : le squelette ne change pas.',
       })[reaction] ?? `${GROUPS[group] ?? group} se lie au carbone le plus substitué, celui du carbocation (Markovnikov).`}`,
       // The stereo a reaction fixes (stereo.js): on a ring, two centres by their wedges; from an alkyne, the C=C.
       /** @param {{reaction: string, group: string}} p */
@@ -624,6 +638,8 @@ export const fr = {
         dihydroxylation: 'L’oxydation douce est une addition syn : les deux OH s’additionnent du même côté du cycle (cis).',
         halogenation: `L’addition de ${group}₂ est anti : le second ${group} attaque du côté opposé au pont, et les deux ${group} se retrouvent de part et d’autre du cycle (trans).`,
         alkynehalogenation: 'La première addition de Br₂ est anti : les deux Br se retrouvent de part et d’autre de la double liaison (trans).',
+        alkynelindlar: 'Le catalyseur de Lindlar additionne les deux H du même côté de la triple liaison (addition syn) : l’alcène cis.',
+        alkynesodium: 'Na dans NH₃ additionne les deux H de part et d’autre de la triple liaison (addition anti) : l’alcène trans.',
       })[reaction] ?? 'Vérifiez de quel côté va chaque groupe ajouté.',
       stereoMissing: () => 'Deux centres stéréogènes se forment sur le cycle : montrez avec les coins de l’outil Liaison de quel côté du cycle va chaque groupe.',
       wedgeBackwards: () => 'Le bout étroit d’un coin va sur le centre stéréogène, le carbone du cycle (ST-0.3) : touchez le coin avec ce même coin de l’outil Liaison pour le retourner.',

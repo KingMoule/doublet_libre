@@ -70,6 +70,16 @@ export function parts(doc, ids) {
 
 /** Whether two lists of molecules are the same, whatever their order. @param {Graph[]} gs @param {Graph[]} hs */
 export const sameSet = (gs, hs) => { const left = [...hs]; return gs.length === hs.length && gs.every((g) => { const i = left.findIndex((h) => sameMolecule(g, h)); return i >= 0 && left.splice(i, 1).length; }); };
+
+/**
+ * Whether two reactions give the same products on one substrate, with the stereo the first fixes (Lindlar's cis
+ * alkene against Na in NH₃'s trans one): made from the same atoms, they keep their ids.
+ * @param {Doc} a @param {Doc} b @param {string[]} fixed reactions.js fixes, for a
+ */
+export function sameProducts(a, b, fixed) {
+  const all = (/** @type {Doc} */ d) => parts(d, d.atoms.map((t) => t.id)).map((m) => m.g);
+  return sameSet(all(a), all(b)) && !stereoWrong(b, a, fixed, [new Map(a.atoms.map((t) => [t.id, t.id]))]);
+}
 const charge = (/** @type {Graph} */ g) => g.atoms.reduce((s, a) => s + a.charge, 0);
 const formula = (/** @type {Graph} */ g) => `${g.atoms.map((a) => a.el).sort().join('')}${charge(g)}`;
 const radicals = (/** @type {Graph} */ g) => g.atoms.reduce((s, a) => s + (a.radical ?? 0), 0);

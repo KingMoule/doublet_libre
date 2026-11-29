@@ -6,7 +6,7 @@ import { checkMechanism } from '../src/mechanism/check.js';
 import { fixes, outcome } from '../src/mechanism/reactions.js';
 import { chiral } from '../src/mechanism/stereo.js';
 import { series } from '../src/mechanism/generate.js';
-import { solution } from '../src/mechanism/exercise.js';
+import { answerReagents, solution } from '../src/mechanism/exercise.js';
 import { fr } from '../src/i18n/fr.js';
 
 const L = 40;
@@ -206,5 +206,95 @@ test('generated items on a ring pass their own check with their wedges; flat or 
       assert.match(said, / (syn|anti) /, item.alkene);
       assert.equal(said.includes('énantiomère'), chiral(doc, stereo), item.alkene);
     }
+  }
+});
+
+// ---------- the alkynes: Lindlar, Na in NH₃, Br₂ (1 éq.) ----------
+
+/** Pent-2-yne drawn straight, as alkynes.js draws an alkyne; or pent-1-yne. @param {number} k its triple bond, after carbon k */
+function pentyne(k = 1) {
+  const b = builder();
+  const c = [0, 1, 2, 3, 4].map((i) => b.atom('C', 40 * i, 0));
+  c.slice(1).forEach((t, i) => b.bond(c[i], t, i === k ? 3 : 1));
+  return { doc: b.done(), c: c.map((t) => t.id) };
+}
+/** The side of p and q about the bond a–b: +1 on one side (cis), −1 on either (trans). @param {M.Doc} d @param {string[]} ids p, a, b, q */
+const sideOf = (d, [p, a, b, q]) => {
+  const [P, A, B, Q] = [p, a, b, q].map((id) => /** @type {M.Atom} */ (M.findAtom(d, id)));
+  const cr = (/** @type {M.Atom} */ s) => (B.x - A.x) * (s.y - A.y) - (B.y - A.y) * (s.x - A.x);
+  return Math.sign(cr(P) * cr(Q));
+};
+/** The angle at b between a and c, in degrees. @param {M.Doc} d @param {string[]} ids */
+const angleAt = (d, [a, b, c]) => {
+  const [A, B, C] = [a, b, c].map((id) => /** @type {M.Atom} */ (M.findAtom(d, id)));
+  return Math.round((Math.acos(((A.x - B.x) * (C.x - B.x) + (A.y - B.y) * (C.y - B.y)) / (Math.hypot(A.x - B.x, A.y - B.y) * Math.hypot(C.x - B.x, C.y - B.y))) * 180) / Math.PI);
+};
+/**
+ * The drawing with the shorter side of a C=C seen in a mirror along it: its other geometry, the rest where it was
+ * (so that no atom crosses the reaction arrow). @param {M.Doc} d @param {string} id the C=C
+ */
+function flipped(d, id) {
+  const e = structuredClone(d);
+  const { a, b } = /** @type {M.Bond} */ (M.findBond(e, id));
+  const [A, B] = [a, b].map((t) => /** @type {M.Atom} */ (M.findAtom(e, t)));
+  const ux = (B.x - A.x) / Math.hypot(B.x - A.x, B.y - A.y), uy = (B.y - A.y) / Math.hypot(B.x - A.x, B.y - A.y);
+  const beyond = (/** @type {string} */ from) => {
+    const seen = new Set([a, b]);
+    for (const q = [from]; q.length;) for (const n of M.neighbors(e, /** @type {string} */ (q.shift()))) if (!seen.has(n)) { seen.add(n); q.push(n); }
+    seen.delete(a); seen.delete(b);
+    return seen;
+  };
+  const [sa, sb] = [beyond(a), beyond(b)];
+  const side = sa.size <= sb.size ? sa : sb;
+  for (const t of e.atoms.filter((s) => side.has(s.id))) {
+    const k = (t.x - A.x) * ux + (t.y - A.y) * uy;
+    Object.assign(t, { x: 2 * (A.x + k * ux) - t.x, y: 2 * (A.y + k * uy) - t.y });
+  }
+  return e;
+}
+
+test('Lindlar gives the cis alkene, Na in NH₃ the trans one (figure 7.37 b and c), each carbon at 120°', () => {
+  const { doc, c } = pentyne();
+  const pi = /** @type {M.Bond} */ (doc.bonds.find((b) => b.order === 3));
+  for (const [reaction, cis] of /** @type {[string, boolean][]} */ ([['alkynelindlar', true], ['alkynesodium', false]])) {
+    assert.deepEqual(fixes(doc, reaction), [pi.id], reaction);
+    const out = /** @type {M.Doc} */ (outcome(doc, reaction));
+    assert.equal(M.findBond(out, pi.id)?.order, 2, reaction);
+    assert.equal(sideOf(out, c.slice(0, 4)), cis ? 1 : -1, reaction);
+    assert.deepEqual([angleAt(out, c.slice(0, 3)), angleAt(out, c.slice(1, 4))], [120, 120], reaction);
+  }
+  // A terminal alkyne: its CH₂= has no geometry.
+  assert.deepEqual(fixes(pentyne(0).doc, 'alkynelindlar'), []);
+});
+
+test('generated Lindlar and Na items fix their C=C: the other geometry is said, (Z) or (E) is named, each is a wrong choice for the other', () => {
+  for (const [reaction, other, zE] of [['alkynelindlar', 'alkynesodium', 'Z'], ['alkynesodium', 'alkynelindlar', 'E']]) {
+    const items = [1, 2].flatMap((s) => series(`${reaction}-progressive`, s).items);
+    const fixing = items.filter((i) => i.answer.stereo?.length);
+    assert.ok(fixing.length >= 4, reaction);
+    for (const item of fixing) {
+      const { doc, stereo = [] } = item.answer;
+      assert.deepEqual(checkMechanism(doc, item.answer), [], item.alkene);
+      assert.ok(item.product.startsWith(`(${zE})-`), item.product);
+      assert.deepEqual(checkMechanism(flipped(doc, stereo[0]), item.answer).map(at), ['stereo@1'], item.alkene);
+      if (item.style === 'reagents') {
+        const said = answerReagents(item, /** @type {any} */ (other));
+        assert.equal(said.verdict, 'wrong', item.alkene);
+        assert.ok(said.lines[0].includes(`(${zE === 'Z' ? 'E' : 'Z'})-`), said.lines[0]);
+      }
+    }
+    assert.match(solution(fixing[0]).steps.at(-1) ?? '', zE === 'Z' ? /cis/ : /trans/);
+  }
+});
+
+test('Br₂ at one equivalent gives the dibromoalkene trans, corrected so, named (E)', () => {
+  const once = [1, 2].flatMap((s) => series('alkynehalogenation-progressive', s).items).filter((i) => i.once);
+  assert.ok(once.length >= 4);
+  for (const item of once) {
+    const { doc, stereo = [] } = item.answer;
+    assert.equal(stereo.length, 1, item.alkene);
+    assert.ok(item.product.startsWith('(E)-'), item.product);
+    const last = M.regions(doc).states.length - 1;
+    assert.deepEqual(checkMechanism(flipped(doc, stereo[0]), item.answer).map(at), [`stereo@${last}`], item.alkene);
   }
 });
