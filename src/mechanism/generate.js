@@ -26,10 +26,10 @@ import { fr } from '../i18n/fr.js';
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
- *   choices?: {reaction: Reaction, text: string}[]}} Item
+ *   choices?: {reaction: Reaction, text: string}[], once?: boolean}} Item
  *   reagent: as the title writes it (HBr, H₂O (H₂SO₄), 1) O₃ 2) Zn, H₃O⁺); x: the halogen of HX; substrate: the
  *   alkene as the nomenclature drew it; given: the drawing the student starts from; steps: the steps whose arrows are asked; choices: the conditions to
- *   choose from (Réactifs)
+ *   choose from (Réactifs); once: one equivalent of HX or Br₂ on an alkyne, the first addition only
  */
 
 export const REACTIONS = /** @type {Reaction[]} */ (['hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'epoxidation', 'ozonolysis', 'cleavage',
@@ -405,18 +405,18 @@ function stack(docs, titles) {
  * the alkyne, drawn straight, → the vinyl carbocation, its C⁺ still sp and straight, + X⁻ → the vinyl halide;
  * Deuxième addition: the vinyl halide + HX → the carbocation on the carbon that carries X, stabilised by resonance,
  * + X⁻ → the geminal dihalide. Both from the alkyne drawn in zigzag (bent). Short: the alkyne + 2 HX → the product.
- * Null when the product would stand on itself.
- * @param {M.Doc} d @param {M.Doc} bent @param {Addition} a @param {string} x @param {boolean} short @returns {Mechanism | null}
+ * One equivalent (once): the first line alone, or HX → the vinyl halide. Null when the product would stand on itself.
+ * @param {M.Doc} d @param {M.Doc} bent @param {Addition} a @param {string} x @param {boolean} short @param {boolean} once @returns {Mechanism | null}
  */
-function drawAlkyneHX(d, bent, a, x, short) {
+function drawAlkyneHX(d, bent, a, x, short, once) {
   const out = /** @type {M.Doc} */ (outcome(bent, 'alkynehx', x));
   if (crowded(out)) return null;
+  const vinyl = variant(bent, a, x, { order: 2, onC: 1 });
   if (short) {
     const p = pen(d, a);
-    p.molecule(d); p.plus(); p.coefficient(2); p.hx(x); p.step(); p.molecule(out, undefined, true);
+    p.molecule(d); p.plus(); if (!once) p.coefficient(2); p.hx(x); p.step(); p.molecule(once ? vinyl : out, undefined, true);
     return mechanism(p.done(), [], null);
   }
-  const vinyl = variant(bent, a, x, { order: 2, onC: 1 });
   /** One addition: what it starts from, HX, the carbocation, X⁻, what it gives; its three arrows; the C–H bond formed. */
   const addition = (/** @type {M.Doc} */ from, /** @type {M.Doc} */ cation, /** @type {M.Doc} */ to) => {
     const p = pen(d, a);
@@ -432,6 +432,8 @@ function drawAlkyneHX(d, bent, a, x, short) {
   };
   const T = fr.mechanism.additions;
   const lines = [addition(d, variant(d, a, x, { order: 2, charge: 1 }), vinyl), addition(vinyl, variant(bent, a, x, { order: 1, onC: 1, charge: 1 }), out)];
+  // One equivalent: the first addition, on one untitled line.
+  if (once) return mechanism(lines[0].doc, ['pi', 'leaving', 'attack'], /** @type {[string, string]} */ (lines[0].ch));
   const { doc, at } = stack(lines.map((l) => l.doc), T);
   // Each π arrow is drawn to the H, as in figure 7.6: it forms the C–H bond on the carbon with more H.
   const forms = Object.fromEntries(lines.map((l, k) => [3 * k, /** @type {[string, string]} */ (l.ch.map((id) => at(k, id)))]));
@@ -468,10 +470,11 @@ function variant(src, a, x, { order, onC = 0, onH = 0, charge = 0 }) {
  * substituted carbon: the dibromoalkene, its two Br trans (anti). Deuxième addition: the Br already there crowd the
  * double bond, no second bridge: π to the nearer Br, which bonds to the carbon with more H; Br–Br to the farther; Br⁻
  * on the carbocation, which carries a Br. Straight until the bridge opens, then bent. Short: the alkyne + 2 Br₂,
- * CH₂Cl₂ over the arrow, → the tetrabromide. Null when two atoms would stand on each other.
- * @param {M.Doc} d @param {M.Doc} bent @param {Addition} a @param {string} x @param {boolean} short @returns {Mechanism | null}
+ * CH₂Cl₂ over the arrow, → the tetrabromide. One equivalent (once): the first line alone, or Br₂ → the
+ * dibromoalkene. Null when two atoms would stand on each other.
+ * @param {M.Doc} d @param {M.Doc} bent @param {Addition} a @param {string} x @param {boolean} short @param {boolean} once @returns {Mechanism | null}
  */
-function drawAlkyneBr2(d, bent, a, x, short) {
+function drawAlkyneBr2(d, bent, a, x, short, once) {
   const cation = variant(d, a, x, { order: 2, onH: 1, charge: 1 }), ion = variant(d, a, x, { order: 2 });
   const alkene = variant(bent, a, x, { order: 2, onC: 1, onH: 1 }), second = variant(bent, a, x, { order: 1, onC: 1, onH: 2, charge: 1 });
   const out = variant(bent, a, x, { order: 1, onC: 2, onH: 2 });
@@ -482,7 +485,7 @@ function drawAlkyneBr2(d, bent, a, x, short) {
   if ([cation, ion, alkene, second, out].some(crowded)) return null;
   if (short) {
     const p = pen(d, a);
-    p.molecule(d); p.plus(); p.coefficient(2); p.x2(x); p.step(fr.mechanism.conditions.alkynehalogenation[0][1]); p.molecule(out, undefined, true);
+    p.molecule(d); p.plus(); if (!once) p.coefficient(2); p.x2(x); p.step(fr.mechanism.conditions.alkynehalogenation[0][1]); p.molecule(once ? alkene : out, undefined, true);
     return mechanism(p.done(), [], null);
   }
   const p1 = pen(d, a);
@@ -509,13 +512,15 @@ function drawAlkyneBr2(d, bent, a, x, short) {
   p2.b.arrow({ bond: x2.bond }, { atom: x2.far.id });
   p2.b.arrow({ mark: ion2.lp[0] }, { atom: n.atom(a.c.id).id });
   const T = fr.mechanism.additions;
-  const { doc, at } = stack([p1.done(), p2.done()], T);
+  // One equivalent: the first addition, on one untitled line.
+  const { doc, at } = once ? { doc: p1.done(), at: (/** @type {number} */ _k, /** @type {string} */ id) => id } : stack([p1.done(), p2.done()], T);
   // The dipole induced in each Br–Br (figure 7.23), below as for H–X; drawn, not asked.
-  [x1, x2].forEach((m, line) => {
+  [x1, x2].slice(0, once ? 1 : 2).forEach((m, line) => {
     M.addMark(doc, at(line, m.near.id), 'partial', { value: 'δ+', angle: 225 });
     M.addMark(doc, at(line, m.far.id), 'partial', { value: 'δ−', angle: 315 });
   });
-  return { ...mechanism(doc, ['pi', 'leaving', 'bridge', 'open', 'leaving', 'pi', 'leaving', 'attack'], null), titles: [T[0], T[0], T[0], T[1], T[1]] };
+  const roles = ['pi', 'leaving', 'bridge', 'open', 'leaving', 'pi', 'leaving', 'attack'];
+  return once ? mechanism(doc, roles.slice(0, 5), null) : { ...mechanism(doc, roles, null), titles: [T[0], T[0], T[0], T[1], T[1]] };
 }
 
 /**
@@ -784,11 +789,13 @@ export function series(level, seed, count = 10) {
       const ways = /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[reaction] ?? [];
       const conditions = ways[(seed + i) % (ways.length || 1)];
       const short = style === 'product';
+      // HX and Br₂ on an alkyne, one equivalent every other item, as the textbook writes them (exercise 7.33).
+      const once = ['alkynehx', 'alkynehalogenation'].includes(reaction) && i % 2 === 1;
       // Methyl, ethyl or propyl; methanal, ethanal or propanone.
       const prey = PREY[reaction] ? electrophile(PREY[reaction], 1 + ((seed + i) % 3), x) : null;
       const answer = plain ? drawPlain(d, a, reaction, conditions, bent) : prey ? drawAcetylide(d, a, prey, x, short) : reaction === 'hx' ? drawHX(d, a, x, short)
         : reaction === 'hydration' ? drawHydration(d, a, short) : reaction === 'radical' ? drawRadical(d, a, short)
-          : reaction === 'alkynehx' ? drawAlkyneHX(d, bent, a, x, short) : reaction === 'alkynehalogenation' ? drawAlkyneBr2(d, bent, a, x, short)
+          : reaction === 'alkynehx' ? drawAlkyneHX(d, bent, a, x, short, once) : reaction === 'alkynehalogenation' ? drawAlkyneBr2(d, bent, a, x, short, once)
             : reaction === 'alkynehydration' ? drawAlkyneHydration(d, bent, a, short) : drawHalogen(d, a, x, short);
       if (!answer) continue;
       const { states: all, steps: arrows } = M.regions(answer.doc);
@@ -805,12 +812,12 @@ export function series(level, seed, count = 10) {
       const organic = M.component(answer.doc, /** @type {string} */ (last.find((id) => M.findAtom(answer.doc, id)?.element === 'C')));
       const product = plain ? named(answer.doc, last) : nameOf(toGraph(answer.doc, organic)).name;
       const A = fr.mechanism.acetylide;
-      const reagent = plain ? written(conditions) : prey ? `${A.base} ${A.then(prey.name, prey.by === 'carbonyl')}` : { hx: `H${x}`, halogenation: `${x}₂`, radical: fr.mechanism.radical.reagent, hydration: fr.mechanism.water, alkynehx: `2 H${x}`, alkynehalogenation: `2 ${x}₂`, alkynehydration: fr.mechanism.waterMercury }[reaction] ?? '';
+      const reagent = plain ? written(conditions) : prey ? `${A.base} ${A.then(prey.name, prey.by === 'carbonyl')}` : { hx: `H${x}`, halogenation: `${x}₂`, radical: fr.mechanism.radical.reagent, hydration: fr.mechanism.water, alkynehx: fr.mechanism.equivalents(`H${x}`, once), alkynehalogenation: fr.mechanism.equivalents(`${x}₂`, once), alkynehydration: fr.mechanism.waterMercury }[reaction] ?? '';
       const choices = style === 'reagents' ? choose(d, reaction, reagent, parts(answer.doc, last).map((m) => m.g), seed + i) : undefined;
       // Réactifs wants three conditions at least: with fewer reactions that apply (an alkyne), another substrate.
       if (choices && choices.length < 3) continue;
       seen.add(name);
-      items.push({ reaction, style, alkene: name, reagent, x, product, cation: a.cation, substrate: d, given, answer, steps: style === 'arrows' || style === 'complete' ? later : [], choices });
+      items.push({ reaction, style, alkene: name, reagent, x, product, cation: a.cation, substrate: d, given, answer, steps: style === 'arrows' || style === 'complete' ? later : [], choices, once });
     }
   }
   return { level, seed, items };
