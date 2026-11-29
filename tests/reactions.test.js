@@ -71,6 +71,11 @@ test('a tie between two different carbons is decided only when both ways give th
   // But-2-ène and cyclohexène: both ways give the same.
   assert.deepEqual(names('CC=CC', 'hydroboration'), ['butan-2-ol']);
   assert.deepEqual(names('C1=CCCCC1', 'hx'), ['bromocyclohexane']);
+  // Decided, with nothing to choose (even); not propène, nor X₂, whose two groups are alike.
+  assert.deepEqual(['CC=CC', 'C1=CCCCC1', 'C=C', 'C=CC'].map((s) => addition(alkene(s), 'hx')?.even), [true, true, true, false]);
+  assert.equal(addition(alkene('CC#CC'), 'alkynehydration')?.even, true);
+  assert.equal(addition(alkene('C#CC'), 'alkynehydration')?.even, false);
+  assert.equal(addition(alkene('CC=CC'), 'halogenation')?.even, false);
 });
 
 test('only a carbocation rearranges: those alkenes are left out of HX and hydration, not of hydroboration', () => {

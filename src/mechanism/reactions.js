@@ -56,7 +56,8 @@ const carbons = (d, id) => M.neighbors(d, id).filter((n) => M.findAtom(d, n)?.el
  * C≡C; two different carbons with as many H when the reaction puts two different groups
  * on them and both ways give different products (but-2-ène and cyclohexène are decided); through a carbocation, a
  * secondary one next to a carbon with three carbons or more (it would rearrange by a hydride or methyl shift).
- * h: the carbon with more H (Markovnikov's), c: the other, cation: what c would be as a carbocation.
+ * h: the carbon with more H (Markovnikov's), c: the other, cation: what c would be as a carbocation, even: two
+ * different groups that give the same product either way (but-2-ène), nothing to choose.
  * @param {M.Doc} d @param {string} reaction a key of NET
  */
 export function addition(d, reaction) {
@@ -70,10 +71,13 @@ export function addition(d, reaction) {
   if (p.element !== 'C' || q.element !== 'C') return null;
   const [h, c] = M.hydrogenCount(d, p) >= M.hydrogenCount(d, q) ? [p, q] : [q, p];
   const two = ('add' in net && net.add[0] !== net.add[1]) || 'carbonyl' in net;
-  if (two && M.hydrogenCount(d, p) === M.hydrogenCount(d, q) && !sameMolecule(toGraph(made(d, net, p, q)), toGraph(made(d, net, q, p)))) return null;
+  // Both ways alike means as many H on each carbon: the group on c keeps c's H, which h would keep otherwise.
+  const tie = two && M.hydrogenCount(d, p) === M.hydrogenCount(d, q);
+  const even = tie && sameMolecule(toGraph(made(d, net, p, q)), toGraph(made(d, net, q, p)));
+  if (tie && !even) return null;
   const n = carbons(d, c.id).length;
   if ('cation' in net && n === 2 && carbons(d, c.id).some((id) => id !== h.id && carbons(d, id).length >= 3)) return null;
-  return { pi: pis[0], h, c, cation: /** @type {'primary' | 'secondary' | 'tertiary'} */ (['primary', 'primary', 'secondary', 'tertiary'][n]) };
+  return { pi: pis[0], h, c, cation: /** @type {'primary' | 'secondary' | 'tertiary'} */ (['primary', 'primary', 'secondary', 'tertiary'][n]), even };
 }
 
 /**

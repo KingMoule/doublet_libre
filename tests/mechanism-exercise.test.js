@@ -4,6 +4,7 @@ import * as M from '../src/model.js';
 import { LEVELS, series } from '../src/mechanism/generate.js';
 import { atomsOf, checkMechanism } from '../src/mechanism/check.js';
 import { answerMechanism, solution } from '../src/mechanism/exercise.js';
+import { addition, fixes } from '../src/mechanism/reactions.js';
 
 const SEEDS = [1, 2, 3, 4, 5];
 const hx = SEEDS.flatMap((s) => series('hx-progressive', s).items);
@@ -32,6 +33,21 @@ test('a product the namer leaves out takes the next alkene instead of failing th
     const { items } = series(level, 8);
     assert.equal(items.length, 10, level);
     assert.ok(items.every((i) => i.product && i.alkene !== '2-éthylhex-1-ène'), level);
+  }
+});
+
+test('a Produit item asks where each group goes: one in three at most has nothing to choose, unless its stereo shows', () => {
+  // Éthène, cyclohexène or but-2-yne give one product whichever way the groups add (CLAUDE.md: a style that
+  // exercises a choice offers it); a few are kept, as the wedges are.
+  for (const r of ['hx', 'radical', 'hydration', 'hydroboration', 'alkynehx', 'alkynehydration', 'alkynehydroboration']) {
+    let kept = 0;
+    for (let s = 1; s <= 10; s++) {
+      const { items } = series(`${r}-product`, s);
+      const bare = items.filter((i) => addition(i.substrate, r)?.even && !fixes(i.substrate, r).length).length;
+      assert.ok(bare <= Math.ceil(items.length / 3), `${r} ${s}: ${bare}`);
+      kept += bare;
+    }
+    assert.ok(kept > 0, r);
   }
 });
 

@@ -889,6 +889,11 @@ export function series(level, seed, count = 10) {
       // Progressive: a style the reaction has not (Réactifs, for the alkynes) gives the product to draw.
       const turn = (way.progressive ?? (plain ? PLAIN_PROGRESSIVE : PROGRESSIVE))[i % 10];
       const style = chosen !== 'progressive' ? /** @type {Style} */ (chosen) : stylesOf(reaction).includes(turn) ? turn : 'product';
+      // Produit asks where each group goes: at most one item in three where either way gives the same product
+      // (éthène, cyclohexène), unless its stereo shows.
+      const bare = (/** @type {M.Doc} */ s) => !!sides(s, reaction)?.even && !fixes(s, reaction).length;
+      const shown = items.filter((t) => t.style === 'product');
+      if (style === 'product' && bare(d) && 3 * shown.filter((t) => bare(t.substrate)).length >= shown.length + 1) continue;
       const ways = /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[reaction] ?? [];
       const conditions = ways[(seed + i) % (ways.length || 1)];
       const once = !!way.once && i % 2 === 1;
