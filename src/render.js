@@ -135,15 +135,18 @@ const nearest = (list, angle) => list.reduce((best, a) => (angleDiff(a, angle) <
  * @param {Doc} doc
  */
 export function layout(doc) {
-  /** @type {Map<string, {atom: import('./model.js').Atom, bondAngles: number[], label: ReturnType<typeof atomLabel>}>} */
+  /** @type {Map<string, {atom: import('./model.js').Atom, bondAngles: number[], label: ReturnType<typeof atomLabel>, ahead?: number}>} */
   const atoms = new Map();
   for (const atom of doc.atoms) {
     const bondAngles = [];
-    for (const b of bondsOf(doc, atom.id)) {
+    const own = bondsOf(doc, atom.id);
+    for (const b of own) {
       const o = findAtom(doc, otherEnd(b, atom.id));
       if (o) bondAngles.push(angleOf(sub(o, atom)));
     }
-    atoms.set(atom.id, { atom, bondAngles, label: atomLabel(doc, atom, bondAngles) });
+    // An sp atom whose only bond is triple: its lone pair in line with it (H–C≡C:⁻, R–C≡N:).
+    const ahead = own.length === 1 && own[0].order === 3 && bondAngles.length ? nearest(AXES, bondAngles[0] + 180) : undefined;
+    atoms.set(atom.id, { atom, bondAngles, label: atomLabel(doc, atom, bondAngles), ahead });
   }
   /** @type {Map<string, any>} */
   const marks = new Map();
@@ -182,9 +185,10 @@ function placeOnLabel(info, own, marks, charges) {
   for (const m of electrons) {
     if (typeof m.angle === 'number') { const ax = nearest(AXES, m.angle); slot.set(m.id, ax); used.add(ax); }
   }
+  const order = info.ahead === undefined ? AXES : [info.ahead, ...AXES];
   for (const m of electrons) {
     if (slot.has(m.id)) continue;
-    const ax = AXES.find((a) => !used.has(a)) ?? AXES[slot.size % 4];
+    const ax = order.find((a) => !used.has(a)) ?? AXES[slot.size % 4];
     slot.set(m.id, ax);
     used.add(ax);
   }
@@ -228,8 +232,11 @@ function placeOnVertex(info, own, marks, charges) {
   const occupied = [...bondAngles];
   /** @type {{type: 'charge' | 'mark', mark?: import('./model.js').Mark, angle?: number}[]} */
   const items = [];
+  // Electrons first, as a bond would stand (a carbanion's pair in line with its triple bond, R–C≡C:⁻), then the charge.
+  const electrons = own.filter((m) => m.kind !== 'partial');
+  for (const m of electrons) items.push({ type: 'mark', mark: m, angle: m.angle });
   if (atom.charge) items.push({ type: 'charge', angle: atom.chargeAngle });
-  for (const m of own) items.push({ type: 'mark', mark: m, angle: m.angle });
+  for (const m of own.filter((x) => x.kind === 'partial')) items.push({ type: 'mark', mark: m, angle: m.angle });
   const angleOfItem = new Map();
   for (const it of items) if (typeof it.angle === 'number') { angleOfItem.set(it, it.angle); occupied.push(it.angle); }
   for (const it of items) {

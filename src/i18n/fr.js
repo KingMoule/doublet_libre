@@ -196,7 +196,7 @@ export const fr = {
       'Menu Exercice, Nomenclature : des séries de dix molécules à nommer ou à dessiner, des alcanes aux cétones, corrigées règle par règle selon le manuel, avec la solution numérotée.',
       'Menu Exercice, Mécanismes : l’addition de HX, l’hydratation acide, l’addition de X₂ (par l’ion ponté) et l’hydrobromation radicalaire (en demi-flèches, comme la figure 7.12) des alcènes à compléter (les flèches, les structures, le mécanisme complet ou le produit majeur), choisies dans les menus Réaction et Style, avec un retour précis sur chaque erreur.',
       'Mécanismes, réactions sans mécanisme : hydroboration, hydrogénation, oxydations douce et forte, ozonolyse, époxydation. Dessinez le produit, choisissez les conditions, ou retrouvez l’alcène de départ ; le retour dit ce que donnerait votre réponse.',
-      'Mécanismes, alcynes : l’addition de 2 HX à compléter, sur deux lignes comme la figure 7.35, celle de 2 Br₂ (l’ion ponté à la première addition, un carbocation à la deuxième), et l’hydratation suivie de la tautomérie de l’énol ; hydrogénation, hydroboration-oxydation et oxydation, sous leur propre en-tête du menu Réaction. Les acides ont maintenant leur nom (acide propanoïque).',
+      'Mécanismes, alcynes : l’addition de 2 HX à compléter, sur deux lignes comme la figure 7.35, celle de 2 Br₂ (l’ion ponté à la première addition, un carbocation à la deuxième), l’hydratation suivie de la tautomérie de l’énol, et l’ion acétylure qui allonge la chaîne par un halogénure ou par un aldéhyde ou une cétone ; hydrogénation, hydroboration-oxydation et oxydation, sous leur propre en-tête du menu Réaction. Les acides ont maintenant leur nom (acide propanoïque).',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -381,13 +381,15 @@ export const fr = {
     reactions: {
       hx: 'Addition de HX', hydration: 'Hydratation acide', halogenation: 'Addition de X₂', radical: 'Hydrobromation radicalaire', hydroboration: 'Hydroboration-oxydation', hydrogenation: 'Hydrogénation catalytique',
       dihydroxylation: 'Oxydation douce (KMnO₄ dilué)', epoxidation: 'Époxydation', ozonolysis: 'Ozonolyse réductrice', cleavage: 'Oxydation forte (coupure)',
-      alkynehx: 'Addition de 2 HX', alkynehalogenation: 'Addition de 2 Br₂', alkynehydration: 'Hydratation des alcynes', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
+      alkynehx: 'Addition de 2 HX', alkynehalogenation: 'Addition de 2 Br₂', alkynehydration: 'Hydratation des alcynes',
+      alkynealkylation: 'Élongation par un halogénure', alkynecarbonyl: 'Élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
       hx: 'de l’addition de HX', hydration: 'de l’hydratation acide', halogenation: 'de l’addition de X₂', radical: 'de l’hydrobromation radicalaire', hydroboration: 'de l’hydroboration-oxydation', hydrogenation: 'de l’hydrogénation',
       dihydroxylation: 'de l’oxydation douce', epoxidation: 'de l’époxydation', ozonolysis: 'de l’ozonolyse réductrice', cleavage: 'de l’oxydation forte',
-      alkynehx: 'de l’addition de 2 HX', alkynehalogenation: 'de l’addition de 2 Br₂', alkynehydration: 'de l’hydratation', alkynehydrogenation: 'de l’hydrogénation', alkynehydroboration: 'de l’hydroboration-oxydation', alkyneoxidation: 'de l’oxydation',
+      alkynehx: 'de l’addition de 2 HX', alkynehalogenation: 'de l’addition de 2 Br₂', alkynehydration: 'de l’hydratation',
+      alkynealkylation: 'de l’élongation par un halogénure', alkynecarbonyl: 'de l’élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'de l’hydrogénation', alkynehydroboration: 'de l’hydroboration-oxydation', alkyneoxidation: 'de l’oxydation',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
@@ -397,7 +399,8 @@ export const fr = {
       hydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], hydrogenation: [['H₂', 'Pt']], dihydroxylation: [['KMnO₄', 'H₂O, OH⁻']], epoxidation: [['MCPBA', '']],
       ozonolysis: [['1) O₃', '2) Zn, H₃O⁺']], cleavage: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O₂, H₃O⁺']],
       // The alkynes (figures 7.36 b, 7.37 a, 7.38).
-      alkynehx: [['2 HBr', '']], alkynehalogenation: [['2 Br₂', 'CH₂Cl₂']], alkynehydration: [['H₂O, H₂SO₄', 'HgSO₄']], alkynehydrogenation: [['H₂ (excès)', 'Pt']], alkynehydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], alkyneoxidation: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O']],
+      alkynehx: [['2 HBr', '']], alkynehalogenation: [['2 Br₂', 'CH₂Cl₂']], alkynehydration: [['H₂O, H₂SO₄', 'HgSO₄']],
+      alkynealkylation: [['1) NaNH₂, NH₃(l)', '2) bromométhane']], alkynecarbonyl: [['1) NaNH₂, NH₃(l)', '2) éthanal 3) H₃O⁺']], alkynehydrogenation: [['H₂ (excès)', 'Pt']], alkynehydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], alkyneoxidation: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O']],
     },
     // A product the namer leaves out (SPEC, Exercices de nomenclature, Hors programme), said by what it is.
     kinds: { acid: 'un acide carboxylique', oxirane: 'un oxirane', bridged: 'l’ion ponté', radical: 'un radical' },
@@ -429,6 +432,15 @@ export const fr = {
     additions: ['Première addition', 'Deuxième addition'],
     // The two lines of an alkyne's hydration: to the enol, then its ketone.
     tautomerism: ['Hydratation', 'Tautomérie'],
+    // The acetylide ion (figure 7.39): the conditions over and under the arrow, joined in the title; the title of each
+    // line: the ion, then the SN2 or the addition to C=O and the protonation.
+    acetylide: {
+      base: '1) NaNH₂, NH₃(l)',
+      /** @param {string} name what the ion attacks @param {boolean} carbonyl */
+      then: (name, carbonyl) => `2) ${name}${carbonyl ? ' 3) H₃O⁺' : ''}`,
+      // Not « SN2 »: a title is drawn as a formula, its 2 set below.
+      titles: ['Ion acétylure', 'Substitution nucléophile', 'Addition au C=O', 'Protonation'],
+    },
     restart: 'Recommencer',
     wrong: 'Pas tout à fait',
     // A step by its number, or by its title where the textbook names them (figure 7.12: Amorçage, Propagation…).
@@ -478,6 +490,19 @@ export const fr = {
         second: (product) => `Deuxième addition : les deux Br déjà liés encombrent la double liaison, et un second ion ponté ne se forme pas ; l’addition passe par un carbocation classique. Le doublet π attaque un Br du second Br₂, qui se lie au carbone qui porte le plus de H ; la charge + reste sur le plus substitué, qui porte déjà un Br. Br⁻ attaque ce carbocation : chaque carbone porte deux Br. Produit : ${product}.`,
         /** @param {string} product */
         product: (product) => `Deux Br₂ s’additionnent sur la triple liaison : chacun de ses deux carbones reçoit deux Br. Produit : ${product}.`,
+      },
+      // The acetylide ion and the chain it grows (figure 7.39).
+      acetylide: {
+        ion: () => 'Ion acétylure : NH₂⁻ (de NaNH₂, une base forte ; Na⁺ ne participe pas) arrache le H de la triple liaison, assez acide pour cette base. La liaison C–H se rompt vers le carbone, qui garde le doublet : il se forme l’ion acétylure, un nucléophile, et NH₃.',
+        /** @param {string} product */
+        sn2: (product) => `Substitution (SN2) : le doublet de l’ion acétylure attaque le carbone lié à l’halogène, du côté opposé à l’halogène ; la liaison C–X se rompt vers l’halogène, qui part en ion halogénure. La chaîne s’allonge. Produit : ${product}.`,
+        addition: () => 'Addition au C=O : le doublet de l’ion acétylure attaque le carbone du C=O, pauvre en électrons (δ+) ; le doublet π du C=O va vers l’oxygène : il se forme un ion alcoolate.',
+        /** @param {string} product */
+        protonation: (product) => `Protonation : l’ion alcoolate arrache un H de H₃O⁺ ; la liaison H–O se rompt vers l’oxygène et libère H₂O. Il se forme un alcool. Produit : ${product}.`,
+        /** @param {string} product */
+        halide: (product) => `NaNH₂ forme l’ion acétylure, qui remplace l’halogène de l’halogénure (SN2) : la chaîne s’allonge du côté du H de la triple liaison. Produit : ${product}.`,
+        /** @param {string} product */
+        carbonyl: (product) => `NaNH₂ forme l’ion acétylure, qui s’additionne sur le C=O ; H₃O⁺ protone ensuite l’ion alcoolate : un groupe OH sur le carbone voisin de la triple liaison. Produit : ${product}.`,
       },
       // An alkyne's hydration, then its enol's tautomerism as the course draws it.
       alkynehydration: {
@@ -558,7 +583,7 @@ export const fr = {
         : charged === 'O+' ? 'La charge + est sur l’atome qui fait une liaison de plus que d’habitude : l’oxygène à trois liaisons de l’ion oxonium.'
           : `La charge + est sur ${ELEMENTS[charged.slice(0, -1)] ?? charged} du pont, qui fait deux liaisons au lieu d’une.`),
       /** @param {{charged: string}} p */
-      charge: ({ charged }) => `Vérifiez les charges : ${{ 'C+': 'le carbone qui a perdu la liaison π porte une charge +', 'O+': 'l’oxygène à trois liaisons de l’ion oxonium porte une charge +' }[charged]
+      charge: ({ charged }) => `Vérifiez les charges : ${{ 'C+': 'le carbone qui a perdu la liaison π porte une charge +', 'O+': 'l’oxygène à trois liaisons de l’ion oxonium porte une charge +', 'C-': 'le carbone de l’ion acétylure, qui a gardé le doublet de la liaison C–H, porte une charge −' }[charged]
         ?? (charged.endsWith('-') ? `l’ion ${charged.slice(0, -1)}⁻ porte une charge −`
           : charged.endsWith('+') ? `${ELEMENTS[charged.slice(0, -1)] ?? charged} du pont, à deux liaisons, porte une charge +` : 'cette espèce n’en porte pas')}.`,
       // The same atoms bonded otherwise: said by the rule of the reaction.
@@ -574,6 +599,8 @@ export const fr = {
         cleavage: 'La double liaison se coupe : chacun de ses deux carbones reçoit un C=O.',
         alkynehx: `Les deux ${group} se lient au même carbone de la triple liaison, celui qui porte le moins de H (Markovnikov) : un dihalogénure géminal.`,
         alkynehalogenation: 'Deux Br se lient à chacun des deux carbones de la triple liaison.',
+        alkynealkylation: 'Le groupe de l’halogénure se lie au carbone de la triple liaison qui portait le H : l’ion acétylure attaque par ce carbone.',
+        alkynecarbonyl: 'Le carbone du C=O se lie au carbone de la triple liaison qui portait le H, et son oxygène devient un groupe OH.',
         // The enol left as the product, or the C=O on the other carbon.
         alkynehydration: 'Le produit est une cétone : l’énol se réarrange en cétone (tautomérie), le C=O sur le carbone de la triple liaison qui porte le moins de H (Markovnikov).',
         alkynehydroboration: 'Le C=O se forme sur le carbone de la triple liaison qui porte le plus de H (anti-Markovnikov) : un aldéhyde pour un alcyne en bout de chaîne.',
@@ -608,6 +635,12 @@ export const fr = {
         // bond forms the C=O.
         enol: () => 'Il manque la flèche du doublet π vers le H du groupe OH : dans la même molécule, ce H passe sur le carbone de la double liaison qui ne porte pas le OH.',
         carbonyl: () => 'Il manque la flèche de la liaison O–H vers la liaison C–O : ses électrons forment la double liaison C=O, et le carbone retrouve son octet.',
+        // The acetylide ion and the chain it grows (figure 7.39).
+        /** @param {{source: string}} p */ deprotonation: ({ source }) => `Il manque la flèche d’un doublet de ${source} (la base) vers le H de la triple liaison.`,
+        sn2: () => 'Il manque la flèche du doublet de l’ion acétylure vers le carbone lié à l’halogène, du côté opposé à l’halogène (SN2).',
+        addition: () => 'Il manque la flèche du doublet de l’ion acétylure vers le carbone du C=O, pauvre en électrons (δ+).',
+        oxygen: () => 'Il manque la flèche du doublet π du C=O vers l’oxygène : il devient un ion alcoolate, et le carbone garde quatre liaisons.',
+        protonation: () => 'Il manque la flèche d’un doublet de l’ion alcoolate (O⁻) vers un H de H₃O⁺.',
         bridge: () => 'Il manque la flèche d’un doublet de l’halogène vers le carbone qui porte la charge + : elle ferme le pont de l’ion ponté (figure 7.23).',
         /** @param {{source: string}} p */ open: ({ source }) => `Il manque la flèche d’un doublet de ${source} vers le carbone le plus substitué de l’ion ponté.`,
         // Half arrows (figure 7.12): homolysis, a bond breaking, an electron to each atom; radical, the single
@@ -631,6 +664,11 @@ export const fr = {
         /** @param {{source: string}} p */ base: ({ source }) => `${source}, la base, arrache un H de l’ion oxonium : sa flèche pointe vers ce H.`,
         enol: () => 'Le doublet π attaque le H du groupe OH de la même molécule : ce H se lie au carbone de la double liaison qui ne porte pas le OH.',
         carbonyl: () => 'Les électrons de la liaison O–H forment la double liaison C=O : la flèche pointe vers la liaison C–O.',
+        /** @param {{source: string}} p */ deprotonation: ({ source }) => `${source}, une base forte, arrache le H de la triple liaison, le plus acide : sa flèche pointe vers ce H.`,
+        sn2: () => 'L’ion acétylure attaque le carbone lié à l’halogène, pauvre en électrons (δ+).',
+        addition: () => 'L’ion acétylure attaque le carbone du C=O, pauvre en électrons (δ+), pas l’oxygène.',
+        oxygen: () => 'Le doublet π du C=O va vers l’oxygène, plus électronégatif.',
+        protonation: () => 'L’ion alcoolate (O⁻) arrache un H de H₃O⁺ : sa flèche pointe vers ce H.',
         bridge: () => 'Un doublet de l’halogène se lie au carbone qui porte la charge +, pour fermer le pont.',
         /** @param {{source: string}} p */ open: ({ source }) => `${source} attaque le carbone le plus substitué de l’ion ponté, du côté opposé au pont (figure 7.24).`,
       },
