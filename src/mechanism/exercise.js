@@ -2,7 +2,8 @@
 import { fr } from '../i18n/fr.js';
 import * as M from '../model.js';
 import { checkMechanism, checkSubstrate, label, named, parts, sameProducts, sameSet } from './check.js';
-import { NET, RATES, familyOf, fixes, outcome, substitution, zE } from './reactions.js';
+import { NET, RATES, elimination, familyOf, fixes, outcome, substitution, zE } from './reactions.js';
+import { toGraph } from '../naming/graph.js';
 import { chiral } from './stereo.js';
 
 /**
@@ -84,6 +85,18 @@ function regioselectivity({ substrate, x }) {
   return S.alkane.chlorination(all.map((p) => ({ hs: p.hs, cation: S.cations[p.cation], rate: RATES[p.cation] })), all.map((p) => ({ name: label(p.g), share: Math.round(100 * p.share) })));
 }
 
+/**
+ * An elimination's steps (figures 9.17 and 9.23), then Zaïtsev's rule with the minor alkenes, and for an E2 Hofmann's.
+ * @param {Item} item
+ */
+function eliminated(item) {
+  const S = X.solution.halide, H = X.halide, { x, product, reaction, style } = item, short = style === 'product';
+  const minors = (elimination(item.substrate, reaction === 'e2' ? 2 : 1) ?? []).slice(1).map((p) => label(toGraph(p.doc)));
+  const steps = reaction === 'e2' ? [(short ? S.e2Product : S.e2)(H.ion[x], product)]
+    : short ? [S.e1Product(H.sn1[x], product)] : [S.ionization(X.solution.cations[item.cation]), S.e1(H.sn1[x], product)];
+  return [...steps, S.zaitsev(minors), ...(reaction === 'e2' ? [S.hofmann] : [])];
+}
+
 /** The whole mechanism, and how it goes, step by step; a global reaction in a sentence, and the way back to its alkene. @param {Item} item */
 export function solution(item) {
   const { x, product, style, reaction } = item;
@@ -106,6 +119,7 @@ export function solution(item) {
           : reaction === 'sn2' ? (short ? [S.halide.sn2Product(X.halide.ion[x], product)] : [S.halide.sn2(X.halide.ion[x], product), S.halide.inversion])
           : reaction === 'sn1' ? (short ? [S.halide.sn1Product(X.halide.sn1[x], product)]
             : [S.halide.ionization(cation), S.halide.attack(X.halide.sn1[x]), S.halide.base(X.halide.sn1[x], product), S.halide.racemic])
+          : reaction === 'e2' || reaction === 'e1' ? eliminated(item)
           : [/** @type {Record<string, any>} */ (S)[reaction](product),
           ...(style === 'substrate' ? [(/** @type {Record<string, (s: string) => string>} */ (S.back)[reaction] ?? S.back[reaction === 'hydrogenation' ? 'any' : 'cut' in net ? 'cut' : 'add'])(item.alkene)] : [])];
   // The stereo the reaction fixes on a ring, and the enantiomer formed as much (stereo.js).

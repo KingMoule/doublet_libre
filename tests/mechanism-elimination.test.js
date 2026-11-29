@@ -137,7 +137,8 @@ test('figure 9.23: the E1 checks as drawn, Br⁻ kept or not past its step; the 
   const bare = structuredClone(e1.doc);
   M.removeAtom(bare, e1.optional[0]);
   assert.deepEqual(checkMechanism(bare, e1), []);
-  assert.equal(said(e1, 'e1', without(1), '2-méthylpropène'), 'Étape 2 : Il manque la flèche d’un doublet de H₂O (la base) vers un H d’un carbone β, voisin du carbone lié à l’halogène.');
+  // The halogen has left: the β carbon is the carbocation's neighbour.
+  assert.equal(said(e1, 'e1', without(1), '2-méthylpropène'), 'Étape 2 : Il manque la flèche d’un doublet de H₂O (la base) vers un H d’un carbone β, voisin du carbocation.');
   assert.equal(said(e1, 'e1', without(2), '2-méthylpropène'), 'Étape 2 : Il manque la flèche de la liaison C–H vers la liaison C–C : ses électrons forment la double liaison.');
 });
 
@@ -195,4 +196,60 @@ test('the Z isomer drawn as the product has its message (figure 9.21)', () => {
   const mirror = (/** @type {M.Atom} */ t) => { const k = (t.x - A.x) * ux + (t.y - A.y) * uy; Object.assign(t, { x: 2 * (A.x + k * ux) - t.x, y: 2 * (A.y + k * uy) - t.y }); };
   for (const id of [q, ...M.neighbors(z, q).filter((n) => n !== pi.b)]) mirror(/** @type {M.Atom} */ (M.findAtom(z, id)));
   assert.equal(answerMechanism(item(ans, 'e2', '(E)-pent-2-ène'), z).lines[0], 'Produit : L’isomère E est majoritaire : les groupes de plus haute priorité de part et d’autre de la double liaison, avec moins d’interactions gauches entre les plus volumineux (figure 9.21).');
+});
+
+const SEEDS = [1, 2, 3, 4, 5];
+const { LEVELS, REACTIONS, series } = await import('../src/mechanism/generate.js');
+const { solution } = await import('../src/mechanism/exercise.js');
+const generated = ['e2', 'e1'].flatMap((r) => SEEDS.flatMap((s) => series(`${r}-progressive`, s).items));
+
+test('E2 and E1 come after the substitutions, with the styles of a mechanism and their own Progressif (2/2/2/4)', () => {
+  assert.deepEqual(REACTIONS.slice(REACTIONS.indexOf('sn2'), REACTIONS.indexOf('sn2') + 4), ['sn2', 'sn1', 'e2', 'e1']);
+  for (const s of ['progressive', 'arrows', 'structures', 'complete', 'product']) assert.ok(LEVELS.includes(`e2-${s}`) && LEVELS.includes(`e1-${s}`), s);
+  for (const r of ['e2', 'e1']) assert.deepEqual(series(`${r}-progressive`, 7).items.map((i) => i.style), ['arrows', 'arrows', 'structures', 'structures', 'complete', 'complete', 'product', 'product', 'product', 'product'], r);
+});
+
+test('each generated E2 and E1 passes its own check, drawn as the app draws: bonds of 40, nothing on top of anything', () => {
+  assert.equal(generated.length, 100);
+  for (const { answer, alkene } of generated) {
+    assert.deepEqual(checkMechanism(answer.doc, answer), [], alkene);
+    const at = (/** @type {string} */ id) => /** @type {M.Atom} */ (M.findAtom(answer.doc, id));
+    for (const b of answer.doc.bonds) assert.ok(Math.abs(Math.hypot(at(b.a).x - at(b.b).x, at(b.a).y - at(b.b).y) - 40) < 0.5, alkene);
+    for (const [i, p] of answer.doc.atoms.entries()) for (const q of answer.doc.atoms.slice(i + 1)) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 30, alkene);
+  }
+});
+
+test('E2: a strong base, one step, three arrows (figure 9.17); E1: the carbocation, then the solvent takes a β H (figure 9.23)', () => {
+  const e2 = SEEDS.flatMap((s) => series('e2-arrows', s).items), e1 = SEEDS.flatMap((s) => series('e1-arrows', s).items);
+  assert.deepEqual(new Set(e2.map((i) => i.reagent)), new Set(['NaOH (Δ)', 'CH₃CH₂ONa (CH₃CH₂OH, Δ)']));
+  assert.deepEqual(new Set(e1.map((i) => i.reagent)), new Set(['H₂O (Δ)', 'CH₃OH (Δ)']));
+  for (const i of [...e2, ...e1]) assert.ok(['secondary', 'tertiary'].includes(i.cation), i.alkene);
+  for (const i of e2) assert.equal(Object.values(i.answer.roles).join(), 'beta,double,leaving', i.alkene);
+  for (const i of e1) {
+    assert.equal(Object.values(i.answer.roles).join(), 'ionization,beta,double', i.alkene);
+    assert.deepEqual(i.answer.doc.reactionArrows.map((r) => r.above), ['Étape lente', 'Étape rapide'], i.alkene);
+  }
+  // The E isomer named so, its C=C fixed.
+  for (const i of [...e2, ...e1]) assert.equal(i.product.startsWith('(E)-'), !!i.answer.stereo?.length, i.alkene);
+  assert.ok([...e2, ...e1].some((i) => i.product.startsWith('(E)-')));
+});
+
+test('every Produit item of an elimination offers a choice: two alkenes, or E and Z (CLAUDE.md)', () => {
+  for (const r of ['e2', 'e1']) {
+    for (let s = 1; s <= 10; s++) {
+      for (const i of series(`${r}-product`, s).items) {
+        const all = /** @type {NonNullable<ReturnType<typeof elimination>>} */ (elimination(i.substrate, r === 'e2' ? 2 : 1));
+        assert.ok(all.length > 1 || all[0].bond, `${r} ${s} ${i.alkene}`);
+      }
+    }
+  }
+});
+
+test('the solution says each step, Zaïtsev with the minor alkenes, and Hofmann for E2', () => {
+  // A halide with several alkenes; one with a single alkene (bromocyclohexane) says so.
+  const several = (/** @type {string} */ r) => /** @type {import('../src/mechanism/generate.js').Item} */ (SEEDS.flatMap((s) => series(`${r}-complete`, s).items).find((i) => (elimination(i.substrate, r === 'e2' ? 2 : 1)?.length ?? 0) > 1));
+  const two = solution(several('e2')).steps;
+  assert.ok(two[0].includes('E2') && two.some((l) => l.includes('Zaïtsev') && l.includes('minoritaire')) && two.some((l) => l.includes('Hofmann')), two.join('\n'));
+  const one = solution(several('e1')).steps;
+  assert.ok(one[0].includes('carbocation') && one[1].includes('β') && one.some((l) => l.includes('Zaïtsev')), one.join('\n'));
 });

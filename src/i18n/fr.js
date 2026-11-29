@@ -208,7 +208,7 @@ export const fr = {
       'Mécanismes, stéréo sur un cycle : H₂, l’hydroboration et KMnO₄ dilué s’additionnent du même côté (syn), X₂ de part et d’autre (anti). Montrez-le par des coins pleins et hachés (outil Liaison), le cycle à plat ; un seul énantiomère suffit. Simple sur un coin le rend simple.',
       'Mécanismes, alcynes réduits à moitié : le catalyseur de Lindlar donne l’alcène cis, Na dans NH₃ l’alcène trans (figure 7.37), nommés (Z) ou (E) ; la géométrie de l’alcène est corrigée, comme celle du dibromoalcène de Br₂ à 1 éq.',
       'Mécanismes, alcanes : l’halogénation radicalaire (chapitre 6), Cl₂ et Br₂ en alternance, en demi-flèches sur trois lignes (amorçage, propagation). Dessinez le produit majoritaire : la chloration compte chaque sorte de H (nombre × vitesse 1,0 ; 3,8 ; 5,0), la bromation passe par le radical le plus stable ; un produit minoritaire a son retour, et la solution donne les pourcentages.',
-      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻ ou I⁻) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool).',
+      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻ ou I⁻) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -397,7 +397,7 @@ export const fr = {
       alkynehx: 'Addition de HX', alkynehalogenation: 'Addition de Br₂', alkynehydration: 'Hydratation des alcynes',
       alkynealkylation: 'Élongation par un halogénure', alkynecarbonyl: 'Élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
       alkynelindlar: 'Hydrogénation partielle (Lindlar)', alkynesodium: 'Réduction par Na dans NH₃',
-      sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)',
+      sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
@@ -407,7 +407,7 @@ export const fr = {
       alkynehx: 'de l’addition de HX', alkynehalogenation: 'de l’addition de Br₂', alkynehydration: 'de l’hydratation',
       alkynealkylation: 'de l’élongation par un halogénure', alkynecarbonyl: 'de l’élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'de l’hydrogénation', alkynehydroboration: 'de l’hydroboration-oxydation', alkyneoxidation: 'de l’oxydation',
       alkynelindlar: 'de l’hydrogénation partielle (catalyseur de Lindlar)', alkynesodium: 'de la réduction par Na dans NH₃',
-      sn2: 'de la substitution nucléophile (SN2)', sn1: 'de la substitution nucléophile (SN1)',
+      sn2: 'de la substitution nucléophile (SN2)', sn1: 'de la substitution nucléophile (SN1)', e2: 'de l’élimination (E2)', e1: 'de l’élimination (E1)',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
@@ -444,7 +444,7 @@ export const fr = {
     // The Réactifs style: four conditions to touch.
     helpPick: 'Touchez les conditions de votre choix : le retour dit ce qu’elles donneraient.',
     // Over the reaction arrows, as in the textbook: figure 7.6 for HX, figure 7.13 for the global hydration.
-    slow: 'Étape lente', fast: 'Étape rapide', acid: 'H₂SO₄',
+    slow: 'Étape lente', fast: 'Étape rapide', acid: 'H₂SO₄', heat: 'Δ',
     // The reagent of an acid hydration, as the title writes it; an alkyne's with its catalyst (figure 7.36 a).
     water: 'H₂O (H₂SO₄)', waterMercury: 'H₂O (H₂SO₄, HgSO₄)', mercury: 'HgSO₄',
     // HBr with a peroxide (figure 7.12): the title of the item, what the arrows carry, the title of each line.
@@ -454,7 +454,9 @@ export const fr = {
     halide: {
       sn2: /** @type {Record<string, [string, string]>} */ ({ OH: ['NaOH', 'DMSO'], OCH3: ['CH₃ONa', 'DMF'], OCH2CH3: ['CH₃CH₂ONa', 'DMF'], I: ['NaI', 'acétone'] }),
       sn1: /** @type {Record<string, string>} */ ({ OH: 'H₂O', OCH3: 'CH₃OH', OCH2CH3: 'CH₃CH₂OH' }),
-      // An SN2's nucleophile, as the solution names it.
+      // An E2's strong base, not crowded, and what is written over the arrow (figure 9.17, exercise 9.21).
+      e2: /** @type {Record<string, [string, string]>} */ ({ OH: ['NaOH', 'Δ'], OCH2CH3: ['CH₃CH₂ONa', 'CH₃CH₂OH, Δ'] }),
+      // An SN2's nucleophile or an E2's base, as the solution names it.
       ion: /** @type {Record<string, string>} */ ({ OH: 'HO⁻', OCH3: 'CH₃O⁻', OCH2CH3: 'CH₃CH₂O⁻', I: 'I⁻' }),
     },
     // The two lines of two HX or two Br₂ on an alkyne (figure 7.35).
@@ -569,6 +571,18 @@ export const fr = {
         sn2Product: (nu, product) => `${nu} remplace l’halogène en une seule étape (SN2). Produit : ${product}.`,
         /** @param {string} solvent @param {string} product */
         sn1Product: (solvent, product) => `${solvent}, le solvant, remplace l’halogène, par un carbocation (SN1). Produit : ${product}.`,
+        // The eliminations (figures 9.17 and 9.23), then Zaïtsev's rule, and Hofmann's, not asked (figure 9.18).
+        /** @param {string} base @param {string} product */
+        e2: (base, product) => `En une seule étape (E2) : ${base}, une base forte, arrache un H d’un carbone β, voisin du carbone lié à l’halogène ; la liaison C–H devient la liaison π de l’alcène et, en même temps, la liaison C–X se rompt vers l’halogène. Produit majoritaire : ${product}.`,
+        /** @param {string} solvent @param {string} product */
+        e1: (solvent, product) => `Étape rapide : ${solvent}, le solvant, une base faible, arrache un H d’un carbone β, voisin du carbocation ; la liaison C–H devient la liaison π de l’alcène. Produit majoritaire : ${product}.`,
+        /** @param {string} base @param {string} product */
+        e2Product: (base, product) => `${base}, une base forte, élimine un H et l’halogène de deux carbones voisins, en une étape (E2) : il se forme une double liaison. Produit majoritaire : ${product}.`,
+        /** @param {string} solvent @param {string} product */
+        e1Product: (solvent, product) => `Par un carbocation, ${solvent} arrache un H d’un carbone voisin (E1) : il se forme une double liaison. Produit majoritaire : ${product}.`,
+        /** @param {string[]} minors */
+        zaitsev: (minors) => (minors.length ? `Règle de Zaïtsev : l’alcène le plus substitué, qui a le moins de H sur sa double liaison, est majoritaire ; minoritaire : ${minors.join(', ')}.` : 'Les H des carbones β mènent tous au même alcène.'),
+        hofmann: 'Avec une base encombrée, comme le tert-butanolate, l’alcène le moins substitué serait majoritaire (règle de Hofmann, figure 9.18).',
       },
       alkane: {
         /** @param {string} x */
@@ -754,8 +768,9 @@ export const fr = {
         /** @param {{el: string, bond: string}} p */
         ionization: ({ el, bond }) => `Il manque la flèche de la liaison ${bond} vers ${ELEMENTS[el] ?? el} : la liaison se rompt seule, et l’halogène part avec son doublet (rupture hétérolytique), ce qui laisse un carbocation.`,
         // An elimination (figures 9.17 and 9.23): the base takes an H of a β carbon, whose C–H bond becomes the π bond.
-        /** @param {{source: string}} p */
-        beta: ({ source }) => `Il manque la flèche d’un doublet ${de(source)} (la base) vers un H d’un carbone β, voisin du carbone lié à l’halogène.`,
+        // In an E1 the halogen has left: the β carbon is the carbocation's neighbour.
+        /** @param {{source: string, reaction?: string}} p */
+        beta: ({ source, reaction }) => `Il manque la flèche d’un doublet ${de(source)} (la base) vers un H d’un carbone β, voisin ${reaction === 'e1' ? 'du carbocation' : 'du carbone lié à l’halogène'}.`,
         double: () => 'Il manque la flèche de la liaison C–H vers la liaison C–C : ses électrons forment la double liaison.',
         addition: () => 'Il manque la flèche du doublet de l’ion acétylure vers le carbone du C=O, pauvre en électrons (δ+).',
         oxygen: () => 'Il manque la flèche du doublet π du C=O vers l’oxygène : il devient un ion alcoolate, et le carbone garde quatre liaisons.',
@@ -789,8 +804,8 @@ export const fr = {
         /** @param {{source: string}} p */
         sn2: ({ source }) => `${source ? cap(source) : 'Le nucléophile'} attaque le carbone lié à l’halogène, pauvre en électrons (δ+).`,
         /** @param {{el: string, bond: string}} p */ ionization: ({ el, bond }) => `Les électrons de la liaison ${bond} partent avec ${ELEMENTS[el] ?? el}, plus électronégatif.`,
-        /** @param {{source: string}} p */
-        beta: ({ source }) => `${cap(source)}, la base, arrache le H d’un carbone β, voisin du carbone lié à l’halogène (figure 9.14) : celui qui mène à l’alcène le plus substitué (règle de Zaïtsev).`,
+        /** @param {{source: string, reaction?: string}} p */
+        beta: ({ source, reaction }) => `${cap(source)}, la base, arrache le H d’un carbone β, voisin ${reaction === 'e1' ? 'du carbocation' : 'du carbone lié à l’halogène'} (figure 9.14) : celui qui mène à l’alcène le plus substitué (règle de Zaïtsev).`,
         double: () => 'Les électrons de la liaison C–H forment la double liaison avec le carbone qui portait l’halogène : la flèche pointe vers la liaison C–C.',
         addition: () => 'L’ion acétylure attaque le carbone du C=O, pauvre en électrons (δ+), pas l’oxygène.',
         oxygen: () => 'Le doublet π du C=O va vers l’oxygène, plus électronégatif.',
