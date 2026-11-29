@@ -217,7 +217,7 @@ export const fr = {
       'Mécanismes, stéréo sur un cycle : H₂, l’hydroboration et KMnO₄ dilué s’additionnent du même côté (syn), X₂ de part et d’autre (anti). Montrez-le par des coins pleins et hachés (outil Liaison), le cycle à plat ; un seul énantiomère suffit. Simple sur un coin le rend simple.',
       'Mécanismes, alcynes réduits à moitié : le catalyseur de Lindlar donne l’alcène cis, Na dans NH₃ l’alcène trans (figure 7.37), nommés (Z) ou (E) ; la géométrie de l’alcène est corrigée, comme celle du dibromoalcène de Br₂ à 1 éq.',
       'Mécanismes, alcanes : l’halogénation radicalaire (chapitre 6), Cl₂ et Br₂ en alternance, en demi-flèches sur trois lignes (amorçage, propagation). Dessinez le produit majoritaire : la chloration compte chaque sorte de H (nombre × vitesse 1,0 ; 3,8 ; 5,0), la bromation passe par le radical le plus stable ; un produit minoritaire a son retour, et la solution donne les pourcentages.',
-      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻ ou I⁻) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (tableau 9.11), puis dessiner le produit. La déshydrohalogénation double donne l’alcyne (NaNH₂ en excès), en réaction globale.',
+      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻ ou I⁻) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (tableau 9.11), puis dessiner le produit. La déshydrohalogénation double donne l’alcyne (NaNH₂ en excès), et les réactifs de Grignard l’alcane, l’alcool ou l’acide (H₂O, un aldéhyde, une cétone, l’oxirane, CO₂, un ester), en réactions globales.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -406,7 +406,7 @@ export const fr = {
       alkynehx: 'Addition de HX', alkynehalogenation: 'Addition de Br₂', alkynehydration: 'Hydratation des alcynes',
       alkynealkylation: 'Élongation par un halogénure', alkynecarbonyl: 'Élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
       alkynelindlar: 'Hydrogénation partielle (Lindlar)', alkynesodium: 'Réduction par Na dans NH₃',
-      sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)', competition: 'Substitution ou élimination ?', dehydrohalogenation: 'Déshydrohalogénation double',
+      sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)', competition: 'Substitution ou élimination ?', dehydrohalogenation: 'Déshydrohalogénation double', grignard: 'Réactifs de Grignard',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
@@ -416,7 +416,7 @@ export const fr = {
       alkynehx: 'de l’addition de HX', alkynehalogenation: 'de l’addition de Br₂', alkynehydration: 'de l’hydratation',
       alkynealkylation: 'de l’élongation par un halogénure', alkynecarbonyl: 'de l’élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'de l’hydrogénation', alkynehydroboration: 'de l’hydroboration-oxydation', alkyneoxidation: 'de l’oxydation',
       alkynelindlar: 'de l’hydrogénation partielle (catalyseur de Lindlar)', alkynesodium: 'de la réduction par Na dans NH₃',
-      sn2: 'de la substitution nucléophile (SN2)', sn1: 'de la substitution nucléophile (SN1)', e2: 'de l’élimination (E2)', e1: 'de l’élimination (E1)', competition: 'de la voie majoritaire', dehydrohalogenation: 'de la déshydrohalogénation double',
+      sn2: 'de la substitution nucléophile (SN2)', sn1: 'de la substitution nucléophile (SN1)', e2: 'de l’élimination (E2)', e1: 'de l’élimination (E1)', competition: 'de la voie majoritaire', dehydrohalogenation: 'de la déshydrohalogénation double', grignard: 'du réactif de Grignard',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
@@ -431,7 +431,7 @@ export const fr = {
       // The controlled reductions (figure 7.37 b and c).
       alkynelindlar: [['H₂', 'catalyseur de Lindlar']], alkynesodium: [['Na(s)', 'NH₃(l)']],
       // The halides: the double dehydrohalogenation (figure 9.29); the four paths, as choices of the Réactifs style.
-      dehydrohalogenation: [['NaNH₂ (excès)', 'NH₃(l)']],
+      dehydrohalogenation: [['NaNH₂ (excès)', 'NH₃(l)']], grignard: [['1) Mg, (CH₃CH₂)₂O anhydre', '2) propanone 3) H₂O, H₃O⁺']],
       sn2: [['NaOH', 'DMSO']], sn1: [['H₂O', '']], e2: [['CH₃CH₂ONa', 'CH₃CH₂OH, Δ']], e1: [['H₂O', 'Δ']],
     },
     // A product the namer leaves out (SPEC, Exercices de nomenclature, Hors programme), said by what it is.
@@ -465,6 +465,12 @@ export const fr = {
     water: 'H₂O (H₂SO₄)', waterMercury: 'H₂O (H₂SO₄, HgSO₄)', mercury: 'HgSO₄',
     // HBr with a peroxide (figure 7.12): the title of the item, what the arrows carry, the title of each line.
     radical: { reagent: 'HBr (ROOR)', peroxide: 'ROOR', energy: 'hν ou Δ', titles: ['Amorçage', 'Propagation, étape 1', 'Propagation, étape 2'] },
+    // A Grignard reagent (table 9.12): each electrophile by its name, and the conditions over and under the arrow.
+    grignard: {
+      names: /** @type {Record<string, string>} */ ({ water: 'H₂O', methanal: 'méthanal', ethanal: 'éthanal', propanone: 'propanone', oxirane: 'oxirane', co2: 'CO₂', acetate: 'éthanoate de méthyle', propanoate: 'propanoate de méthyle' }),
+      /** @param {string} x */
+      conditions: (x) => ['1) Mg, (CH₃CH₂)₂O anhydre', x === 'water' ? '2) H₂O' : `2) ${fr.mechanism.grignard.names[x]} 3) H₂O, H₃O⁺`],
+    },
     // The Voie style (table 9.11): the four paths to choose, then the product; a wrong path told why, from the
     // halide's class first (figure 9.10; no carbocation on a primary), from the table's line otherwise.
     pathway: {
@@ -582,6 +588,15 @@ export const fr = {
       },
       // HBr with a peroxide, as figure 7.12 tells it.
       // An alkane's radical halogenation (figures 6.9, 6.10), then why its product is the major one (6.3.2).
+      // A Grignard reagent (9.8): its carbon a nucleophile, then what each electrophile gives (table 9.12).
+      /** @param {string} e @param {string} product */
+      grignard: (e, product) => (e === 'water' ? `R–MgX, une base très forte, arrache un H de l’eau : il reste R–H, l’alcane (figure 9.35). Produit : ${product}.`
+        : `Le magnésium s’insère entre le carbone et l’halogène : R–MgX, dont le carbone devient nucléophile (inversion de polarité, figure 9.33). Il attaque ${({
+          oxirane: 'un carbone de l’oxirane, qui s’ouvre ; après l’hydrolyse acide (H₃O⁺), l’alcool a deux carbones de plus',
+          co2: 'le carbone de CO₂ ; après l’hydrolyse acide (H₃O⁺), l’acide carboxylique a un carbone de plus',
+          acetate: 'le C=O de l’ester, deux fois : la cétone formée d’abord est attaquée par un second R–MgX ; après l’hydrolyse acide (H₃O⁺), l’alcool tertiaire porte deux fois R',
+          propanoate: 'le C=O de l’ester, deux fois : la cétone formée d’abord est attaquée par un second R–MgX ; après l’hydrolyse acide (H₃O⁺), l’alcool tertiaire porte deux fois R',
+        })[e] ?? `le carbone du C=O ${e === 'methanal' ? 'du méthanal : un alcool primaire' : e === 'ethanal' ? 'de l’aldéhyde : un alcool secondaire' : 'de la cétone : un alcool tertiaire'}, après l’hydrolyse acide (H₃O⁺)`}. Produit : ${product}.`),
       // The substitutions of a halide, flat: what a stereocentre would do is said, not asked (figures 9.9 and 9.12).
       halide: {
         /** @param {string} nu @param {string} product */
@@ -738,6 +753,7 @@ export const fr = {
         alkynelindlar: 'Un H se lie à chaque carbone de la triple liaison, qui devient double : le squelette ne change pas.',
         alkynesodium: 'Un H se lie à chaque carbone de la triple liaison, qui devient double : le squelette ne change pas.',
         sn2: 'Le nucléophile prend la place de l’halogène, sur le même carbone : le squelette ne change pas.',
+        grignard: 'Le carbone qui portait l’halogène se lie au carbone électrophile du réactif : celui du C=O, de CO₂ ou de l’oxirane.',
         sn1: 'Le solvant prend la place de l’halogène, sur le carbone du carbocation : le squelette ne change pas.',
         e2: `La double liaison se forme entre le carbone qui portait l’halogène et un de ses voisins (β) ; règle de Zaïtsev : l’alcène le plus substitué, qui a le moins de H sur sa double liaison, est majoritaire : ${major}.`,
         e1: `La double liaison se forme entre le carbone qui portait l’halogène et un de ses voisins (β) ; règle de Zaïtsev : l’alcène le plus substitué, qui a le moins de H sur sa double liaison, est majoritaire : ${major}.`,

@@ -6,7 +6,7 @@ import { STYLE, textWidth } from '../render.js';
 import { atomsOf, label, named, parts, sameProducts, sameSet } from './check.js';
 import { series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
-import { NET, apex, dehydrohalogenation, displacement, elimination, familyOf, fixes, outcome, pathOf, substitution, addition as sides } from './reactions.js';
+import { ELECTROPHILES, NET, apex, dehydrohalogenation, displacement, elimination, familyOf, fixes, grignard, outcome, pathOf, substitution, addition as sides } from './reactions.js';
 import { alkynes } from './alkynes.js';
 import { NamingError, nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
@@ -22,7 +22,7 @@ import { fr } from '../i18n/fr.js';
  * @typedef {import('./check.js').Mechanism} Mechanism
  * @typedef {'alkanehalogenation' | 'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'ozonolysis' | 'cleavage'
  *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynealkylation' | 'alkynecarbonyl' | 'alkynehydrogenation'
- *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation' | 'sn2' | 'sn1' | 'e2' | 'e1' | 'competition' | 'dehydrohalogenation'} Reaction
+ *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation' | 'sn2' | 'sn1' | 'e2' | 'e1' | 'competition' | 'dehydrohalogenation' | 'grignard'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate' | 'pathway'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'methyl' | 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
@@ -34,7 +34,7 @@ import { fr } from '../i18n/fr.js';
 
 export const REACTIONS = /** @type {Reaction[]} */ (['alkanehalogenation', 'hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage',
   'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynelindlar', 'alkynesodium', 'alkynehydroboration', 'alkyneoxidation',
-  'sn2', 'sn1', 'e2', 'e1', 'competition', 'dehydrohalogenation']);
+  'sn2', 'sn1', 'e2', 'e1', 'competition', 'dehydrohalogenation', 'grignard']);
 const HALIDES = ['Br', 'Cl', 'Br', 'I'];
 const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ does not add
 
@@ -45,11 +45,12 @@ const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ doe
  * @typedef {{d: M.Doc, bent: M.Doc, a: Addition, x: string, short: boolean, once: boolean, prey: Prey | null,
  *   conditions: string[], reaction: Reaction}} Draft
  * @typedef {{x?: (k: number) => string, once?: boolean, prey?: 'halide' | 'carbonyl', skip?: (d: M.Doc, a: Addition) => boolean,
- *   draw?: (draft: Draft) => Mechanism | null, reagent?: (draft: Draft) => string, progressive?: Style[]}} Way
- *   x: the halogen of item k; once: one equivalent every other item; prey: what an acetylide ion attacks; skip: the
- *   substrates the reaction leaves out; draw: its mechanism (a global reaction has none: drawPlain); reagent: as a
- *   title writes it (a global reaction's conditions otherwise); progressive: its own Progressif, when its other
- *   styles already show what it teaches
+ *   draw?: (draft: Draft) => Mechanism | null, reagent?: (draft: Draft) => string, progressive?: Style[], conditions?: (x: string) => string[]}} Way
+ *   x: the halogen of item k (a nucleophile, a base, an electrophile for a halide); once: one equivalent every other
+ *   item; prey: what an acetylide ion attacks; skip: the substrates the reaction leaves out; draw: its mechanism (a
+ *   global reaction has none: drawPlain); reagent: as a title writes it (a global reaction's conditions otherwise);
+ *   progressive: its own Progressif, when its other styles already show what it teaches; conditions: a global
+ *   reaction's over and under its arrow when they hang on x (a Grignard reagent's electrophile)
  */
 const halide = (/** @type {number} */ k) => HALIDES[k % HALIDES.length], halogen = (/** @type {number} */ k) => HALOGENS[k % 2], bromine = () => 'Br';
 /** An acetylide ion needs an H on the triple bond; its chain grows by three carbons at most, to ten. @param {M.Doc} d @param {Addition} a */
@@ -84,6 +85,8 @@ const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
   sn1: { x: (k) => ['OH', 'OCH3', 'OH', 'OCH2CH3'][k % 4], draw: drawSN1, reagent: ({ x }) => fr.mechanism.halide.sn1[x] },
   // A strong base that is not crowded (Zaïtsev; Hofmann is told in the solution), heated; an E1's solvent, heated.
   e2: { x: (k) => ['OH', 'OCH2CH3'][k % 2], draw: drawE2, reagent: ({ x }) => { const [reagent, over] = fr.mechanism.halide.e2[x]; return `${reagent} (${over})`; }, progressive: CHOOSING },
+  // The electrophile takes turns (table 9.12), written in the conditions.
+  grignard: { x: (k) => ELECTROPHILES[k % ELECTROPHILES.length], conditions: (x) => fr.mechanism.grignard.conditions(x) },
   e1: { x: (k) => ['OH', 'OCH3'][k % 2], draw: drawE1, reagent: ({ x }) => `${fr.mechanism.halide.sn1[x]} (${fr.mechanism.heat})`, progressive: CHOOSING },
   // Figure 7.28 cuts alkenes with an R (not éthène); figure 7.38 oxidizes R–C≡C–R only, no H on the triple bond.
   cleavage: { skip: (d, a) => M.hydrogenCount(d, a.c) === 2 },
@@ -125,7 +128,7 @@ function addition(d, reaction, x) {
   const s = familyOf(reaction) === 'alkane' ? substitution(d, x) : null;
   // A halide: X that leaves (h), its carbon (c) and what that carbon is (reactions.js displacement, elimination).
   const h = 'displace' in net ? displacement(d, net.displace, x) : 'eliminate' in net ? elimination(d, net.eliminate)?.[0] ?? null : null;
-  const u = 'unsaturate' in net ? dehydrohalogenation(d) : null;
+  const u = 'unsaturate' in net ? dehydrohalogenation(d) : 'grignard' in net ? grignard(d, x) : null;
   // Their pi is never read, nor a halide's x, xh and top.
   /** @param {M.Atom} p @param {M.Atom} q @param {string} cation */
   const cast = (p, q, cation) => /** @type {NonNullable<ReturnType<typeof sides>>} */ (/** @type {unknown} */ ({ h: p, c: q, cation }));
@@ -1001,8 +1004,8 @@ function drawE1({ d, a, x: nu, short }) {
  * Null when two atoms of a product would stand on top of each other.
  * @param {Draft} draft @returns {Mechanism | null}
  */
-function drawPlain({ d, a, reaction, conditions: [above, below], bent }) {
-  const out = /** @type {M.Doc} */ (outcome(bent, reaction));
+function drawPlain({ d, a, x, reaction, conditions: [above, below], bent }) {
+  const out = /** @type {M.Doc} */ (outcome(bent, reaction, x || undefined));
   if (crowded(out)) return null;
   const molecules = parts(out, out.atoms.map((t) => t.id)).map((m) => m.ids);
   const p = pen(d, a);
@@ -1032,9 +1035,10 @@ const written = (conditions) => conditions.filter(Boolean).join(conditions[0].st
  * against Lindlar), even those the table leaves undecided (two products, a rearrangement); the right one in a place
  * that changes with k.
  * @param {M.Doc} d @param {Reaction} reaction @param {string} text its conditions @param {number} k
+ * @param {string} [x] what the item's own reaction takes (a Grignard reagent's electrophile)
  */
-function choose(d, reaction, text, k) {
-  const mine = /** @type {M.Doc} */ (outcome(d, reaction));
+function choose(d, reaction, text, k, x) {
+  const mine = /** @type {M.Doc} */ (outcome(d, reaction, x || undefined));
   // Only reactions with conditions to write (not the Voie, which has none of its own).
   const others = REACTIONS.filter((r) => { if (r === reaction || familyOf(r) !== familyOf(reaction) || !(r in fr.mechanism.conditions)) return false; const out = outcome(d, r); return !out || !sameProducts(mine, out, fixes(d, reaction)); });
   const start = k % others.length;
@@ -1157,7 +1161,7 @@ export function series(level, seed, count = 10) {
       const shown = items.filter((t) => t.style === 'product');
       if (style === 'product' && bare(d) && 3 * shown.filter((t) => bare(t.substrate)).length >= shown.length + 1) continue;
       const ways = /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[reaction] ?? [];
-      const conditions = ways[(seed + i) % (ways.length || 1)];
+      const conditions = way.conditions?.(x) ?? ways[(seed + i) % (ways.length || 1)];
       const once = !!way.once && i % 2 === 1;
       // Methyl, ethyl or propyl; methanal, ethanal or propanone.
       const prey = way.prey ? electrophile(way.prey, 1 + ((seed + i) % 3), x) : null;
@@ -1183,7 +1187,7 @@ export function series(level, seed, count = 10) {
       // The C=C an alkyne added to once keeps (Lindlar, Na in NH₃, one Br₂): (Z) for syn, (E) for anti.
       const product = (answer.stereo?.some((id) => M.findBond(answer.doc, id)) ? (/** @type {{stereo?: string}} */ (NET[reaction]).stereo === 'syn' ? '(Z)-' : '(E)-') : '') + called;
       const reagent = way.reagent ? way.reagent(draft) : written(conditions);
-      const choices = style === 'reagents' ? choose(d, reaction, reagent, seed + i) : undefined;
+      const choices = style === 'reagents' ? choose(d, reaction, reagent, seed + i, x) : undefined;
       // Réactifs wants three conditions at least: with fewer reactions that apply (an alkyne), another substrate.
       if (choices && choices.length < 3) continue;
       seen.add(name);

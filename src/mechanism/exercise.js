@@ -36,7 +36,8 @@ export function answerPathway(item, doc, picked) {
  * @param {Item} item @param {string} picked a reaction of the table @returns {Answer}
  */
 export function answerReagents(item, picked) {
-  const d = item.substrate, out = outcome(d, picked), mine = outcome(d, item.reaction);
+  // The item's own reaction with what it takes (a Grignard reagent's electrophile); the others as the table has them.
+  const d = item.substrate, own = item.x || undefined, out = outcome(d, picked, picked === item.reaction ? own : undefined), mine = outcome(d, item.reaction, own);
   if (out && mine && sameProducts(mine, out, fixes(d, item.reaction))) return { verdict: 'right', title: fr.exercise.right, lines: [], ids: [] };
   return { verdict: 'wrong', title: X.wrong, lines: [X.findings.otherConditions({ names: out ? zE(d, picked) + named(out) : '' })], ids: [] };
 }
@@ -134,6 +135,7 @@ export function solution(item) {
           : reaction === 'sn1' ? (short ? [S.halide.sn1Product(X.halide.sn1[x], product)]
             : [S.halide.ionization(cation), S.halide.attack(X.halide.sn1[x]), S.halide.base(X.halide.sn1[x], product), S.halide.racemic])
           : reaction === 'e2' || reaction === 'e1' ? eliminated(item)
+          : reaction === 'grignard' ? [S.grignard(x, product)]
           : [/** @type {Record<string, any>} */ (S)[reaction](product),
           ...(style === 'substrate' ? [(/** @type {Record<string, (s: string) => string>} */ (S.back)[reaction] ?? S.back[reaction === 'hydrogenation' ? 'any' : 'cut' in net ? 'cut' : 'add'])(item.alkene)] : [])];
   // The stereo the reaction fixes on a ring, and the enantiomer formed as much (stereo.js).

@@ -11,7 +11,7 @@ import { side } from './stereo.js';
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2} | {pathway: true} | {unsaturate: true}) & {family?: 'alkyne' | 'alkane' | 'halide'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2} | {pathway: true} | {unsaturate: true} | {grignard: true}) & {family?: 'alkyne' | 'alkane' | 'halide'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
  *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring, or as the cis or
  *   trans C=C of an alkyne added to once (fixes);
@@ -24,7 +24,7 @@ import { side } from './stereo.js';
  *   in one step (2, SN2) or through a carbocation (1, SN1), the product of displacement(); eliminate: on a halide,
  *   X and a β H away, in one step (2, E2) or through a carbocation (1, E1), the major alkene of elimination();
  *   pathway: one of those four, which the conditions decide (pathOf), no product of its own; unsaturate: a dihalide's
- *   two X and two H away, the alkyne of dehydrohalogenation()
+ *   two X and two H away, the alkyne of dehydrohalogenation(); grignard: R–MgX on the item's electrophile (x), grignard()
  */
 export const NET = /** @type {Record<string, Net>} */ ({
   alkanehalogenation: { family: 'alkane', substitute: true }, // figures 6.14, 6.15: Cl₂ or Br₂, hν ou Δ
@@ -53,6 +53,7 @@ export const NET = /** @type {Record<string, Net>} */ ({
   e1: { family: 'halide', eliminate: 1 }, // figure 9.23: through a carbocation, the solvent a weak base
   competition: { family: 'halide', pathway: true }, // table 9.11: which of the four, by the conditions (pathOf)
   dehydrohalogenation: { family: 'halide', unsaturate: true }, // figure 9.29: NaNH₂ in excess, a dihalide to the alkyne
+  grignard: { family: 'halide', grignard: true }, // table 9.12: R–MgX, then an electrophile and H₃O⁺ (grignard())
 });
 
 /** Whether a reaction is an alkane's, an alkene's, an alkyne's or a halide's. @param {string} reaction a key of NET */
@@ -102,6 +103,7 @@ export function outcome(d, reaction, x = 'Br') {
   if ('displace' in net) return displacement(d, net.displace, x)?.doc ?? null;
   if ('eliminate' in net) return elimination(d, net.eliminate)?.[0].doc ?? null;
   if ('unsaturate' in net) return dehydrohalogenation(d)?.doc ?? null;
+  if ('grignard' in net) return grignard(d, x)?.doc ?? null;
   const a = addition(d, reaction);
   return a && !('extend' in NET[reaction]) ? made(d, NET[reaction], a.h, a.c, x) : null;
 }
@@ -237,6 +239,39 @@ export function dehydrohalogenation(d) {
   });
   if (!outs.length || outs.some((e) => !sameMolecule(toGraph(e), toGraph(outs[0])))) return null;
   return { doc: outs[0], c: /** @type {M.Atom} */ (M.findAtom(d, p)), x: xs[0] };
+}
+
+// The electrophiles of a Grignard reagent (table 9.12), and what each puts on its carbon, where X was, besides R,
+// after the acid work-up: water nothing (an H: the alkane, figure 9.35); methanal an OH; ethanal an OH and a CH₃;
+// propanone an OH and two CH₃; oxirane a CH₂ that carries the OH; CO₂ an =O and an OH (the acid); an ester R'COOCH₃
+// (éthanoate, propanoate de méthyle) R a second time, an OH and its R'.
+export const ELECTROPHILES = ['water', 'methanal', 'ethanal', 'propanone', 'oxirane', 'co2', 'acetate', 'propanoate'];
+
+/**
+ * A Grignard reagent (9.8): R–X with Mg in dry ether, R–MgX, its carbon a nucleophile (figure 9.33), on an electrophile
+ * of table 9.12, then H₃O⁺. The electrophile's carbon stands where X was; an ester's second R is a copy of the first,
+ * turned half round that carbon. Null on another molecule than R–X (one Cl, Br or I, carbons alone, single bonds).
+ * @param {M.Doc} d @param {string} e one of ELECTROPHILES @returns {{doc: M.Doc, c: M.Atom, x: M.Atom} | null}
+ */
+export function grignard(d, e) {
+  const s = site(d, () => true);
+  if (!s || !ELECTROPHILES.includes(e)) return null;
+  const doc = structuredClone(d);
+  if (e === 'water') { M.removeAtom(doc, s.x.id); return { doc, c: s.c, x: s.x }; }
+  const k = /** @type {M.Atom} */ (M.findAtom(doc, s.x.id));
+  k.element = 'C';
+  /** One more atom on an atom, its id. @param {string} at @param {string} el @param {M.Bond['order']} [order] */
+  const more = (at, el, order = 1) => /** @type {M.Bond} */ (M.findBond(doc, hang(doc, at, el, order))).b;
+  if (e === 'acetate' || e === 'propanoate') {
+    const copy = new Map(d.atoms.filter((t) => t.id !== s.x.id).map((t) => [t.id, M.addAtom(doc, { element: t.element, x: 2 * k.x - t.x, y: 2 * k.y - t.y }).id]));
+    for (const b of d.bonds) { const p = copy.get(b.a), q = copy.get(b.b); if (p && q) M.addBond(doc, p, q, b.order); }
+    M.addBond(doc, k.id, /** @type {string} */ (copy.get(s.c.id)));
+  }
+  if (e === 'co2') { more(k.id, 'O', 2); more(k.id, 'O'); return { doc, c: s.c, x: s.x }; }
+  if (e === 'oxirane') { more(more(k.id, 'C'), 'O'); return { doc, c: s.c, x: s.x }; }
+  more(k.id, 'O');
+  for (let n = { ethanal: 1, propanone: 2, acetate: 1, propanoate: 1 }[e] ?? 0; n > 0; n--) { const c = more(k.id, 'C'); if (e === 'propanoate') more(c, 'C'); }
+  return { doc, c: s.c, x: s.x };
 }
 
 /**
