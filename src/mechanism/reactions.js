@@ -11,7 +11,7 @@ import { side } from './stereo.js';
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2} | {pathway: true}) & {family?: 'alkyne' | 'alkane' | 'halide'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2} | {pathway: true} | {unsaturate: true}) & {family?: 'alkyne' | 'alkane' | 'halide'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
  *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring, or as the cis or
  *   trans C=C of an alkyne added to once (fixes);
@@ -23,7 +23,8 @@ import { side } from './stereo.js';
  *   of an H, the major product of substitution(); displace: on a halide (chapter 9), the nucleophile in place of X,
  *   in one step (2, SN2) or through a carbocation (1, SN1), the product of displacement(); eliminate: on a halide,
  *   X and a β H away, in one step (2, E2) or through a carbocation (1, E1), the major alkene of elimination();
- *   pathway: one of those four, which the conditions decide (pathOf), no product of its own
+ *   pathway: one of those four, which the conditions decide (pathOf), no product of its own; unsaturate: a dihalide's
+ *   two X and two H away, the alkyne of dehydrohalogenation()
  */
 export const NET = /** @type {Record<string, Net>} */ ({
   alkanehalogenation: { family: 'alkane', substitute: true }, // figures 6.14, 6.15: Cl₂ or Br₂, hν ou Δ
@@ -51,6 +52,7 @@ export const NET = /** @type {Record<string, Net>} */ ({
   e2: { family: 'halide', eliminate: 2 }, // figure 9.17: one step, a strong base, on a secondary or tertiary carbon
   e1: { family: 'halide', eliminate: 1 }, // figure 9.23: through a carbocation, the solvent a weak base
   competition: { family: 'halide', pathway: true }, // table 9.11: which of the four, by the conditions (pathOf)
+  dehydrohalogenation: { family: 'halide', unsaturate: true }, // figure 9.29: NaNH₂ in excess, a dihalide to the alkyne
 });
 
 /** Whether a reaction is an alkane's, an alkene's, an alkyne's or a halide's. @param {string} reaction a key of NET */
@@ -99,6 +101,7 @@ export function outcome(d, reaction, x = 'Br') {
   if ('substitute' in net) return substitution(d, x)?.[0].doc ?? null;
   if ('displace' in net) return displacement(d, net.displace, x)?.doc ?? null;
   if ('eliminate' in net) return elimination(d, net.eliminate)?.[0].doc ?? null;
+  if ('unsaturate' in net) return dehydrohalogenation(d)?.doc ?? null;
   const a = addition(d, reaction);
   return a && !('extend' in NET[reaction]) ? made(d, NET[reaction], a.h, a.c, x) : null;
 }
@@ -204,6 +207,36 @@ export function elimination(d, order) {
   if (!out.length || (out.length > 1 && out[0].hs === out[1].hs)) return null;
   out[0].bond = entgegen(out[0].doc, s.c.id, out[0].beta.id);
   return out;
+}
+
+/**
+ * A double dehydrohalogenation (9.6, figure 9.29): two X and two H away, a C≡C drawn straight (its sp carbons, each
+ * neighbour turned in line). Vicinal, X on two neighbours each with an H: between them. Geminal, two X on one carbon:
+ * toward a neighbour with two H, a CH₂ inside the chain before a CH₃ (the internal alkyne: 2,2-dibromobutane gives
+ * but-2-yne, exercise 9.30). Null when two ways give different alkynes (3,3-dibromohexane), or on another molecule
+ * (two X of Cl, Br or I and carbons alone, all bonds single).
+ * @param {M.Doc} d @returns {{doc: M.Doc, c: M.Atom, x: M.Atom} | null}
+ */
+export function dehydrohalogenation(d) {
+  const xs = d.atoms.filter((t) => t.element !== 'C');
+  if (xs.length !== 2 || xs.some((t) => !['Cl', 'Br', 'I'].includes(t.element)) || d.bonds.some((b) => b.order !== 1)) return null;
+  const [p, q] = xs.map((t) => M.neighbors(d, t.id)[0]);
+  const hs = (/** @type {string} */ id) => M.hydrogenCount(d, /** @type {M.Atom} */ (M.findAtom(d, id)));
+  const two = p === q ? carbons(d, p).filter((n) => hs(n) >= 2) : [];
+  const inner = two.filter((n) => carbons(d, n).length > 1);
+  const ends = !p || !q ? [] : p !== q ? (M.bondBetween(d, p, q) && hs(p) && hs(q) ? [q] : []) : inner.length ? inner : two;
+  const outs = ends.map((b) => {
+    const e = structuredClone(d);
+    for (const t of xs) M.removeAtom(e, t.id);
+    M.setBondOrder(e, /** @type {M.Bond} */ (M.bondBetween(e, p, b)).id, 3);
+    for (const [s, o] of [[p, b], [b, p]]) {
+      const at = /** @type {M.Atom} */ (M.findAtom(e, s));
+      for (const n of M.neighbors(e, s).filter((id) => id !== o)) turn(e, at, n, angleOf(sub(at, /** @type {M.Atom} */ (M.findAtom(e, o)))));
+    }
+    return e;
+  });
+  if (!outs.length || outs.some((e) => !sameMolecule(toGraph(e), toGraph(outs[0])))) return null;
+  return { doc: outs[0], c: /** @type {M.Atom} */ (M.findAtom(d, p)), x: xs[0] };
 }
 
 /**

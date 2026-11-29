@@ -93,7 +93,8 @@ const KINDS = {
     /** @param {any} it */ tool: (it) => (it.style === 'arrows' ? 'curved' : 'chain'),
     /** @param {any} it */
     // The alkene of a Substrat item is what the student finds: the title keeps it hidden.
-    ask: (it) => ({ prompt: /** @type {Record<string, string>} */ (MX.prompts)[`${it.style}${familyOf(it.reaction) === 'alkyne' && ['substrate', 'reagents'].includes(it.style) ? 'Alkyne' : ''}`], target: it.style === 'reagents' ? MX.reaction(it.alkene, '?') : MX.reaction(it.style === 'substrate' ? '?' : it.alkene, it.reagent),
+    // An alkyne's or a halide's Réactifs (and an alkyne's Substrat) name what the student starts from.
+    ask: (it) => ({ prompt: /** @type {Record<string, string>} */ (MX.prompts)[`${it.style}${['substrate', 'reagents'].includes(it.style) ? { alkyne: 'Alkyne', halide: 'Halide' }[familyOf(it.reaction)] ?? '' : ''}`], target: it.style === 'reagents' ? MX.reaction(it.alkene, '?') : MX.reaction(it.style === 'substrate' ? '?' : it.alkene, it.reagent),
       help: it.style === 'pathway' ? MX.helpPathway : it.choices ? MX.helpPick : it.style === 'product' || it.style === 'substrate' ? MX.helpDraw : MX.help, how: /** @type {Record<string, string>} */ (MX.levels)[it.style] }),
   },
 };
