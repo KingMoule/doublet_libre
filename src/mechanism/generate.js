@@ -6,17 +6,16 @@ import { STYLE, textWidth } from '../render.js';
 import { atomsOf, label, named, parts, sameProducts, sameSet } from './check.js';
 import { series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
-import { NET, apex, familyOf, fixes, outcome, addition as sides, zE } from './reactions.js';
+import { NET, apex, familyOf, fixes, outcome, addition as sides } from './reactions.js';
 import { alkynes } from './alkynes.js';
 import { nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
 
 /**
- * Mechanism exercises (SPEC, Exercices de mécanisme) on the alkenes of the textbook's chapter 7. Four additions
- * have their mechanism drawn: HX in two steps and acid hydration in three, through the most substituted carbocation
- * (Markovnikov); X₂ in two, through the bridged ion; HBr with a peroxide, by radicals on three lines (figure 7.12).
- * The other reactions are drawn as their global reaction, from the
- * table of reactions.js. The alkenes come from the nomenclature generator, already drawn and named; those the
+ * Mechanism exercises (SPEC, Exercices de mécanisme) on the alkenes and alkynes of the textbook's chapter 7. The
+ * reactions whose mechanism is learnt draw it (WAYS: HX, hydration, X₂, radical HBr, and the alkynes' HX, Br₂,
+ * hydration and acetylide ion); the others are drawn as their global reaction, from the table of reactions.js. The
+ * alkenes come from the nomenclature generator, already drawn and named, the alkynes from alkynes.js; those the
  * textbook would not decide, and those of more than 8 carbons, are left out. An item is the whole mechanism or
  * reaction with parts taken away, as its style says.
  * @typedef {import('./check.js').Mechanism} Mechanism
@@ -34,24 +33,58 @@ import { fr } from '../i18n/fr.js';
 
 export const REACTIONS = /** @type {Reaction[]} */ (['hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'epoxidation', 'ozonolysis', 'cleavage',
   'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynelindlar', 'alkynesodium', 'alkynehydroboration', 'alkyneoxidation']);
-/** The reactions whose mechanism is learnt; the others go without one. */
-const MECHANISMS = ['hx', 'hydration', 'halogenation', 'radical', 'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl'];
-/** What an acetylide ion attacks, by reaction. */
-const PREY = /** @type {Record<string, 'halide' | 'carbonyl'>} */ ({ alkynealkylation: 'halide', alkynecarbonyl: 'carbonyl' });
+const HALIDES = ['Br', 'Cl', 'Br', 'I'];
+const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ does not add
+
+/**
+ * What drawing an item takes: the substrate as the nomenclature drew it (d) and in zigzag (bent, for an alkyne's
+ * products), what the reaction does to it (a), the halogen (x), the product alone (short: the Produit style), one
+ * equivalent (once), what an acetylide ion attacks (prey), the conditions of a global reaction, and the reaction.
+ * @typedef {{d: M.Doc, bent: M.Doc, a: Addition, x: string, short: boolean, once: boolean, prey: Prey | null,
+ *   conditions: string[], reaction: Reaction}} Draft
+ * @typedef {{x?: (k: number) => string, once?: boolean, prey?: 'halide' | 'carbonyl', skip?: (d: M.Doc, a: Addition) => boolean,
+ *   draw?: (draft: Draft) => Mechanism | null, reagent?: (draft: Draft) => string}} Way
+ *   x: the halogen of item k; once: one equivalent every other item; prey: what an acetylide ion attacks; skip: the
+ *   substrates the reaction leaves out; draw: its mechanism (a global reaction has none: drawPlain); reagent: as a
+ *   title writes it (a global reaction's conditions otherwise)
+ */
+const halide = (/** @type {number} */ k) => HALIDES[k % HALIDES.length], halogen = (/** @type {number} */ k) => HALOGENS[k % 2], bromine = () => 'Br';
+/** An acetylide ion needs an H on the triple bond; its chain grows by three carbons at most, to ten. @param {M.Doc} d @param {Addition} a */
+const acetylide = (d, a) => M.hydrogenCount(d, a.h) === 0 || d.atoms.filter((t) => t.element === 'C').length > 7;
+/** « 1) NaNH₂, NH₃(l) 2) bromoéthane », « … 2) éthanal 3) H₃O⁺ ». @param {Draft} draft */
+const grown = ({ prey }) => { const A = fr.mechanism.acetylide, p = /** @type {Prey} */ (prey); return `${A.base} ${A.then(p.name, p.by === 'carbonyl')}`; };
+
+/** What each reaction adds to a series, by reaction; the others are global reactions that take every substrate. */
+const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
+  hx: { x: halide, draw: drawHX, reagent: ({ x }) => `H${x}` },
+  // An oxonium needs room for its two H.
+  hydration: { skip: (d, a) => !a.hs, draw: drawHydration, reagent: () => fr.mechanism.water },
+  // X⁻ opens the bridge on the more substituted carbon: two carbons with as many H, but different, would leave it
+  // to chance (as hydroboration's tie says).
+  halogenation: { x: halogen, skip: (d) => !sides(d, 'hydroboration'), draw: drawHalogen, reagent: ({ x }) => `${x}₂` },
+  radical: { x: bromine, draw: drawRadical, reagent: () => fr.mechanism.radical.reagent },
+  // HX and Br₂ on an alkyne, one equivalent every other item, as the textbook writes them (exercise 7.33).
+  alkynehx: { x: halogen, once: true, draw: drawAlkyneHX, reagent: ({ x, once }) => fr.mechanism.equivalents(`H${x}`, once) },
+  alkynehalogenation: { x: bromine, once: true, skip: (d) => !sides(d, 'alkynehx'), draw: drawAlkyneBr2, reagent: ({ x, once }) => fr.mechanism.equivalents(`${x}₂`, once) },
+  alkynehydration: { draw: drawAlkyneHydration, reagent: () => fr.mechanism.waterMercury },
+  alkynealkylation: { x: halide, prey: 'halide', skip: acetylide, draw: drawAcetylide, reagent: grown },
+  alkynecarbonyl: { prey: 'carbonyl', skip: acetylide, draw: drawAcetylide, reagent: grown },
+  // Figure 7.28 cuts alkenes with an R (not éthène); figure 7.38 oxidizes R–C≡C–R only, no H on the triple bond.
+  cleavage: { skip: (d, a) => M.hydrogenCount(d, a.c) === 2 },
+  alkyneoxidation: { skip: (d, a) => M.hydrogenCount(d, a.h) > 0 },
+});
 export const STYLES = ['progressive', 'arrows', 'structures', 'complete', 'product', 'reagents', 'substrate'];
 /**
  * The styles of a reaction: those of a mechanism, or the product, the conditions and the substrate of a global
  * reaction; the conditions only when its family has four reactions at least to choose among.
  * @param {string} reaction
  */
-export const stylesOf = (reaction) => (MECHANISMS.includes(reaction) ? STYLES.slice(0, 5)
+export const stylesOf = (reaction) => (WAYS[/** @type {Reaction} */ (reaction)]?.draw ? STYLES.slice(0, 5)
   : REACTIONS.filter((r) => familyOf(r) === familyOf(reaction)).length >= 4 ? ['progressive', 'product', 'reagents', 'substrate'] : ['progressive', 'product', 'substrate']);
 /** A level is a reaction and one of its styles: hx-progressive, hydration-arrows, ozonolysis-substrate… */
 export const LEVELS = REACTIONS.flatMap((r) => stylesOf(r).map((s) => `${r}-${s}`));
 const PROGRESSIVE = /** @type {Style[]} */ (['arrows', 'arrows', 'arrows', 'structures', 'structures', 'structures', 'complete', 'complete', 'product', 'product']);
 const PLAIN_PROGRESSIVE = /** @type {Style[]} */ ([...Array(4).fill('product'), ...Array(3).fill('reagents'), ...Array(3).fill('substrate')]);
-const HALIDES = ['Br', 'Cl', 'Br', 'I'];
-const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ does not add
 // The lone pairs of a neutral atom of a product, as a mechanism draws them; a carbanion's C⁻ has one.
 const PAIRS = /** @type {Record<string, number>} */ ({ C: 0, N: 1, O: 2, F: 3, Cl: 3, Br: 3, I: 3 });
 const L = 40;
@@ -215,9 +248,9 @@ function pen(d, a) {
  * HX: alkene + H–X, → carbocation + X⁻, → haloalkane, with its three curved arrows (π to the H, forming the
  * C–H bond on the carbon with more H; H–X to X; X⁻ to C⁺) and « Étape lente », « Étape rapide » over the
  * reaction arrows (figure 7.6). Short: the reactants → the product.
- * @param {M.Doc} d @param {Addition} a @param {string} x @param {boolean} short @returns {Mechanism}
+ * @param {Draft} draft @returns {Mechanism}
  */
-function drawHX(d, a, x, short) {
+function drawHX({ d, a, x, short }) {
   const p = pen(d, a);
   const alkene = p.alkene();
   p.plus();
@@ -245,9 +278,9 @@ function drawHX(d, a, x, short) {
  * Acid hydration as the textbook draws it (figure 7.14): alkene + H₃O⁺, → carbocation + H₂O, → oxonium + H₂O
  * (the solvent, a base), ⇌ alcohol + H₃O⁺; five curved arrows (π to an H of H₃O⁺ and H–O to O; H₂O to C⁺;
  * the base to an H of the oxonium and O–H to O⁺). Short: alkene + H₂O, H₂SO₄ over the arrow, → alcohol (figure 7.13).
- * @param {M.Doc} d @param {Addition} a @param {boolean} short @returns {Mechanism}
+ * @param {Draft} draft @returns {Mechanism}
  */
-function drawHydration(d, a, short) {
+function drawHydration({ d, a, short }) {
   const p = pen(d, a);
   const alkene = p.alkene();
   p.plus();
@@ -287,9 +320,9 @@ function drawHydration(d, a, short) {
  * → the bromonium (or chloronium) ion + X⁻ (a lone pair of that X closing the bridge on C⁺); → vicinal dihalide
  * (X⁻ opening it on the more substituted carbon; that C–X⁺ bond to X⁺). Short: the reactants, CH₂Cl₂ over the
  * arrow (figure 7.25), the product. Null when the product would stand on itself.
- * @param {M.Doc} d @param {Addition} a @param {string} x @param {boolean} short @returns {Mechanism | null}
+ * @param {Draft} draft @returns {Mechanism | null}
  */
-function drawHalogen(d, a, x, short) {
+function drawHalogen({ d, a, x, short }) {
   const out = /** @type {M.Doc} */ (outcome(d, 'halogenation', x));
   if (crowded(out)) return null;
   const p = pen(d, a);
@@ -330,9 +363,9 @@ function drawHalogen(d, a, x, short) {
  * line, the alkene + Br• → the radical (Br on the carbon with more H, the single electron on the more substituted
  * one) + H–Br → the anti-Markovnikov bromide + Br•. A new bond takes an electron from each side (two half arrows
  * to it). Short: alkene + HBr, ROOR and hν ou Δ on the arrow. Null when the product would stand on itself.
- * @param {M.Doc} d @param {Addition} a @param {boolean} short @returns {Mechanism | null}
+ * @param {Draft} draft @returns {Mechanism | null}
  */
-function drawRadical(d, a, short) {
+function drawRadical({ d, a, short }) {
   const out = /** @type {M.Doc} */ (outcome(d, 'radical'));
   if (crowded(out)) return null;
   const R = fr.mechanism.radical;
@@ -407,9 +440,9 @@ function stack(docs, titles) {
  * Deuxième addition: the vinyl halide + HX → the carbocation on the carbon that carries X, stabilised by resonance,
  * + X⁻ → the geminal dihalide. Both from the alkyne drawn in zigzag (bent). Short: the alkyne + 2 HX → the product.
  * One equivalent (once): the first line alone, or HX → the vinyl halide. Null when the product would stand on itself.
- * @param {M.Doc} d @param {M.Doc} bent @param {Addition} a @param {string} x @param {boolean} short @param {boolean} once @returns {Mechanism | null}
+ * @param {Draft} draft @returns {Mechanism | null}
  */
-function drawAlkyneHX(d, bent, a, x, short, once) {
+function drawAlkyneHX({ d, bent, a, x, short, once }) {
   const out = /** @type {M.Doc} */ (outcome(bent, 'alkynehx', x));
   if (crowded(out)) return null;
   const vinyl = variant(bent, a, x, { order: 2, onC: 1 });
@@ -473,9 +506,9 @@ function variant(src, a, x, { order, onC = 0, onH = 0, charge = 0 }) {
  * on the carbocation, which carries a Br. Straight until the bridge opens, then bent. Short: the alkyne + 2 Br₂,
  * CH₂Cl₂ over the arrow, → the tetrabromide. One equivalent (once): the first line alone, or Br₂ → the
  * dibromoalkene. Null when two atoms would stand on each other.
- * @param {M.Doc} d @param {M.Doc} bent @param {Addition} a @param {string} x @param {boolean} short @param {boolean} once @returns {Mechanism | null}
+ * @param {Draft} draft @returns {Mechanism | null}
  */
-function drawAlkyneBr2(d, bent, a, x, short, once) {
+function drawAlkyneBr2({ d, bent, a, x, short, once }) {
   const cation = variant(d, a, x, { order: 2, onH: 1, charge: 1 }), ion = variant(d, a, x, { order: 2 });
   const alkene = variant(bent, a, x, { order: 2, onC: 1, onH: 1 }), second = variant(bent, a, x, { order: 1, onC: 1, onH: 2, charge: 1 });
   const out = variant(bent, a, x, { order: 1, onC: 2, onH: 2 });
@@ -533,9 +566,9 @@ function drawAlkyneBr2(d, bent, a, x, short, once) {
  * course draws it: the π bond takes the H of the OH, which bonds to the carbon with more H, and the O–H bond forms the
  * C=O; that H drawn facing that carbon. Short: the alkyne + H₂O, H₂SO₄ and HgSO₄ over and under the arrow (figure
  * 7.36 a), → the ketone. Null when two atoms would stand on each other.
- * @param {M.Doc} d @param {M.Doc} bent @param {Addition} a @param {boolean} short @returns {Mechanism | null}
+ * @param {Draft} draft @returns {Mechanism | null}
  */
-function drawAlkyneHydration(d, bent, a, short) {
+function drawAlkyneHydration({ d, bent, a, short }) {
   const out = /** @type {M.Doc} */ (outcome(bent, 'alkynehydration'));
   /** The bent alkyne made double, an O on c with its charge and its H, the first facing h; that O's id. */
   const withO = (/** @type {number} */ hs, /** @type {number} */ charge) => {
@@ -616,10 +649,10 @@ function electrophile(by, n, x) {
  * aldehyde or a ketone, the addition to C=O: the alkoxide; and H₃O⁺: the alcohol + H₂O. The new carbon in line with
  * the triple bond, then R in zigzag, or O above. Short: the alkyne, the conditions over and under the arrow, the
  * product. Null when two atoms would stand on each other.
- * @param {M.Doc} d @param {Addition} a @param {Prey} prey what the ion attacks @param {string} x the halogen of the halide
- * @param {boolean} short @returns {Mechanism | null}
+ * @param {Draft} draft @returns {Mechanism | null}
  */
-function drawAcetylide(d, a, prey, x, short) {
+function drawAcetylide({ d, a, prey: what, x, short }) {
+  const prey = /** @type {Prey} */ (what);
   const { by, n } = prey;
   // Ethyne's two ends both carry an H: the one that leaves faces the reagents, on the right once the pen turns it.
   const turned = pen(d, a).turn;
@@ -692,10 +725,9 @@ function drawAcetylide(d, a, prey, x, short) {
  * over and under the arrow as the textbook writes them, the products that reactions.js makes, left to right with +
  * between, from the substrate drawn in zigzag (bent: an alkyne's products have no sp carbon left).
  * Null when two atoms of a product would stand on top of each other.
- * @param {M.Doc} d @param {Addition} a @param {Reaction} reaction @param {string[]} conditions over and under
- * @param {M.Doc} bent @returns {Mechanism | null}
+ * @param {Draft} draft @returns {Mechanism | null}
  */
-function drawPlain(d, a, reaction, [above, below], bent) {
+function drawPlain({ d, a, reaction, conditions: [above, below], bent }) {
   const out = /** @type {M.Doc} */ (outcome(bent, reaction));
   if (crowded(out)) return null;
   const molecules = parts(out, out.atoms.map((t) => t.id)).map((m) => m.ids);
@@ -774,7 +806,8 @@ function hide(doc, states, keep) {
  */
 export function series(level, seed, count = 10) {
   const [reaction, chosen] = /** @type {[Reaction, string]} */ (level.split('-'));
-  const plain = !MECHANISMS.includes(reaction);
+  const way = WAYS[reaction] ?? {};
+  const plain = !way.draw;
   // An addition whose stereo shows on a ring (syn or anti): cycloalkenes too, for one item in three.
   const onRing = familyOf(reaction) === 'alkene' && 'stereo' in NET[reaction];
   /** @type {Item[]} */
@@ -793,32 +826,22 @@ export function series(level, seed, count = 10) {
     for (const { doc: d, bent, name } of substrates) {
       if (items.length >= count || seen.has(name) || d.atoms.filter((t) => t.element === 'C').length > 8) continue;
       const a = addition(d, reaction);
-      // An oxonium needs room for its two H. X⁻ opens the bridge on the more substituted carbon: two carbons
-      // with as many H, but different, would leave it to chance (as hydroboration's tie says).
-      // Figure 7.38 oxidizes R–C≡C–R only, no H on the triple bond; figure 7.28 cuts alkenes with an R (not éthène).
-      if (!a || (reaction === 'hydration' && !a.hs) || (reaction === 'halogenation' && !sides(d, 'hydroboration'))
-        || (reaction === 'alkynehalogenation' && !sides(d, 'alkynehx'))
-        // An acetylide ion needs an H on the triple bond; its chain grows by three carbons at most, to ten.
-        || (PREY[reaction] && (M.hydrogenCount(d, a.h) === 0 || d.atoms.filter((t) => t.element === 'C').length > 7))
-        || (reaction === 'alkyneoxidation' && M.hydrogenCount(d, a.h) > 0) || (reaction === 'cleavage' && M.hydrogenCount(d, a.c) === 2)) continue;
+      if (!a || way.skip?.(d, a)) continue;
       const i = items.length;
       // At most one item in three with wedges.
       if (fixing({ doc: d }) && 3 * items.filter((t) => t.answer.stereo?.length).length >= i + 1) continue;
       // Progressive: a style the reaction has not (Réactifs, for the alkynes) gives the product to draw.
       const turn = plain ? PLAIN_PROGRESSIVE[i % 10] : PROGRESSIVE[i % 10];
       const style = chosen !== 'progressive' ? /** @type {Style} */ (chosen) : stylesOf(reaction).includes(turn) ? turn : 'product';
-      const x = ['hx', 'alkynealkylation'].includes(reaction) ? HALIDES[(seed + i) % HALIDES.length] : ['halogenation', 'alkynehx'].includes(reaction) ? HALOGENS[(seed + i) % 2] : ['radical', 'alkynehalogenation'].includes(reaction) ? 'Br' : '';
+      const x = way.x?.(seed + i) ?? '';
       const ways = /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[reaction] ?? [];
       const conditions = ways[(seed + i) % (ways.length || 1)];
-      const short = style === 'product';
-      // HX and Br₂ on an alkyne, one equivalent every other item, as the textbook writes them (exercise 7.33).
-      const once = ['alkynehx', 'alkynehalogenation'].includes(reaction) && i % 2 === 1;
+      const once = !!way.once && i % 2 === 1;
       // Methyl, ethyl or propyl; methanal, ethanal or propanone.
-      const prey = PREY[reaction] ? electrophile(PREY[reaction], 1 + ((seed + i) % 3), x) : null;
-      const answer = plain ? drawPlain(d, a, reaction, conditions, bent) : prey ? drawAcetylide(d, a, prey, x, short) : reaction === 'hx' ? drawHX(d, a, x, short)
-        : reaction === 'hydration' ? drawHydration(d, a, short) : reaction === 'radical' ? drawRadical(d, a, short)
-          : reaction === 'alkynehx' ? drawAlkyneHX(d, bent, a, x, short, once) : reaction === 'alkynehalogenation' ? drawAlkyneBr2(d, bent, a, x, short, once)
-            : reaction === 'alkynehydration' ? drawAlkyneHydration(d, bent, a, short) : drawHalogen(d, a, x, short);
+      const prey = way.prey ? electrophile(way.prey, 1 + ((seed + i) % 3), x) : null;
+      /** @type {Draft} */
+      const draft = { d, bent, a, x, short: style === 'product', once, prey, conditions, reaction };
+      const answer = (way.draw ?? drawPlain)(draft);
       if (!answer) continue;
       const { states: all, steps: arrows } = M.regions(answer.doc);
       const later = arrows.map((_, k) => k + 1), made = arrows.map((s) => s.to);
@@ -835,10 +858,9 @@ export function series(level, seed, count = 10) {
       const called = plain ? named(answer.doc, last) : label(toGraph(answer.doc, organic));
       // A product the namer leaves out (a 3-(bromométhyl)heptane, with parentheses): another alkene.
       if (!called) continue;
-      // The C=C an alkyne added to once keeps: (Z) for syn, (E) for anti (the Br trans of one Br₂).
-      const product = (once && reaction === 'alkynehalogenation' ? '(E)-' : zE(d, reaction)) + called;
-      const A = fr.mechanism.acetylide;
-      const reagent = plain ? written(conditions) : prey ? `${A.base} ${A.then(prey.name, prey.by === 'carbonyl')}` : { hx: `H${x}`, halogenation: `${x}₂`, radical: fr.mechanism.radical.reagent, hydration: fr.mechanism.water, alkynehx: fr.mechanism.equivalents(`H${x}`, once), alkynehalogenation: fr.mechanism.equivalents(`${x}₂`, once), alkynehydration: fr.mechanism.waterMercury }[reaction] ?? '';
+      // The C=C an alkyne added to once keeps (Lindlar, Na in NH₃, one Br₂): (Z) for syn, (E) for anti.
+      const product = (answer.stereo?.some((id) => M.findBond(answer.doc, id)) ? (/** @type {{stereo?: string}} */ (NET[reaction]).stereo === 'syn' ? '(Z)-' : '(E)-') : '') + called;
+      const reagent = way.reagent ? way.reagent(draft) : written(conditions);
       const choices = style === 'reagents' ? choose(d, reaction, reagent, seed + i) : undefined;
       // Réactifs wants three conditions at least: with fewer reactions that apply (an alkyne), another substrate.
       if (choices && choices.length < 3) continue;
