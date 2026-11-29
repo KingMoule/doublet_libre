@@ -68,8 +68,11 @@ export function solution(item) {
     : reaction === 'hydration' ? (short ? [S.hydration.product(product)] : [S.hydration.first(cation), S.hydration.second(), S.hydration.third(product)])
       : reaction === 'halogenation' ? (short ? [S.halogenation.product(x, product)] : [S.halogenation.first(x), S.halogenation.second(x), S.halogenation.third(x, product)])
         : reaction === 'radical' ? (short ? [S.radical.product(product)] : [S.radical.initiation(), S.radical.first(), S.radical.second(cation, product)])
-          : reaction === 'alkynehx' ? (short ? [S.alkynehx.product(x, product)] : [S.alkynehx.first(x, cation), S.alkynehx.second(x, product)])
-          : reaction === 'alkynehalogenation' ? (short ? [S.alkynehalogenation.product(product)] : [S.alkynehalogenation.first(), S.alkynehalogenation.second(product)])
+          // One equivalent (once): the first addition, then where it stops.
+          : reaction === 'alkynehx' ? (item.once ? [...(short ? [] : [S.alkynehx.first(x, cation)]), S.alkynehx.once(x, product)]
+            : short ? [S.alkynehx.product(x, product)] : [S.alkynehx.first(x, cation), S.alkynehx.second(x, product)])
+          : reaction === 'alkynehalogenation' ? (item.once ? [...(short ? [] : [S.alkynehalogenation.first()]), S.alkynehalogenation.once(product)]
+            : short ? [S.alkynehalogenation.product(product)] : [S.alkynehalogenation.first(), S.alkynehalogenation.second(product)])
           : reaction === 'alkynehydration' ? (short ? [S.alkynehydration.product(product)] : [S.alkynehydration.first(cation), S.alkynehydration.second(product)])
           : reaction === 'alkynealkylation' ? (short ? [S.acetylide.halide(product)] : [S.acetylide.ion(), S.acetylide.sn2(product)])
           : reaction === 'alkynecarbonyl' ? (short ? [S.acetylide.carbonyl(product)] : [S.acetylide.ion(), S.acetylide.addition(), S.acetylide.protonation(product)])

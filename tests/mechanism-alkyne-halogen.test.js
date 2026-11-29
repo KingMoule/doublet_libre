@@ -96,21 +96,24 @@ test('the first carbocation and the second: each + where the textbook puts it', 
 
 const items = [1, 2, 3].flatMap((s) => series('alkynehalogenation-progressive', s).items);
 
-test('each generated two Br₂ passes its own check: the carbocation, the bridge, then a classical carbocation', () => {
+test('each generated Br₂ passes its own check: the carbocation, the bridge, then for two equivalents a classical carbocation', () => {
+  assert.ok(items.some((i) => i.once) && items.some((i) => !i.once));
   for (const item of items) {
     assert.deepEqual(checkMechanism(item.answer.doc, item.answer), [], item.alkene);
-    assert.equal(item.reagent, '2 Br₂');
-    assert.match(item.product, /tétrabromo/, item.alkene);
+    assert.equal(item.reagent, item.once ? 'Br₂ (1 éq.)' : 'Br₂ (2 éq.)');
+    // One equivalent: the dibromoalkene; two: the tetrabromide.
+    assert.match(item.product, item.once ? /dibromo\S*ène$/ : /tétrabromo/, item.alkene);
     if (item.style === 'product') continue;
     const { doc, roles, titles } = item.answer;
-    assert.deepEqual(Object.values(roles), ['pi', 'leaving', 'bridge', 'open', 'leaving', 'pi', 'leaving', 'attack'], item.alkene);
-    assert.deepEqual(M.regions(doc).line, [0, 0, 0, 0, 1, 1, 1], item.alkene);
-    assert.deepEqual(titles, ['Première addition', 'Première addition', 'Première addition', 'Deuxième addition', 'Deuxième addition']);
-    // One bridge, at the first addition only; two carbocations, the second on a carbon that carries a Br.
+    const n = item.once ? 5 : 8;
+    assert.deepEqual(Object.values(roles), ['pi', 'leaving', 'bridge', 'open', 'leaving', 'pi', 'leaving', 'attack'].slice(0, n), item.alkene);
+    assert.deepEqual(M.regions(doc).line, [0, 0, 0, 0, 1, 1, 1].slice(0, item.once ? 4 : 7), item.alkene);
+    assert.deepEqual(titles, item.once ? undefined : ['Première addition', 'Première addition', 'Première addition', 'Deuxième addition', 'Deuxième addition']);
+    // One bridge, at the first addition only; for two equivalents a second carbocation, on a carbon that carries a Br.
     assert.equal(doc.atoms.filter((a) => a.element === 'Br' && a.charge === 1).length, 1, item.alkene);
     const cations = doc.atoms.filter((a) => a.element === 'C' && a.charge === 1);
-    assert.equal(cations.length, 2, item.alkene);
-    assert.ok(M.neighbors(doc, cations[1].id).some((n) => M.findAtom(doc, n)?.element === 'Br'), item.alkene);
+    assert.equal(cations.length, item.once ? 1 : 2, item.alkene);
+    if (!item.once) assert.ok(M.neighbors(doc, cations[1].id).some((m) => M.findAtom(doc, m)?.element === 'Br'), item.alkene);
   }
 });
 
@@ -128,9 +131,15 @@ test('each style of two Br₂ asks what it should; the solution tells both addit
     const [first] = checkMechanism(item.given, item.answer, item.steps);
     assert.equal(at(first), { arrows: 'missingArrow:pi@1', structures: 'missingSpecies@1', complete: 'missingArrow:pi@1', product: 'missingSpecies@1' }[item.style], `${item.style} ${item.alkene}`);
   }
-  const item = /** @type {import('../src/mechanism/generate.js').Item} */ (items.find((i) => i.style === 'arrows'));
+  const item = /** @type {import('../src/mechanism/generate.js').Item} */ (items.find((i) => i.style === 'arrows' && !i.once));
   assert.equal(answerMechanism(item, item.given).lines[0], 'Première addition : Il manque la flèche du doublet π vers le Br le plus proche de Br₂ (δ+).');
   const steps = solution(item).steps;
   assert.equal(steps.length, 2);
   assert.ok(steps[0].includes('bromonium') && steps[1].includes('encombr') && steps[1].includes(item.product));
+  // One equivalent: one line, untitled; the solution stops at the dibromoalkene.
+  const once = /** @type {import('../src/mechanism/generate.js').Item} */ (items.find((i) => i.style === 'arrows' && i.once));
+  assert.equal(answerMechanism(once, once.given).lines[0], 'Étape 1 : Il manque la flèche du doublet π vers le Br le plus proche de Br₂ (δ+).');
+  const [first, last] = solution(once).steps;
+  assert.ok(first.includes('bromonium') && last.includes('un seul équivalent') && last.includes(once.product));
+  for (const i of items.filter((j) => j.style === 'product' && j.once)) assert.match(solution(i).steps[0], /un seul équivalent/);
 });

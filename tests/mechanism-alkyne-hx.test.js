@@ -86,21 +86,25 @@ test('each addition puts the H on the carbon with more H; the second C⁺ is the
 
 const items = [1, 2, 3].flatMap((s) => series('alkynehx-progressive', s).items);
 
-test('each generated two HX passes its own check, on the two lines of figure 7.35', () => {
+test('each generated HX passes its own check: one equivalent, the first line; two, the two lines of figure 7.35', () => {
+  assert.ok(items.some((i) => i.once) && items.some((i) => !i.once));
   for (const item of items) {
     assert.deepEqual(checkMechanism(item.answer.doc, item.answer), [], item.alkene);
-    assert.match(item.reagent, /^2 H(Br|Cl)$/, item.alkene);
+    // As the textbook writes them (figure 7.34, exercise 7.33).
+    assert.match(item.reagent, item.once ? /^H(Br|Cl) \(1 éq\.\)$/ : /^H(Br|Cl) \(2 éq\.\)$/, item.alkene);
     assert.match(item.alkene, /yne$/, item.alkene);
-    assert.match(item.product, /di(bromo|chloro)/, item.alkene);
+    // One equivalent: the vinyl halide; two: the geminal dihalide.
+    assert.match(item.product, item.once ? /(bromo|chloro)\S*ène$/ : /di(bromo|chloro)/, item.alkene);
     if (item.style === 'product') continue;
     const { doc, roles, titles } = item.answer;
-    assert.deepEqual(Object.values(roles), ['pi', 'leaving', 'attack', 'pi', 'leaving', 'attack'], item.alkene);
-    assert.deepEqual(M.regions(doc).line, [0, 0, 0, 1, 1, 1], item.alkene);
-    assert.deepEqual(titles, ['Première addition', 'Première addition', 'Deuxième addition', 'Deuxième addition']);
+    const n = item.once ? 3 : 6;
+    assert.deepEqual(Object.values(roles), ['pi', 'leaving', 'attack', 'pi', 'leaving', 'attack'].slice(0, n), item.alkene);
+    assert.deepEqual(M.regions(doc).line, [0, 0, 0, 1, 1, 1].slice(0, n), item.alkene);
+    assert.deepEqual(titles, item.once ? undefined : ['Première addition', 'Première addition', 'Deuxième addition', 'Deuxième addition']);
     // The vinyl carbocation keeps its C⁺ straight (sp); the second C⁺ carries the X.
     const cations = doc.atoms.filter((a) => a.element === 'C' && a.charge === 1);
-    assert.equal(cations.length, 2, item.alkene);
-    assert.ok(M.neighbors(doc, cations[1].id).some((n) => M.findAtom(doc, n)?.element === item.x), item.alkene);
+    assert.equal(cations.length, n / 3, item.alkene);
+    if (!item.once) assert.ok(M.neighbors(doc, cations[1].id).some((m) => M.findAtom(doc, m)?.element === item.x), item.alkene);
   }
 });
 
@@ -118,9 +122,15 @@ test('each style of two HX asks what it should; the solution tells both addition
     const said = `${first.code}${first.role ? `:${first.role}` : ''}@${first.step}`;
     assert.equal(said, { arrows: 'missingArrow:pi@1', structures: 'missingSpecies@1', complete: 'missingArrow:pi@1', product: 'missingSpecies@1' }[item.style], `${item.style} ${item.alkene}`);
   }
-  const item = /** @type {import('../src/mechanism/generate.js').Item} */ (items.find((i) => i.style === 'arrows'));
+  const item = /** @type {import('../src/mechanism/generate.js').Item} */ (items.find((i) => i.style === 'arrows' && !i.once));
   assert.match(answerMechanism(item, item.given).lines[0], /^Première addition : Il manque la flèche du doublet π vers le H de H(Br|Cl)\.$/);
   const steps = solution(item).steps;
   assert.equal(steps.length, 2);
   assert.ok(steps[0].includes('vinylique') && steps[1].includes('géminal') && steps[1].includes(item.product));
+  // One equivalent: one line, untitled; the solution stops at the vinyl halide.
+  const once = /** @type {import('../src/mechanism/generate.js').Item} */ (items.find((i) => i.style === 'arrows' && i.once));
+  assert.match(answerMechanism(once, once.given).lines[0], /^Étape 1 : Il manque la flèche du doublet π vers le H de H(Br|Cl)\.$/);
+  const [first, last] = solution(once).steps;
+  assert.ok(first.includes('vinylique') && last.includes('un seul équivalent') && last.includes(once.product));
+  for (const i of items.filter((j) => j.style === 'product' && j.once)) assert.match(solution(i).steps[0], /un seul équivalent/);
 });
