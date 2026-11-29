@@ -1,8 +1,8 @@
 // @ts-check
 import { fr } from '../i18n/fr.js';
 import * as M from '../model.js';
-import { checkMechanism, checkSubstrate, named, parts, sameProducts, sameSet } from './check.js';
-import { NET, familyOf, fixes, outcome, zE } from './reactions.js';
+import { checkMechanism, checkSubstrate, label, named, parts, sameProducts, sameSet } from './check.js';
+import { NET, familyOf, fixes, outcome, substitution, zE } from './reactions.js';
 import { chiral } from './stereo.js';
 
 /**
@@ -42,15 +42,26 @@ function otherReaction(item, doc) {
   });
 }
 
+/**
+ * An alkane's halogenation products in %, as a minor one's message says them: the one drawn, by its name (no share
+ * when it is not one of them), and the major.
+ * @param {Item} item @param {string} name
+ */
+function shares(item, name) {
+  const all = (substitution(item.substrate, item.x) ?? []).map((p) => ({ name: label(p.g), share: Math.round(100 * p.share) }));
+  return { share: all.find((p) => p.name === name)?.share, major: all[0]?.name, majorShare: all[0]?.share };
+}
+
 /** The drawing against the expected mechanism: right, or the first thing wrong, said where it is. @param {Item} item @param {M.Doc} doc @returns {Answer} */
 export function answerMechanism(item, doc) {
-  const [f] = item.style === 'substrate' ? checkSubstrate(doc, item.answer, (d) => outcome(d, item.reaction), familyOf(item.reaction)) : checkMechanism(doc, item.answer, item.steps);
+  // An alkane's halogenation has a mechanism, hence no Substrat style.
+  const [f] = item.style === 'substrate' ? checkSubstrate(doc, item.answer, (d) => outcome(d, item.reaction), /** @type {'alkene' | 'alkyne'} */ (familyOf(item.reaction))) : checkMechanism(doc, item.answer, item.steps);
   if (!f) return { verdict: 'right', title: fr.exercise.right, lines: [], ids: [] };
   const { states, steps } = M.regions(item.answer.doc);
   const product = f.at === 'state' && f.step === states.length - 1;
   // A wrong product that another reaction gives: that reaction is named, rather than what is wrong with it.
   const other = product && item.style === 'product' && f.code !== 'steps' ? otherReaction(item, doc) : undefined;
-  const params = { ...f.params, reaction: item.reaction, last: product };
+  const params = { ...f.params, reaction: item.reaction, last: product, x: item.x, ...(f.code === 'isomer' && familyOf(item.reaction) === 'alkane' ? shares(item, String(f.params.name)) : {}) };
   const say = /** @type {Record<string, any>} */ (X.findings)[other ? 'otherReaction' : f.code];
   const text = other ? say({ ...params, other }) : typeof say === 'function' ? say(params) : say[/** @type {string} */ (f.role)](params);
   const { titles } = item.answer;

@@ -11,6 +11,12 @@ const count = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 const ELEMENTS = { Cl: 'le chlore', Br: 'le brome', I: 'l’iode', O: 'l’oxygène', C: 'le carbone' };
 /** @type {Record<string, string>} */
 const GROUPS = { Cl: 'Le Cl', Br: 'Le Br', I: 'L’I', O: 'Le groupe OH' };
+/** « de Cl• », « du radical ». @param {string} s */
+const de = (s) => (s.startsWith('un ') ? `du ${s.slice(3)}` : `de ${s}`);
+// The regioselectivity of a radical halogenation (6.3.2): a chlorination counts every kind of H (table 6.3), a
+// bromination goes by the most stable radical alone (figure 6.15).
+const CHLORINATION = 'chaque sorte de H compte, selon son nombre × la vitesse de formation de son radical (primaire 1,0 ; secondaire 3,8 ; tertiaire 5,0)';
+const STABLE = 'le radical le plus stable (tertiaire > secondaire > primaire)';
 
 export const fr = {
   appName: 'Doublet libre',
@@ -590,7 +596,11 @@ export const fr = {
       // A single electron forgotten or put on another atom (a radical, figure 7.12).
       /** @param {{single: string}} p */
       radical: ({ single }) => (single ? `${(ELEMENTS[single] ?? single).replace(/^le /, 'Le ').replace(/^l’/, 'L’')} porte un électron célibataire (un point) : c’est un radical.` : 'Cette espèce n’a pas d’électron célibataire.'),
-      radicalPosition: () => 'Le Br se lie au carbone de la double liaison qui porte le plus de H : l’électron célibataire reste sur le carbone le plus substitué, le radical le plus stable (anti-Markovnikov).',
+      // An alkane's radical (chapter 6): where X• takes the H, by the halogen's rule.
+      /** @param {{reaction?: string, x?: string}} p */
+      radicalPosition: ({ reaction, x }) => (reaction !== 'alkanehalogenation' ? 'Le Br se lie au carbone de la double liaison qui porte le plus de H : l’électron célibataire reste sur le carbone le plus substitué, le radical le plus stable (anti-Markovnikov).'
+        : x === 'Br' ? `Br• arrache le H qui donne ${STABLE} : la bromation est très régiosélective.`
+          : `${x}• arrache le H qui mène au produit majoritaire. En chloration, ${CHLORINATION}.`),
       /** @param {{name: string, last?: boolean}} p */
       missingSpecies: ({ name, last }) => (last ? `Il manque ${name || 'un produit'} parmi les produits.` : `Il manque ${name || 'une espèce'} : ce qui se forme à une étape reste dessiné jusqu’à ce qu’il réagisse.`),
       extraSpecies: () => 'Une espèce de trop : chacune vient de l’étape d’avant.',
@@ -607,8 +617,13 @@ export const fr = {
         ?? (charged.endsWith('-') ? `l’ion ${charged.slice(0, -1)}⁻ porte une charge −`
           : charged.endsWith('+') ? `${ELEMENTS[charged.slice(0, -1)] ?? charged} du pont, à deux liaisons, porte une charge +` : 'cette espèce n’en porte pas')}.`,
       // The same atoms bonded otherwise: said by the rule of the reaction.
-      /** @param {{name: string, group: string, reaction: string}} p */
-      isomer: ({ name, group, reaction }) => `${name ? `Votre produit : ${name}. ` : ''}${({
+      // An alkane's minor product (chapter 6): share and major, in %, for a chlorination; no share when it is not one of
+      // its products at all.
+      /** @param {{name: string, group: string, reaction: string, share?: number, major?: string, majorShare?: number}} p */
+      isomer: ({ name, group, reaction, share, major, majorShare }) => (reaction === 'alkanehalogenation' ? (share === undefined ? `Votre produit : ${name}. Un ${group} remplace un H de l’alcane : le squelette ne change pas.`
+        : group === 'Br' ? `Votre produit : ${name}. C’est un produit minoritaire : la bromation est très régiosélective. Br• arrache presque seulement le H qui donne ${STABLE}, peu importe le nombre de H.`
+          : `Votre produit : ${name} (${share} %). C’est un produit minoritaire : en chloration, ${CHLORINATION}. Le produit majoritaire : ${major} (${majorShare} %).`)
+        : `${name ? `Votre produit : ${name}. ` : ''}${({
         halogenation: `Un ${group} se lie à chacun des deux carbones de la double liaison.`,
         radical: 'Avec un peroxyde, le Br se lie au carbone de la double liaison qui porte le plus de H : le radical le plus stable se forme (anti-Markovnikov).',
         hydroboration: 'Le groupe OH se lie au carbone de la double liaison qui porte le plus de H (anti-Markovnikov).',
@@ -626,7 +641,7 @@ export const fr = {
         alkyneoxidation: 'La triple liaison se coupe : chacun de ses deux carbones devient celui d’un acide carboxylique.',
         alkynelindlar: 'Un H se lie à chaque carbone de la triple liaison, qui devient double : le squelette ne change pas.',
         alkynesodium: 'Un H se lie à chaque carbone de la triple liaison, qui devient double : le squelette ne change pas.',
-      })[reaction] ?? `${GROUPS[group] ?? group} se lie au carbone le plus substitué, celui du carbocation (Markovnikov).`}`,
+      })[reaction] ?? `${GROUPS[group] ?? group} se lie au carbone le plus substitué, celui du carbocation (Markovnikov).`}`),
       // The stereo a reaction fixes (stereo.js): on a ring, two centres by their wedges; from an alkyne, the C=C.
       /** @param {{reaction: string, group: string}} p */
       stereo: ({ reaction, group }) => ({
@@ -681,14 +696,16 @@ export const fr = {
         // electron of a radical toward the bond it forms; half, an electron of a bond toward that same new bond.
         /** @param {{el: string, bond: string}} p */
         homolysis: ({ el, bond }) => `Il manque la demi-flèche de la liaison ${bond} vers ${ELEMENTS[el] ?? el} : une liaison qui se rompt en deux radicaux laisse un électron à chaque atome.`,
-        /** @param {{source: string}} p */ radical: ({ source }) => `Il manque la demi-flèche de l’électron célibataire de ${source || 'ce radical'} vers la liaison qu’il forme.`,
+        /** @param {{source: string}} p */ radical: ({ source }) => `Il manque la demi-flèche de l’électron célibataire ${de(source || 'ce radical')} vers la liaison qu’il forme.`,
         /** @param {{bond: string}} p */ half: ({ bond }) => `Il manque la demi-flèche d’un électron de la liaison ${bond} vers la liaison en formation : chaque liaison nouvelle reçoit un électron de chaque côté.`,
       },
       wrongTarget: {
         /** @param {{el: string, bond: string}} p */ homolysis: ({ el, bond }) => `Un électron de la liaison ${bond} reste sur ${ELEMENTS[el] ?? el}.`,
-        /** @param {{source: string, el: string, target: string}} p */
-        radical: ({ source, el, target }) => (el === 'H' ? `L’électron célibataire de ${source || 'ce radical'} forme une liaison avec le H de ${target}.`
-          : `${source} se lie au carbone de la double liaison qui porte le plus de H : il se forme le radical le plus substitué, le plus stable (anti-Markovnikov).`),
+        // The single electron toward the H it takes; Br• toward an alkene's carbon (figure 7.12); an alkane's radical toward X₂.
+        /** @param {{source: string, el: string, target: string, reaction: string}} p */
+        radical: ({ source, el, target, reaction }) => (el === 'H' ? `L’électron célibataire ${de(source || 'ce radical')} forme une liaison avec le H de ${target}.`
+          : reaction === 'alkanehalogenation' ? `L’électron célibataire ${de(source || 'ce radical')} forme une liaison avec le ${el} le plus proche de ${target}.`
+            : `${source} se lie au carbone de la double liaison qui porte le plus de H : il se forme le radical le plus substitué, le plus stable (anti-Markovnikov).`),
         /** @param {{bond: string}} p */ half: ({ bond }) => `Un électron de la liaison ${bond} va vers la liaison en formation, rejoindre l’électron célibataire du radical.`,
         /** @param {{target: string, el: string}} p */
         pi: ({ target, el }) => (el === 'H' ? `Le doublet π attaque un H de ${target}, pauvre en électrons (δ+).` : `Le doublet π attaque le ${el} le plus proche de ${target}, rendu δ+ par induction.`),

@@ -10,7 +10,7 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'}) & {family?: 'alkyne'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true}) & {family?: 'alkyne' | 'alkane'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
  *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring, or as the cis or
  *   trans C=C of an alkyne added to once (fixes);
@@ -18,9 +18,11 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
  *   on an alkyne (family), add twice: each group twice, the bond single; reduce: H on each carbon until the bond is
  *   single; carbonyl: the C=O of an enol's tautomer on the carbon with more H (h) or on the other (c); cut: as an
  *   alkene's, each carbon taking one O more; extend: the acetylide ion of a terminal alkyne, then a halide or a
- *   carbonyl compound, which the table does not choose (no outcome)
+ *   carbonyl compound, which the table does not choose (no outcome); substitute: on an alkane (chapter 6), X in place
+ *   of an H, the major product of substitution()
  */
 export const NET = /** @type {Record<string, Net>} */ ({
+  alkanehalogenation: { family: 'alkane', substitute: true }, // figures 6.14, 6.15: Cl₂ or Br₂, hν ou Δ
   hx: { add: ['H', 'X'], cation: true }, // figure 7.6
   hydration: { add: ['H', 'OH'], cation: true }, // figure 7.14
   halogenation: { add: ['X', 'X'], stereo: 'anti' }, // figure 7.22: through the bridged ion, no carbocation to rearrange; anti (p. 333)
@@ -42,7 +44,7 @@ export const NET = /** @type {Record<string, Net>} */ ({
   alkynecarbonyl: { family: 'alkyne', extend: 'carbonyl' }, // p. 351: NaNH₂, then an aldehyde or a ketone, then H₃O⁺
 });
 
-/** Whether a reaction is an alkene's or an alkyne's. @param {string} reaction a key of NET */
+/** Whether a reaction is an alkane's, an alkene's or an alkyne's. @param {string} reaction a key of NET */
 export const familyOf = (reaction) => NET[reaction]?.family ?? 'alkene';
 
 const L = 40;
@@ -59,6 +61,7 @@ const carbons = (d, id) => M.neighbors(d, id).filter((n) => M.findAtom(d, n)?.el
  */
 export function addition(d, reaction) {
   const net = NET[reaction];
+  if ('substitute' in net) return null;
   // An alkene's reaction wants one C=C and no C≡C; an alkyne's one C≡C and no C=C.
   const order = net.family === 'alkyne' ? 3 : 2;
   const pis = d.bonds.filter((b) => b.order === order);
@@ -79,8 +82,45 @@ export function addition(d, reaction) {
  * @param {M.Doc} d @param {string} reaction a key of NET @param {string} [x] the halogen of HX
  */
 export function outcome(d, reaction, x = 'Br') {
+  if ('substitute' in NET[reaction]) return substitution(d, x)?.[0].doc ?? null;
   const a = addition(d, reaction);
   return a && !('extend' in NET[reaction]) ? made(d, NET[reaction], a.h, a.c, x) : null;
+}
+
+// How fast each radical forms in a chlorination at 25 °C, a primary one taken as 1 (table 6.3).
+const RATES = { primary: 1, secondary: 3.8, tertiary: 5 };
+
+/**
+ * The monohalogenation of an alkane (6.3.2): X in place of an H, on each carbon that has some. H are equivalent when
+ * they give the same product (p. 292): those products are one, their H added up. Each has its share: in a
+ * chlorination, its number of H × how fast its radical forms (example 6.2); in a bromination, the most stable
+ * radical's product alone (figure 6.15, 99 %). The major first; null when the molecule is not an alkane (only the H
+ * of an sp³ carbon, p. 291), or when the textbook would not decide: two shares alike in a chlorination, two
+ * products of the most stable radicals in a bromination (pentane's 2- and 3-bromopentane).
+ * Each product: its drawing (doc, g), the first carbon that gives it (c), its H, its radical's class, its share.
+ * @param {M.Doc} d @param {string} x Cl or Br
+ * @returns {{doc: M.Doc, g: import('../naming/graph.js').Graph, c: M.Atom, hs: number, cation: 'primary' | 'secondary' | 'tertiary', share: number}[] | null}
+ */
+export function substitution(d, x) {
+  if (!d.atoms.length || d.atoms.some((t) => t.element !== 'C') || d.bonds.some((b) => b.order !== 1)) return null;
+  /** @type {NonNullable<ReturnType<typeof substitution>>} */
+  const out = [];
+  for (const c of d.atoms) {
+    const hs = M.hydrogenCount(d, c);
+    if (!hs) continue;
+    const doc = structuredClone(d);
+    hang(doc, c.id, x);
+    const g = toGraph(doc), same = out.find((p) => sameMolecule(p.g, g));
+    if (same) { same.hs += hs; continue; }
+    out.push({ doc, c, hs, cation: /** @type {const} */ (['primary', 'primary', 'secondary', 'tertiary'])[carbons(d, c.id).length], share: 0, g });
+  }
+  const best = Math.max(...out.map((p) => RATES[p.cation]));
+  const weight = (/** @type {typeof out[number]} */ p) => (x === 'Br' ? (RATES[p.cation] === best ? 1 : 0) : p.hs * RATES[p.cation]);
+  const total = out.reduce((s, p) => s + weight(p), 0);
+  for (const p of out) p.share = weight(p) / total;
+  out.sort((p, q) => q.share - p.share);
+  if (out.length > 1 && Math.abs(out[0].share - out[1].share) < 1e-9) return null;
+  return out;
 }
 
 /**
