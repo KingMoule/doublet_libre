@@ -78,7 +78,7 @@ const KINDS = {
     /** Two menus, the reaction and the style. @param {string} level @returns {Menu[]} */
     menus: (level) => {
       const [r, s] = level.split('-');
-      // The reactions under two headings, those of the alkenes and those of the alkynes.
+      // The reactions under the heading of their family: alkanes, alkenes, alkynes.
       const reactions = named(MX.reactions, REACTIONS).map(([v, name]) => /** @type {[string, string, string]} */ ([v, name, MX.families[familyOf(v)]]));
       return [{ id: 'ex-reaction', label: MX.reactionMenu, value: r, options: reactions }, { id: 'ex-style', label: MX.styleMenu, value: s, options: named(MX.levels, stylesOf(r)) }];
     },

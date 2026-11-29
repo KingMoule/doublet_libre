@@ -88,7 +88,7 @@ export function outcome(d, reaction, x = 'Br') {
 }
 
 // How fast each radical forms in a chlorination at 25 °C, a primary one taken as 1 (table 6.3).
-const RATES = { primary: 1, secondary: 3.8, tertiary: 5 };
+export const RATES = { primary: 1, secondary: 3.8, tertiary: 5 };
 
 /**
  * The monohalogenation of an alkane (6.3.2): X in place of an H, on each carbon that has some. H are equivalent when

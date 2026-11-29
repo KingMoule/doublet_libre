@@ -205,6 +205,7 @@ export const fr = {
       'Mécanismes, alcynes : l’addition de HX à compléter, 1 ou 2 éq., sur deux lignes comme la figure 7.35, celle de Br₂ (l’ion ponté à la première addition, un carbocation à la deuxième), l’hydratation suivie de la tautomérie de l’énol, et l’ion acétylure qui allonge la chaîne par un halogénure ou par un aldéhyde ou une cétone ; hydrogénation, hydroboration-oxydation et oxydation, sous leur propre en-tête du menu Réaction. Les acides ont maintenant leur nom (acide propanoïque).',
       'Mécanismes, stéréo sur un cycle : H₂, l’hydroboration et KMnO₄ dilué s’additionnent du même côté (syn), X₂ de part et d’autre (anti). Montrez-le par des coins pleins et hachés (outil Liaison), le cycle à plat ; un seul énantiomère suffit. Simple sur un coin le rend simple.',
       'Mécanismes, alcynes réduits à moitié : le catalyseur de Lindlar donne l’alcène cis, Na dans NH₃ l’alcène trans (figure 7.37), nommés (Z) ou (E) ; la géométrie de l’alcène est corrigée, comme celle du dibromoalcène de Br₂ à 1 éq.',
+      'Mécanismes, alcanes : l’halogénation radicalaire (chapitre 6), Cl₂ et Br₂ en alternance, en demi-flèches sur trois lignes (amorçage, propagation). Dessinez le produit majoritaire : la chloration compte chaque sorte de H (nombre × vitesse 1,0 ; 3,8 ; 5,0), la bromation passe par le radical le plus stable ; un produit minoritaire a son retour, et la solution donne les pourcentages.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -385,8 +386,9 @@ export const fr = {
     // The two menus of the panel: the reaction, then the style.
     reactionMenu: 'Réaction', styleMenu: 'Style',
     // The headings of the Réaction menu.
-    families: { alkene: 'Alcènes', alkyne: 'Alcynes' },
+    families: { alkane: 'Alcanes', alkene: 'Alcènes', alkyne: 'Alcynes' },
     reactions: {
+      alkanehalogenation: 'Halogénation radicalaire',
       hx: 'Addition de HX', hydration: 'Hydratation acide', halogenation: 'Addition de X₂', radical: 'Hydrobromation radicalaire', hydroboration: 'Hydroboration-oxydation', hydrogenation: 'Hydrogénation catalytique',
       dihydroxylation: 'Oxydation douce (KMnO₄ dilué)', ozonolysis: 'Ozonolyse réductrice', cleavage: 'Oxydation forte (coupure)',
       alkynehx: 'Addition de HX', alkynehalogenation: 'Addition de Br₂', alkynehydration: 'Hydratation des alcynes',
@@ -395,6 +397,7 @@ export const fr = {
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
+      alkanehalogenation: 'de l’halogénation radicalaire',
       hx: 'de l’addition de HX', hydration: 'de l’hydratation acide', halogenation: 'de l’addition de X₂', radical: 'de l’hydrobromation radicalaire', hydroboration: 'de l’hydroboration-oxydation', hydrogenation: 'de l’hydrogénation',
       dihydroxylation: 'de l’oxydation douce', ozonolysis: 'de l’ozonolyse réductrice', cleavage: 'de l’oxydation forte',
       alkynehx: 'de l’addition de HX', alkynehalogenation: 'de l’addition de Br₂', alkynehydration: 'de l’hydratation',
@@ -536,6 +539,26 @@ export const fr = {
         product: (product) => `En milieu acide, avec HgSO₄, l’eau s’additionne sur la triple liaison selon Markovnikov : le groupe OH va sur le carbone qui porte le moins de H. L’énol formé se réarrange en cétone (tautomérie). Produit : ${product}.`,
       },
       // HBr with a peroxide, as figure 7.12 tells it.
+      // An alkane's radical halogenation (figures 6.9, 6.10), then why its product is the major one (6.3.2).
+      alkane: {
+        /** @param {string} x */
+        initiation: (x) => `Amorçage : la lumière (hν) ou la chaleur (Δ) rompt la liaison ${x}–${x} ; chaque ${x} en garde un électron : deux radicaux ${x}• (rupture homolytique).`,
+        /** @param {string} x @param {string} cation */
+        first: (x, cation) => `Propagation, étape 1 : ${x}• arrache un H de l’alcane. La nouvelle liaison H–${x} reçoit un électron de chaque côté : l’électron célibataire de ${x}• et un électron de la liaison C–H ; l’autre électron reste sur le carbone : un radical ${cation}.`,
+        /** @param {string} x @param {string} product */
+        second: (x, product) => `Propagation, étape 2 : le radical arrache un ${x} de ${x}₂ ; la liaison C–${x} reçoit l’électron célibataire du radical et un électron de la liaison ${x}–${x}, et ${x}• est régénéré : la chaîne continue. Produit majoritaire : ${product}. La terminaison, deux radicaux qui se combinent, arrête la chaîne.`,
+        /** @param {string} x @param {string} product */
+        product: (x, product) => `Un ${x} remplace un H de l’alcane (substitution radicalaire) ; il se forme aussi H–${x}. Produit majoritaire : ${product}.`,
+        same: 'Tous les H de l’alcane sont équivalents : un seul produit.',
+        // Example 6.2: each kind of H, its number × its radical's rate; then each product's share.
+        /** @param {{hs: number, cation: string, rate: number}[]} kinds @param {{name: string, share: number}[]} products */
+        chlorination: (kinds, products) => {
+          const comma = (/** @type {number} */ n) => n.toFixed(1).replace('.', ',');
+          const total = kinds.reduce((s, k) => s + k.hs * k.rate, 0);
+          return `En chloration, ${CHLORINATION} : ${kinds.map((k) => `${k.hs} H ${k.cation}${k.hs > 1 ? 's' : ''} × ${comma(k.rate)} = ${comma(k.hs * k.rate)}`).join(' ; ')} ; total ${comma(total)}. ${products.map((p) => `${p.name} : ${p.share} %`).join(' ; ')}.`;
+        },
+        bromination: `La bromation est très régiosélective : Br• arrache presque seulement le H qui donne ${STABLE}, peu importe le nombre de H (99 % pour le 2-méthylpropane, figure 6.15).`,
+      },
       radical: {
         initiation: () => 'Amorçage : la lumière ou la chaleur rompt la liaison O–O du peroxyde, faible ; chaque oxygène garde un électron de la liaison (demi-flèches) : il se forme deux radicaux RO•.',
         first: () => 'Propagation, étape 1 : RO• arrache le H de HBr. La nouvelle liaison O–H reçoit un électron de chaque côté : l’électron célibataire de RO• et un électron de la liaison H–Br ; l’autre électron reste sur le Br, qui devient le radical Br•.',

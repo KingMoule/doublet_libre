@@ -112,6 +112,15 @@ const BUILD = {
     }
     return d;
   },
+  // Not a level: a chain of 3 to 6 carbons with up to 2 methyls, or a ring of 5 or 6 with up to 1, for the radical
+  // halogenation of the mechanism exercises (chapter 6: propane, butane, 2-méthylpropane, cyclopentane…).
+  simpleAlkanes: (r) => {
+    const d = M.emptyDoc();
+    const isRing = r() < 0.25;
+    const ids = isRing ? ring(d, int(r, 5, 6)) : chain(d, int(r, 3, 6));
+    for (let k = int(r, 0, isRing ? 1 : 2); k > 0; k--) attach(d, pick(r, free(d, isRing ? ids : ids.slice(1, -1))), 'C');
+    return d;
+  },
   // 2.5.4: 1 or 2 double bonds, never side by side, in a chain of 2 to 8 carbons or a ring of 5 to 7, with up to 2 branches.
   alkenes: (r) => {
     const d = M.emptyDoc();

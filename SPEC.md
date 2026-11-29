@@ -100,6 +100,18 @@ Le menu Exercice ouvre aussi Mécanismes : des mécanismes à compléter, sur le
   
   Chaque liaison nouvelle reçoit deux demi-flèches, une de chaque côté. Une espèce dessinée deux fois au lieu de son coefficient a son retour. Les messages disent l'étape par son titre (« Propagation, étape 2 : … »).
 
+Les **alcanes** (chapitre 6) ont un mécanisme à compléter, sous leur propre en-tête, le premier du menu Réaction : l'**halogénation radicalaire**, Cl₂ et Br₂ un numéro sur deux, « 2-méthylpropane + Cl₂ (hν ou Δ) ». Un X remplace un H ; des H sont équivalents s'ils mènent au même produit (p. 292). Le produit majoritaire (`substitution`, `src/mechanism/reactions.js`) :
+- en chloration, chaque sorte de H compte : son nombre × la vitesse de formation de son radical, 1,0 (primaire), 3,8 (secondaire) ou 5,0 (tertiaire) (tableau 6.3, exemple 6.2) ; 2-méthylpropane → 64 % de 1-chloro-2-méthylpropane (figure 6.14) ;
+- en bromation, le produit du radical le plus stable seul, peu importe le nombre de H (figure 6.15, 99 %) ;
+- un alcane est écarté quand le manuel ne trancherait pas : deux parts égales en chloration (hexane), deux produits de radicaux de la classe la plus stable en bromation (pentane).
+
+Le mécanisme va vers le produit majoritaire, sur trois lignes titrées comme les figures 6.9 et 6.10 ; la terminaison est dite dans la solution, pas demandée (plusieurs combinaisons de radicaux sont justes) :
+- Amorçage : X–X, hν ou Δ, → 2 X• ;
+- Propagation, étape 1 : l'alcane, le H qui part dessiné sur son carbone (figure 6.13), + X• → le radical + H–X ;
+- Propagation, étape 2 : le radical + X–X → le produit, X à la place du H, + X•.
+
+Aux styles Flèches, Structures et Complet, ce H et le radical qui ouvre la troisième ligne montrent le carbone choisi : le majoritaire se trouve au style Produit, où H–X à côté du produit est accepté sans être exigé (figure 6.4). Un produit minoritaire a son retour, avec son pourcentage en chloration ; la solution donne le calcul de l'exemple 6.2 et la part de chaque produit. Les alcanes viennent d'une petite recette du générateur de nomenclature, hors de ses niveaux : une chaîne de 3 à 6 carbones et jusqu'à 2 méthyles, ou un cycle de 5 ou 6 et jusqu'à 1 méthyle. En chloration, un alcane dont un produit ne se nomme pas sans parenthèses est remplacé : la solution les nomme tous.
+
 Les réactions dont le cours ne demande pas le mécanisme se font en **réaction globale**. Le manuel écrit leurs conditions sur la flèche :
 - **hydroboration-oxydation**, « 1) BH₃ 2) H₂O₂, OH⁻ », anti-Markovnikov (figure 7.15) ;
 - **hydrogénation catalytique**, « H₂, Pt » (figure 7.19) ;
@@ -226,3 +238,4 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 17 | Hydrobromation radicalaire (figure 7.12) : mécanisme sur plusieurs lignes, électrons célibataires et demi-flèches dans la correction, atome R, coefficient (2 RO•), titres des étapes, générateur | La figure 7.12 construite à la main, chaque oubli typique avec son retour ; chaque mécanisme généré passe sa propre correction ; un numéro Flèches fait dans l'app, avec une flèche pleine au lieu d'une demi-flèche | faite |
 | 18 | Alcynes : substrats dessinés droits, réactions sans mécanisme (hydrogénation, hydroboration, oxydation), menu Réaction en deux en-têtes ; puis HX et Br₂ (1 ou 2 éq.), l'hydratation avec la tautomérie, l'ion acétylure et l'élongation | Chaque produit construit d'après sa figure ; un mauvais alcyne en Substrat avec son retour, dans l'app ; puis chaque mécanisme à la main avant son générateur | faite |
 | 19 | Stéréo des additions : syn et anti sur un cycle, montrés par des coins (H₂, BH₃ et KMnO₄ syn, X₂ anti) ; cis et trans des alcènes tirés des alcynes (Lindlar, Na/NH₃, Br₂ à 1 éq.) | Les figures 7.21 et 7.37 construites à la main, un produit dessiné de plusieurs façons juste, l'autre isomère faux ; chaque numéro généré passe sa propre correction ; dans l'app, un produit cis au lieu de trans, à plat, et un coin à l'envers, avec leur retour ; l'alcène trans pour Lindlar, et Na/NH₃ choisi pour un produit de Lindlar | faite |
+| 20 | Halogénation radicalaire des alcanes (chapitre 6) : produit majoritaire en chloration (nombre de H × vitesse du radical) et en bromation (radical le plus stable), mécanisme en demi-flèches sur trois lignes, espèce facultative (H–X), recette d'alcanes, en-tête Alcanes du menu | Les figures 6.6, 6.7, 6.13 à 6.15 et l'exemple 6.2 construits à la main, chaque erreur avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, un minoritaire avec son pourcentage, le majoritaire avec ou sans H–Cl, les demi-flèches tracées | faite |

@@ -2,7 +2,7 @@
 import { fr } from '../i18n/fr.js';
 import * as M from '../model.js';
 import { checkMechanism, checkSubstrate, label, named, parts, sameProducts, sameSet } from './check.js';
-import { NET, familyOf, fixes, outcome, substitution, zE } from './reactions.js';
+import { NET, RATES, familyOf, fixes, outcome, substitution, zE } from './reactions.js';
 import { chiral } from './stereo.js';
 
 /**
@@ -69,13 +69,27 @@ export function answerMechanism(item, doc) {
   return { verdict: 'wrong', title: X.wrong, lines: [where ? `${where} : ${text}` : text], ids: f.ids };
 }
 
+/**
+ * Why an alkane's halogenation gives its product: one product when all its H are equivalent (figure 6.7); for a
+ * chlorination, each kind of H by its number × its radical's rate, and each product's share (example 6.2); for a
+ * bromination, the most stable radical (figure 6.15).
+ * @param {Item} item
+ */
+function regioselectivity({ substrate, x }) {
+  const S = X.solution, all = substitution(substrate, x) ?? [];
+  if (all.length === 1) return S.alkane.same;
+  if (x === 'Br') return S.alkane.bromination;
+  return S.alkane.chlorination(all.map((p) => ({ hs: p.hs, cation: S.cations[p.cation], rate: RATES[p.cation] })), all.map((p) => ({ name: label(p.g), share: Math.round(100 * p.share) })));
+}
+
 /** The whole mechanism, and how it goes, step by step; a global reaction in a sentence, and the way back to its alkene. @param {Item} item */
 export function solution(item) {
   const { x, product, style, reaction } = item;
   const S = X.solution, cation = S.cations[item.cation];
   const net = NET[reaction];
   const short = style === 'product';
-  const steps = reaction === 'hx' ? (short ? [S.hx.product(x, product)] : [S.hx.first(x, cation), S.hx.second(x, product)])
+  const steps = reaction === 'alkanehalogenation' ? [...(short ? [S.alkane.product(x, product)] : [S.alkane.initiation(x), S.alkane.first(x, cation), S.alkane.second(x, product)]), regioselectivity(item)]
+    : reaction === 'hx' ?(short ? [S.hx.product(x, product)] : [S.hx.first(x, cation), S.hx.second(x, product)])
     : reaction === 'hydration' ? (short ? [S.hydration.product(product)] : [S.hydration.first(cation), S.hydration.second(), S.hydration.third(product)])
       : reaction === 'halogenation' ? (short ? [S.halogenation.product(x, product)] : [S.halogenation.first(x), S.halogenation.second(x), S.halogenation.third(x, product)])
         : reaction === 'radical' ? (short ? [S.radical.product(product)] : [S.radical.initiation(), S.radical.first(), S.radical.second(cation, product)])
