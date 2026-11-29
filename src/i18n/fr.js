@@ -711,6 +711,8 @@ export const fr = {
         alkynehalogenation: 'La première addition de Br₂ est anti : les deux Br se retrouvent de part et d’autre de la double liaison (trans).',
         alkynelindlar: 'Le catalyseur de Lindlar additionne les deux H du même côté de la triple liaison (addition syn) : l’alcène cis.',
         alkynesodium: 'Na dans NH₃ additionne les deux H de part et d’autre de la triple liaison (addition anti) : l’alcène trans.',
+        e2: 'L’isomère E est majoritaire : les groupes de plus haute priorité de part et d’autre de la double liaison, avec moins d’interactions gauches entre les plus volumineux (figure 9.21).',
+        e1: 'L’isomère E est majoritaire : les groupes de plus haute priorité de part et d’autre de la double liaison, avec moins d’interactions gauches entre les plus volumineux (figure 9.21).',
       })[reaction] ?? 'Vérifiez de quel côté va chaque groupe ajouté.',
       stereoMissing: () => 'Deux centres stéréogènes se forment sur le cycle : montrez avec les coins de l’outil Liaison de quel côté du cycle va chaque groupe.',
       wedgeBackwards: () => 'Le bout étroit d’un coin va sur le centre stéréogène, le carbone du cycle (ST-0.3) : touchez le coin avec ce même coin de l’outil Liaison pour le retourner.',

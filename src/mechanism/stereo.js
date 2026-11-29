@@ -41,7 +41,7 @@ function hand(d, id, around) {
  * either side (trans), 0 when one is drawn in line with it.
  * @param {M.Doc} d @param {string} a @param {string} b @param {string} p @param {string} q
  */
-function side(d, a, b, p, q) {
+export function side(d, a, b, p, q) {
   const [A, B, P, Q] = [a, b, p, q].map((id) => /** @type {M.Atom} */ (M.findAtom(d, id)));
   const of = (/** @type {M.Atom} */ s) => { const z = (B.x - A.x) * (s.y - A.y) - (B.y - A.y) * (s.x - A.x); return Math.abs(z) < 1e-6 ? 0 : Math.sign(z); };
   return of(P) * of(Q);
