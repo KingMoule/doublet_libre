@@ -371,11 +371,13 @@ function drawHalogen({ d, a, x, short }) {
  * leaves drawn on its carbon (figure 6.13), + X• → the radical + H–X; propagation, étape 2, the radical + X–X → the
  * product, X where the H was, + X•. A new bond takes an electron from each side (two half arrows to it). Short: the
  * alkane + X–X, hν ou Δ over the arrow, → the product + H–X, which may be left out (figure 6.4). Null for a
- * chlorination whose minor products the namer leaves out: the solution names them all.
+ * chlorination whose minor products the namer leaves out: the solution names them all; and, short, for an alkane
+ * whose H are all equivalent: one product, no major one to choose (figure 6.7).
  * @param {Draft} draft @returns {Mechanism | null}
  */
 function drawSubstitution({ d, a, x, short }) {
-  if (x === 'Cl' && substitution(d, x)?.some((p) => !label(p.g))) return null;
+  const all = /** @type {NonNullable<ReturnType<typeof substitution>>} */ (substitution(d, x));
+  if ((x === 'Cl' && all.some((p) => !label(p.g))) || (short && all.length === 1)) return null;
   const R = fr.mechanism.radical, held = { el: x, charge: 0, pairs: 3 };
   if (short) {
     const p = pen(d, a);
