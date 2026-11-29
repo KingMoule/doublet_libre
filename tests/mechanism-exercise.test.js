@@ -17,8 +17,9 @@ test('a level is a reaction and a style; a series is ten different alkenes, the 
   assert.deepEqual(LEVELS.slice(0, 2), ['alkanehalogenation-progressive', 'alkanehalogenation-arrows']);
   assert.ok(LEVELS.includes('hydration-product'));
   for (const level of LEVELS) assert.equal(series(level, 42).items.length, 10);
-  // A series' link (#mecanisme-hydration-arrows-4821) reads letters only: editor.js, openLink.
-  for (const level of LEVELS) assert.match(level, /^[a-z]+-[a-z]+$/);
+  // A series' link (#mecanisme-hydration-arrows-4821, #mecanisme-sn2-arrows-4821) reads letters, a digit after the
+  // reaction's at most: editor.js, openLink.
+  for (const level of LEVELS) assert.match(level, /^[a-z]+\d?-[a-z]+$/);
   const names = (/** @type {number} */ s) => series('hydration-progressive', s).items.map((i) => i.alkene);
   assert.deepEqual(names(7), names(7));
   assert.equal(new Set(names(7)).size, 10);

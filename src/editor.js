@@ -1688,10 +1688,10 @@ export function startEditor(root) {
   render();
   fit();
   setMode('mechanism');
-  // A series' link (#exercice-alkanes-4821, #mecanisme-hydration-arrows-4821) opens that series, the same for everyone,
-  // on load or pasted later.
+  // A series' link (#exercice-alkanes-4821, #mecanisme-hydration-arrows-4821, #mecanisme-sn2-arrows-4821) opens that
+  // series, the same for everyone, on load or pasted later.
   const openLink = () => {
-    const link = /^#(exercice|mecanisme)-([a-z]+(?:-[a-z]+)?)-(\d+)$/.exec(location.hash);
+    const link = /^#(exercice|mecanisme)-([a-z]+\d?(?:-[a-z]+)?)-(\d+)$/.exec(location.hash);
     const kind = /** @type {Kind} */ (link?.[1] === 'mecanisme' ? 'mechanism' : 'naming');
     if (!link || !KINDS[kind].levels.includes(link[2])) return;
     const [level, seed] = [link[2], Number(link[3])];

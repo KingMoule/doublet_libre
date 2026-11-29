@@ -6,7 +6,9 @@ import { checkMechanism } from '../src/mechanism/check.js';
 import { fromSmiles, toGraph } from '../src/naming/graph.js';
 import { nameOf } from '../src/naming/namer.js';
 import { NET, familyOf, outcome } from '../src/mechanism/reactions.js';
-import { answerMechanism } from '../src/mechanism/exercise.js';
+import { answerMechanism, solution } from '../src/mechanism/exercise.js';
+import { LEVELS, REACTIONS, series } from '../src/mechanism/generate.js';
+import { fr } from '../src/i18n/fr.js';
 
 /** A molecule written in SMILES as a drawing, its atoms one bond apart (where they are does not matter here). @param {string} smiles */
 function drawn(smiles) {
@@ -148,4 +150,77 @@ test('figure 9.11: the SN1 checks as drawn, Br⁻ kept or not past its step; eac
     /** @type {M.Atom} */ (M.findAtom(d, sn1.ids.cp.id)).charge = 0;
     /** @type {M.Atom} */ (M.findAtom(d, M.neighbors(d, sn1.ids.cp.id)[0])).charge = 1;
   }), 'Après l’étape 1 : La charge + est sur le carbone qui portait l’halogène : la liaison C–X est partie avec son doublet.');
+});
+
+const SEEDS = [1, 2, 3, 4, 5];
+const generated = ['sn2', 'sn1'].flatMap((r) => SEEDS.flatMap((s) => series(`${r}-progressive`, s).items));
+
+test('the halides come after the alkynes, under their own heading, with the styles of a mechanism', () => {
+  assert.ok(REACTIONS.indexOf('sn2') > REACTIONS.indexOf('alkyneoxidation'));
+  assert.deepEqual(REACTIONS.slice(REACTIONS.indexOf('sn2'), REACTIONS.indexOf('sn2') + 2), ['sn2', 'sn1']);
+  assert.equal(fr.mechanism.families.halide, 'Composés halogénés');
+  for (const s of ['progressive', 'arrows', 'structures', 'complete', 'product']) assert.ok(LEVELS.includes(`sn2-${s}`) && LEVELS.includes(`sn1-${s}`), s);
+});
+
+test('each generated SN2 and SN1 passes its own check, drawn as the app draws: bonds of 40, nothing on top of anything', () => {
+  assert.equal(generated.length, 100);
+  for (const { answer, alkene } of generated) {
+    assert.deepEqual(checkMechanism(answer.doc, answer), [], alkene);
+    const at = (/** @type {string} */ id) => /** @type {M.Atom} */ (M.findAtom(answer.doc, id));
+    for (const b of answer.doc.bonds) assert.ok(Math.abs(Math.hypot(at(b.a).x - at(b.b).x, at(b.a).y - at(b.b).y) - 40) < 0.5, alkene);
+    for (const [i, p] of answer.doc.atoms.entries()) for (const q of answer.doc.atoms.slice(i + 1)) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 30, alkene);
+  }
+});
+
+test('SN2: the nucleophile takes turns, on methyl, primary and secondary halides, in one step (figure 9.8)', () => {
+  const items = SEEDS.flatMap((s) => series('sn2-arrows', s).items);
+  assert.deepEqual(new Set(items.map((i) => i.x)), new Set(['OH', 'OCH3', 'I', 'OCH2CH3']));
+  assert.ok(items.every((i) => ['methyl', 'primary', 'secondary'].includes(i.cation)));
+  assert.ok(items.every((i) => /^(NaOH \(DMSO\)|CH₃ONa \(DMF\)|NaI \(acétone\)|CH₃CH₂ONa \(DMF\))$/.test(i.reagent)), items.map((i) => i.reagent).join());
+  assert.ok(items.every((i) => i.answer.doc.reactionArrows.length === 1 && Object.values(i.answer.roles).join() === 'sn2,leaving'));
+  // I⁻ never on an iodide.
+  assert.ok(items.every((i) => i.x !== 'I' || !i.substrate.atoms.some((t) => t.element === 'I')));
+});
+
+test('SN1: water or an alcohol, the solvent, on secondary and tertiary halides, in three steps (figure 9.11)', () => {
+  const items = SEEDS.flatMap((s) => series('sn1-arrows', s).items);
+  assert.deepEqual(new Set(items.map((i) => i.reagent)), new Set(['H₂O', 'CH₃OH', 'CH₃CH₂OH']));
+  assert.ok(items.every((i) => ['secondary', 'tertiary'].includes(i.cation)));
+  for (const i of items) {
+    assert.deepEqual(i.answer.doc.reactionArrows.map((r) => r.above), ['Étape lente', 'Étape rapide', 'Étape rapide'], i.alkene);
+    assert.deepEqual(Object.values(i.answer.roles), ['ionization', 'attack', 'base', 'leaving'], i.alkene);
+    assert.match(i.product, i.reagent === 'H₂O' ? /ol$/ : /oxy/, i.alkene);
+  }
+});
+
+test('Produit: the reactants and the arrow; the product to draw, X⁻ (and the solvent’s acid) beside it or not', () => {
+  for (const r of ['sn2', 'sn1']) {
+    const it = series(`${r}-product`, 2).items[0];
+    assert.equal(it.given.reactionArrows.length, 1, r);
+    assert.deepEqual(checkMechanism(it.answer.doc, it.answer), [], r);
+    const bare = structuredClone(it.answer.doc);
+    for (const id of it.answer.optional ?? []) M.removeAtom(bare, id);
+    assert.ok((it.answer.optional ?? []).length > 0, r);
+    assert.deepEqual(checkMechanism(bare, it.answer), [], r);
+  }
+});
+
+test('the solution says each step, and what a stereocentre would do (figures 9.9 and 9.12)', () => {
+  const two = solution(series('sn2-complete', 1).items[0]).steps;
+  assert.equal(two.length, 2);
+  assert.ok(two[0].includes('SN2') && two[1].includes('inversion'));
+  const one = solution(series('sn1-complete', 1).items[0]).steps;
+  assert.equal(one.length, 4);
+  assert.ok(one[0].includes('carbocation') && one[1].includes('oxonium') && one[2].includes('base') && one[3].includes('racémique'));
+});
+
+test('a species named in a message elides and opens its sentence: « d’éthanol », « Éthanol, la base »', () => {
+  const it = /** @type {import('../src/mechanism/generate.js').Item} */ (SEEDS.flatMap((s) => series('sn1-arrows', s).items).find((i) => i.reagent === 'CH₃CH₂OH'));
+  const base = Object.values(it.answer.roles).indexOf('base');
+  const d = structuredClone(it.answer.doc);
+  d.curvedArrows.splice(base, 1);
+  assert.equal(answerMechanism(it, d).lines[0], 'Étape 3 : Il manque la flèche d’un doublet d’éthanol (la base, le solvant) vers un H de l’ion oxonium.');
+  const w = structuredClone(it.answer.doc);
+  w.curvedArrows[base].to = { atom: /** @type {M.Atom} */ (w.atoms.find((t) => t.element === 'O' && t.charge === 1)).id };
+  assert.match(answerMechanism(it, w).lines[0], /^Étape 3 : Éthanol, la base, arrache un H/);
 });

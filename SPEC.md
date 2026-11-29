@@ -161,12 +161,12 @@ Na⁺ n'est pas dessiné (p. 407). La stéréo n'est pas demandée : la solution
 **Substitution nucléophile d'ordre 2** (figure 9.8)
 - Une étape : le doublet du nucléophile va vers le carbone lié à X (rôle `sn2`), et la liaison C–X vers X.
 - Substrats : un composé méthylique, primaire ou secondaire ; X = Cl, Br ou I.
-- Nucléophiles, avec leurs conditions comme le manuel les écrit :
-  - « NaOH, DMSO » → l'alcool ;
-  - « CH₃ONa, DMF » ou « CH₃CH₂ONa, DMF » → l'éther ;
-  - « NaI, acétone » → l'iodoalcane, sur un chlorure ou un bromure ;
-  - « NaCN, DMSO » → le nitrile ;
-  - « NaSH, DMF » → le thiol ;
+- Nucléophiles, avec leurs conditions comme le titre les écrit : le réactif, puis son solvant polaire aprotique, seul écrit sur la flèche (le nucléophile y est dessiné, sans Na⁺) :
+  - « NaOH (DMSO) » → l'alcool ;
+  - « CH₃ONa (DMF) » ou « CH₃CH₂ONa (DMF) » → l'éther ;
+  - « NaI (acétone) » → l'iodoalcane, sur un chlorure ou un bromure ;
+  - « NaCN (DMSO) » → le nitrile ;
+  - « NaSH (DMF) » → le thiol ;
   - « NH₃ (excès) », en deux étapes (exemples 9.1 et 9.2) : l'ion alkylammonium + X⁻, puis NH₃ le déprotone → l'amine + NH₄⁺.
 
 **Substitution nucléophile d'ordre 1** (figure 9.11)
@@ -176,6 +176,11 @@ Na⁺ n'est pas dessiné (p. 407). La stéréo n'est pas demandée : la solution
   - le solvant, comme base, le déprotone → l'alcool ou l'éther, et l'acide conjugué du solvant (rapide).
 - Conditions : « H₂O », « CH₃OH » ou « CH₃CH₂OH » (solvolyse).
 - Substrats : un tertiaire ou un secondaire.
+
+**Dessin des substitutions**
+- Le composé halogéné est tourné autour de son carbone, la liaison C–X vers la droite. En SN2, le nucléophile, à gauche, attaque du côté opposé à X (figure 9.8). Un substrat dont un autre atome dépasse X à droite est écarté : les flèches le traverseraient.
+- X⁻ reste dessiné jusqu'aux produits ; après son étape, il est facultatif.
+- Au style Produit, X⁻ et l'acide conjugué du solvant sont facultatifs à côté du produit.
 
 **Élimination d'ordre 2** (figure 9.17)
 - Une étape, trois flèches : le doublet de la base vers un H d'un carbone β, la liaison C–H vers la liaison C–C (elle devient π), la liaison C–X vers X → l'alcène + l'acide conjugué de la base + X⁻.
@@ -320,7 +325,7 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 18 | Alcynes : substrats dessinés droits, réactions sans mécanisme (hydrogénation, hydroboration, oxydation), menu Réaction en deux en-têtes ; puis HX et Br₂ (1 ou 2 éq.), l'hydratation avec la tautomérie, l'ion acétylure et l'élongation | Chaque produit construit d'après sa figure ; un mauvais alcyne en Substrat avec son retour, dans l'app ; puis chaque mécanisme à la main avant son générateur | faite |
 | 19 | Stéréo des additions : syn et anti sur un cycle, montrés par des coins (H₂, BH₃ et KMnO₄ syn, X₂ anti) ; cis et trans des alcènes tirés des alcynes (Lindlar, Na/NH₃, Br₂ à 1 éq.) | Les figures 7.21 et 7.37 construites à la main, un produit dessiné de plusieurs façons juste, l'autre isomère faux ; chaque numéro généré passe sa propre correction ; dans l'app, un produit cis au lieu de trans, à plat, et un coin à l'envers, avec leur retour ; l'alcène trans pour Lindlar, et Na/NH₃ choisi pour un produit de Lindlar | faite |
 | 20 | Halogénation radicalaire des alcanes (chapitre 6) : produit majoritaire en chloration (nombre de H × vitesse du radical) et en bromation (radical le plus stable), mécanisme en demi-flèches sur trois lignes, espèce facultative (H–X), recette d'alcanes, en-tête Alcanes du menu | Les figures 6.6, 6.7, 6.13 à 6.15 et l'exemple 6.2 construits à la main, chaque erreur avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, un minoritaire avec son pourcentage, le majoritaire avec ou sans H–Cl, les demi-flèches tracées | faite |
-| 21 | Composés halogénés, SN2 et SN1 (OH⁻, RO⁻, I⁻ ; H₂O, alcools) : famille et en-tête du menu Réaction, recette de composés halogénés | Les figures 9.8 et 9.11 construites à la main, chaque oubli avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, une SN2 et une SN1 faites aux flèches | à faire |
+| 21 | Composés halogénés, SN2 et SN1 (OH⁻, RO⁻, I⁻ ; H₂O, alcools) : famille et en-tête du menu Réaction, recette de composés halogénés | Les figures 9.8 et 9.11 construites à la main, chaque oubli avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, une SN2 et une SN1 faites aux flèches | faite |
 | 22 | Nommeur : nitriles, thiols, amines (annexe C) ; SN2 par CN⁻, HS⁻ et NH₃ (l'ammonium, puis l'amine) | Les noms de l'annexe C en SMILES dans les tests ; l'exemple 9.2 construit à la main | à faire |
 | 23 | E2 et E1 : règle de Zaïtsev, l'isomère E (règles CIP), leur Progressif 2/2/2/4 | Les figures 9.17, 9.21, 9.23 et 9.24 construites à la main ; chaque numéro Produit offre deux alcènes ou E et Z ; dans l'app, le minoritaire et l'isomère Z avec leur retour | à faire |
 | 24 | Substitution ou élimination ? : la voie à choisir (tableau 9.11), puis le produit à dessiner | La figure 9.28 construite à la main ; chaque numéro a ses quatre choix, dont le bon selon le tableau ; dans l'app, un mauvais choix avec sa raison, puis le bon choix et le bon produit | à faire |
