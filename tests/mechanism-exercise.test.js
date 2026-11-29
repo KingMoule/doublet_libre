@@ -24,6 +24,16 @@ test('a level is a reaction and a style; a series is ten different alkenes, the 
   assert.ok(series('hydration-product', 7).items.every((i) => i.style === 'product' && i.reaction === 'hydration'));
 });
 
+test('a product the namer leaves out takes the next alkene instead of failing the series', () => {
+  // Seed 8 meets 2-éthylhex-1-ène: its X₂ or radical HBr product would be a 3-(halométhyl)heptane, a branch with
+  // parentheses that the textbook leaves to its Enrichissement boxes.
+  for (const level of ['halogenation-progressive', 'radical-progressive']) {
+    const { items } = series(level, 8);
+    assert.equal(items.length, 10, level);
+    assert.ok(items.every((i) => i.product && i.alkene !== '2-éthylhex-1-ène'), level);
+  }
+});
+
 test('each expected mechanism passes its own check', () => {
   for (const item of all) assert.deepEqual(checkMechanism(item.answer.doc, item.answer), [], item.alkene);
 });
