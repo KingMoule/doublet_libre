@@ -7,7 +7,8 @@ import { fromSmiles, toGraph } from '../src/naming/graph.js';
 import { nameOf } from '../src/naming/namer.js';
 import { fr } from '../src/i18n/fr.js';
 import { NET, familyOf, outcome, substitution } from '../src/mechanism/reactions.js';
-import { answerMechanism } from '../src/mechanism/exercise.js';
+import { answerMechanism, solution } from '../src/mechanism/exercise.js';
+import { series } from '../src/mechanism/generate.js';
 
 /** An alkane written in SMILES as a drawing, its atoms one bond apart (where they are does not matter here). @param {string} smiles */
 function alkane(smiles) {
@@ -207,4 +208,65 @@ test('the messages an alkane reuses read right', () => {
   const F = /** @type {Record<string, any>} */ (fr.mechanism.findings);
   assert.equal(F.missingArrow.radical({ source: fr.mechanism.kinds.radical }), 'Il manque la demi-flèche de l’électron célibataire du radical vers la liaison qu’il forme.');
   assert.equal(F.missingArrow.radical({ source: '' }), 'Il manque la demi-flèche de l’électron célibataire de ce radical vers la liaison qu’il forme.');
+});
+
+const items = [1, 2, 3].flatMap((s) => series('alkanehalogenation-progressive', s).items);
+
+test('each generated halogenation passes its own check: three lines toward the major product, or the product alone', () => {
+  for (const item of items) {
+    const { answer, x, alkene } = item;
+    assert.deepEqual(checkMechanism(answer.doc, answer), [], alkene);
+    assert.equal(item.reagent, `${x}₂ (hν ou Δ)`);
+    // The major product of the table, X where the H was.
+    assert.equal(item.product, nameOf(toGraph(/** @type {M.Doc} */ (outcome(item.substrate, 'alkanehalogenation', x)))).name, alkene);
+    if (item.style === 'product') {
+      assert.deepEqual(answer.doc.reactionArrows.map((r) => r.above), ['hν ou Δ'], alkene);
+      // H–X beside the product, drawn and optional.
+      assert.equal(answer.optional?.length, 2, alkene);
+      const d = structuredClone(answer.doc);
+      for (const id of /** @type {string[]} */ (answer.optional)) M.removeAtom(d, id);
+      assert.deepEqual(checkMechanism(d, answer), [], alkene);
+      continue;
+    }
+    assert.deepEqual(Object.values(answer.roles), ['homolysis', 'homolysis', 'radical', 'half', 'homolysis', 'radical', 'half', 'homolysis'], alkene);
+    assert.ok(answer.doc.curvedArrows.every((c) => c.electrons === 1), alkene);
+    assert.deepEqual(M.regions(answer.doc).line, [0, 0, 1, 1, 2, 2], alkene);
+    assert.deepEqual(answer.titles, ['Amorçage', 'Propagation, étape 1', 'Propagation, étape 2']);
+    assert.equal(M.regions(answer.doc).arrows[0].above, 'hν ou Δ');
+  }
+  // Cl₂ and Br₂ take turns.
+  for (const s of [1, 2, 3]) assert.deepEqual(series('alkanehalogenation-progressive', s).items.map((i) => i.x).filter((x, i, all) => i && x === all[i - 1]), [], String(s));
+  assert.deepEqual(series('alkanehalogenation-product', 5).items.map((i) => i.alkene), series('alkanehalogenation-product', 5).items.map((i) => i.alkene));
+});
+
+test('halogenation items are drawn as the app draws them: bonds of 40, nothing on top of anything', () => {
+  for (const { answer: { doc }, alkene } of items) {
+    const at = (/** @type {string} */ id) => /** @type {M.Atom} */ (M.findAtom(doc, id));
+    for (const b of doc.bonds) assert.ok(Math.abs(Math.hypot(at(b.a).x - at(b.b).x, at(b.a).y - at(b.b).y) - 40) < 0.5, alkene);
+    for (const [i, p] of doc.atoms.entries()) for (const q of doc.atoms.slice(i + 1)) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 30, alkene);
+  }
+});
+
+test('each style of the halogenation asks what it should', () => {
+  for (const item of items) {
+    const [first] = checkMechanism(item.given, item.answer, item.steps);
+    assert.equal(at(first), { arrows: 'missingArrow:homolysis@1', structures: 'missingSpecies@1', complete: 'missingArrow:homolysis@1', product: 'missingSpecies@1' }[item.style], `${item.style} ${item.alkene}`);
+  }
+});
+
+test('the solution: the three steps, then why this product is the major one, by the halogen’s rule (example 6.2)', () => {
+  const made = (/** @type {string} */ smiles, /** @type {string} */ x, /** @type {any} */ style) => solution(/** @type {any} */ ({
+    reaction: 'alkanehalogenation', style, x, substrate: alkane(smiles), cation: 'primary',
+    product: major(smiles, x), answer: { doc: M.emptyDoc(), roles: {} },
+  })).steps;
+  assert.deepEqual(made('CC(C)C', 'Cl', 'product'), [
+    'Un Cl remplace un H de l’alcane (substitution radicalaire) ; il se forme aussi H–Cl. Produit majoritaire : 1-chloro-2-méthylpropane.',
+    'En chloration, chaque sorte de H compte, selon son nombre × la vitesse de formation de son radical (primaire 1,0 ; secondaire 3,8 ; tertiaire 5,0) : 9 H primaires × 1,0 = 9,0 ; 1 H tertiaire × 5,0 = 5,0 ; total 14,0. 1-chloro-2-méthylpropane : 64 % ; 2-chloro-2-méthylpropane : 36 %.',
+  ]);
+  assert.deepEqual(made('CC(C)C', 'Br', 'product')[1], 'La bromation est très régiosélective : Br• arrache presque seulement le H qui donne le radical le plus stable (tertiaire > secondaire > primaire), peu importe le nombre de H (99 % pour le 2-méthylpropane, figure 6.15).');
+  assert.deepEqual(made('C1CCCC1', 'Cl', 'product')[1], 'Tous les H de l’alcane sont équivalents : un seul produit.');
+  const steps = made('CCC', 'Cl', 'arrows');
+  assert.equal(steps.length, 4);
+  assert.equal(steps[0], 'Amorçage : la lumière (hν) ou la chaleur (Δ) rompt la liaison Cl–Cl ; chaque Cl en garde un électron : deux radicaux Cl• (rupture homolytique).');
+  assert.match(steps[2], /Produit majoritaire : 2-chloropropane\. La terminaison, deux radicaux qui se combinent, arrête la chaîne\.$/);
 });

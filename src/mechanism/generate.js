@@ -6,20 +6,21 @@ import { STYLE, textWidth } from '../render.js';
 import { atomsOf, label, named, parts, sameProducts, sameSet } from './check.js';
 import { series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
-import { NET, apex, familyOf, fixes, outcome, addition as sides } from './reactions.js';
+import { NET, apex, familyOf, fixes, outcome, substitution, addition as sides } from './reactions.js';
 import { alkynes } from './alkynes.js';
 import { nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
 
 /**
- * Mechanism exercises (SPEC, Exercices de mécanisme) on the alkenes and alkynes of the textbook's chapter 7. The
- * reactions whose mechanism is learnt draw it (WAYS: HX, hydration, X₂, radical HBr, and the alkynes' HX, Br₂,
- * hydration and acetylide ion); the others are drawn as their global reaction, from the table of reactions.js. The
- * alkenes come from the nomenclature generator, already drawn and named, the alkynes from alkynes.js; those the
+ * Mechanism exercises (SPEC, Exercices de mécanisme) on the alkanes of the textbook's chapter 6, and the alkenes and
+ * alkynes of its chapter 7. The reactions whose mechanism is learnt draw it (WAYS: an alkane's radical halogenation;
+ * HX, hydration, X₂, radical HBr; the alkynes' HX, Br₂, hydration and acetylide ion); the others are drawn as their
+ * global reaction, from the table of reactions.js. The alkanes and alkenes come from the nomenclature generator,
+ * already drawn and named, the alkynes from alkynes.js; those the
  * textbook would not decide, and those of more than 8 carbons, are left out. An item is the whole mechanism or
  * reaction with parts taken away, as its style says.
  * @typedef {import('./check.js').Mechanism} Mechanism
- * @typedef {'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'ozonolysis' | 'cleavage'
+ * @typedef {'alkanehalogenation' | 'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'ozonolysis' | 'cleavage'
  *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynealkylation' | 'alkynecarbonyl' | 'alkynehydrogenation'
  *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate'} Style
@@ -31,7 +32,7 @@ import { fr } from '../i18n/fr.js';
  *   choose from (Réactifs); once: one equivalent of HX or Br₂ on an alkyne, the first addition only
  */
 
-export const REACTIONS = /** @type {Reaction[]} */ (['hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage',
+export const REACTIONS = /** @type {Reaction[]} */ (['alkanehalogenation', 'hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage',
   'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynelindlar', 'alkynesodium', 'alkynehydroboration', 'alkyneoxidation']);
 const HALIDES = ['Br', 'Cl', 'Br', 'I'];
 const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ does not add
@@ -56,6 +57,8 @@ const grown = ({ prey }) => { const A = fr.mechanism.acetylide, p = /** @type {P
 
 /** What each reaction adds to a series, by reaction; the others are global reactions that take every substrate. */
 const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
+  // Cl₂ and Br₂ take turns, hν ou Δ written with them (figures 6.14, 6.15).
+  alkanehalogenation: { x: halogen, draw: drawSubstitution, reagent: ({ x }) => `${x}₂ (${fr.mechanism.radical.energy})` },
   hx: { x: halide, draw: drawHX, reagent: ({ x }) => `H${x}` },
   // An oxonium needs room for its two H.
   hydration: { skip: (d, a) => !a.hs, draw: drawHydration, reagent: () => fr.mechanism.water },
@@ -98,21 +101,24 @@ const beyond = (p, others) => add(p, fromAngle(nextBondAngle(others.map((o) => a
  * What an electrophile does to an alkene (reactions.js), or null when the textbook would not decide, with where
  * the group goes on the carbon that becomes C⁺ (x) or on the other (xh, for a radical), for an oxonium where its
  * two H go (hs, null without room), and where the bridge of a bromonium ion goes (top). Also left out: a group on
- * top of another atom.
- * @param {M.Doc} d @param {Reaction} reaction
+ * top of another atom. An alkane has no π bond: the carbon whose H leaves toward the major product (reactions.js
+ * substitution) stands for both carbons, its radical's class for the cation's, and x is where that H, then X, goes.
+ * @param {M.Doc} d @param {Reaction} reaction @param {string} x the halogen of the item
  */
-function addition(d, reaction) {
-  const a = sides(d, reaction);
+function addition(d, reaction, x) {
+  const s = familyOf(reaction) === 'alkane' ? substitution(d, x) : null;
+  // Its pi is never read.
+  const a = s ? /** @type {NonNullable<ReturnType<typeof sides>>} */ ({ h: s[0].c, c: s[0].c, cation: s[0].cation }) : sides(d, reaction);
   if (!a) return null;
   const free = (/** @type {{x: number, y: number}} */ pt) => d.atoms.every((t) => Math.hypot(t.x - pt.x, t.y - pt.y) >= 0.75 * L);
   const out = (/** @type {M.Atom} */ t) => beyond(t, M.neighbors(d, t.id).map((n) => /** @type {M.Atom} */ (M.findAtom(d, n))));
-  const x = out(a.c), xh = out(a.h), top = apex(d, a.h, a.c);
+  const at = out(a.c), xh = out(a.h), top = apex(d, a.h, a.c);
   // A global reaction checks its own products (drawPlain).
-  // HX and hydration draw their group at x; the others check their products (crowded).
-  if (['hx', 'hydration'].includes(reaction) && !free(x)) return null;
+  // HX, hydration and an alkane's halogenation draw their group at x; the others check their products (crowded).
+  if (['hx', 'hydration', 'alkanehalogenation'].includes(reaction) && !free(at)) return null;
   if ((reaction === 'halogenation' && !free(top)) || (reaction === 'radical' && !free(xh))) return null;
-  const h1 = beyond(x, [a.c]), h2 = beyond(x, [a.c, h1]);
-  return { ...a, x, xh, top, hs: free(h1) && free(h2) ? [h1, h2] : null };
+  const h1 = beyond(at, [a.c]), h2 = beyond(at, [a.c, h1]);
+  return { ...a, x: at, xh, top, hs: free(h1) && free(h2) ? [h1, h2] : null };
 }
 
 /** Whether two atoms of a molecule stand on top of each other (closer than 3/4 of a bond). @param {M.Doc} out */
@@ -160,12 +166,11 @@ function pen(d, a) {
       const atom = (/** @type {string} */ id) => /** @type {{id: string}} */ (ids.get(id));
       const held = onH ? b.atom(onH, ...place(xh), 0, 3) : null;
       if (held) b.bond(atom(a.h.id), held);
-      /** @type {{g: {id: string}, hs: {h: {id: string}, bond: string, x: number}[]} | null} */
+      /** @type {{g: {id: string}, bond: string, hs: {h: {id: string}, bond: string, x: number}[]} | null} */
       let on = null;
       if (group) {
         const g = b.atom(group.el, ...place(at), group.charge, group.pairs);
-        b.bond(atom(a.c.id), g);
-        on = { g, hs: hs.map((p) => { const h = b.atom('H', ...place(p)); return { h, bond: b.bond(h, g), x: p.x + shift }; }) };
+        on = { g, bond: b.bond(atom(a.c.id), g), hs: hs.map((p) => { const h = b.atom('H', ...place(p)); return { h, bond: b.bond(h, g), x: p.x + shift }; }) };
       }
       // The bridge: X⁺ with two lone pairs; the bond to the more substituted carbon is the one that opens.
       /** @type {{g: {id: string}, opens: string} | null} */
@@ -355,6 +360,51 @@ function drawHalogen({ d, a, x, short }) {
   M.addMark(doc, x2.near.id, 'partial', { value: 'δ+', angle: 225 });
   M.addMark(doc, x2.far.id, 'partial', { value: 'δ−', angle: 315 });
   return { ...mechanism(doc, short ? [] : ['pi', 'leaving', 'bridge', 'open', 'leaving'], null), stereo };
+}
+
+/**
+ * An alkane's radical halogenation toward its major product (reactions.js substitution), on three lines of half
+ * arrows titled as figures 6.9 and 6.10: amorçage, X–X, hν ou Δ, → 2 X•; propagation, étape 1, the alkane, the H that
+ * leaves drawn on its carbon (figure 6.13), + X• → the radical + H–X; propagation, étape 2, the radical + X–X → the
+ * product, X where the H was, + X•. A new bond takes an electron from each side (two half arrows to it). Short: the
+ * alkane + X–X, hν ou Δ over the arrow, → the product + H–X, which may be left out (figure 6.4). Null for a
+ * chlorination whose minor products the namer leaves out: the solution names them all.
+ * @param {Draft} draft @returns {Mechanism | null}
+ */
+function drawSubstitution({ d, a, x, short }) {
+  if (x === 'Cl' && substitution(d, x)?.some((p) => !label(p.g))) return null;
+  const R = fr.mechanism.radical, held = { el: x, charge: 0, pairs: 3 };
+  if (short) {
+    const p = pen(d, a);
+    p.alkene(); p.plus(); p.x2(x); p.step(R.energy); p.alkene({ group: held }); p.plus();
+    const hx = p.hx(x);
+    return { ...mechanism(p.done(), [], null), optional: [hx.h.id, hx.x.id] };
+  }
+  const half = (/** @type {ReturnType<typeof pen>} */ p, /** @type {import('../model.js').Anchor} */ from, /** @type {import('../model.js').Anchor} */ to, /** @type {1 | -1} */ side) => p.b.arrow(from, to, side, 1);
+  // Amorçage: the X–X bond breaks, an electron to each X, both looping over the bond.
+  const l1 = pen(d, a);
+  const split = l1.x2(x);
+  l1.step(R.energy); l1.coefficient(2); l1.single(x);
+  half(l1, { bond: split.bond }, { atom: split.near.id }, -1);
+  half(l1, { bond: split.bond }, { atom: split.far.id }, 1);
+  // Propagation, étape 1: X• takes the H; the other electron of C–H stays on the carbon.
+  const l2 = pen(d, a);
+  const alkane = l2.alkene({ group: { el: 'H', charge: 0, pairs: 0 } }); l2.plus(); const xr = l2.single(x);
+  l2.step(); l2.alkene({ radical: true }); l2.plus(); l2.hx(x);
+  const { g: h, bond: ch } = /** @type {{g: {id: string}, bond: string}} */ (alkane.on);
+  half(l2, { mark: xr.rad[0] }, { between: [xr.id, h.id] }, 1);
+  half(l2, { bond: ch }, { between: [xr.id, h.id] }, -1);
+  half(l2, { bond: ch }, { atom: alkane.atom(a.c.id) }, 1);
+  // Propagation, étape 2: the radical takes the nearer X of X–X, where the H was.
+  const l3 = pen(d, a);
+  const rad = l3.alkene({ radical: true }); l3.plus(); const x2 = l3.x2(x);
+  l3.step(); l3.alkene({ group: held }); l3.plus(); l3.single(x);
+  const c = rad.atom(a.c.id);
+  half(l3, { mark: rad.single() }, { between: [c, x2.near.id] }, 1);
+  half(l3, { bond: x2.bond }, { between: [c, x2.near.id] }, -1);
+  half(l3, { bond: x2.bond }, { atom: x2.far.id }, 1);
+  const roles = ['homolysis', 'homolysis', ...Array(2).fill(['radical', 'half', 'homolysis']).flat()];
+  return { ...mechanism(stack([l1.done(), l2.done(), l3.done()], R.titles).doc, roles, null), titles: R.titles };
 }
 
 /**
@@ -821,19 +871,19 @@ export function series(level, seed, count = 10) {
     // and only those: the other alkenes leave the stereo out.
     const fixing = (/** @type {{doc: M.Doc}} */ s) => onRing && fixes(s.doc, reaction).length > 0;
     const rings = from('cycloalkenes').filter(fixing);
-    const substrates = familyOf(reaction) === 'alkyne' ? alkynes(seed * 53 + chunk, 10)
+    const substrates = familyOf(reaction) === 'alkane' ? from('simpleAlkanes') : familyOf(reaction) === 'alkyne' ? alkynes(seed * 53 + chunk, 10)
       : from('alkenes').filter((s) => !fixing(s)).flatMap((s, k) => (k % 2 && rings.length ? [s, /** @type {typeof s} */ (rings.shift())] : [s]));
     for (const { doc: d, bent, name } of substrates) {
       if (items.length >= count || seen.has(name) || d.atoms.filter((t) => t.element === 'C').length > 8) continue;
-      const a = addition(d, reaction);
-      if (!a || way.skip?.(d, a)) continue;
       const i = items.length;
+      const x = way.x?.(seed + i) ?? '';
+      const a = addition(d, reaction, x);
+      if (!a || way.skip?.(d, a)) continue;
       // At most one item in three with wedges.
       if (fixing({ doc: d }) && 3 * items.filter((t) => t.answer.stereo?.length).length >= i + 1) continue;
       // Progressive: a style the reaction has not (Réactifs, for the alkynes) gives the product to draw.
       const turn = plain ? PLAIN_PROGRESSIVE[i % 10] : PROGRESSIVE[i % 10];
       const style = chosen !== 'progressive' ? /** @type {Style} */ (chosen) : stylesOf(reaction).includes(turn) ? turn : 'product';
-      const x = way.x?.(seed + i) ?? '';
       const ways = /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[reaction] ?? [];
       const conditions = ways[(seed + i) % (ways.length || 1)];
       const once = !!way.once && i % 2 === 1;

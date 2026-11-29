@@ -12,7 +12,8 @@ const all = [...hx, ...water];
 const steps = (/** @type {M.Doc} */ d) => d.reactionArrows.length;
 
 test('a level is a reaction and a style; a series is ten different alkenes, the same for the same seed', () => {
-  assert.deepEqual(LEVELS.slice(0, 2), ['hx-progressive', 'hx-arrows']);
+  // In the textbook's order: the alkanes (chapter 6) first.
+  assert.deepEqual(LEVELS.slice(0, 2), ['alkanehalogenation-progressive', 'alkanehalogenation-arrows']);
   assert.ok(LEVELS.includes('hydration-product'));
   for (const level of LEVELS) assert.equal(series(level, 42).items.length, 10);
   // A series' link (#mecanisme-hydration-arrows-4821) reads letters only: editor.js, openLink.
