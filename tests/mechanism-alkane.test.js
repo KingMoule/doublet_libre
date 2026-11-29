@@ -237,6 +237,8 @@ test('each generated halogenation passes its own check: three lines toward the m
   // Cl₂ and Br₂ take turns.
   for (const s of [1, 2, 3]) assert.deepEqual(series('alkanehalogenation-progressive', s).items.map((i) => i.x).filter((x, i, all) => i && x === all[i - 1]), [], String(s));
   assert.deepEqual(series('alkanehalogenation-product', 5).items.map((i) => i.alkene), series('alkanehalogenation-product', 5).items.map((i) => i.alkene));
+  // A Produit item has a choice to make: an alkane with more than one product (not cyclohexane, figure 6.7).
+  for (const s of [1, 2, 3, 4, 5]) for (const it of series('alkanehalogenation-product', s).items) assert.ok((substitution(it.substrate, it.x)?.length ?? 0) > 1, `${s} ${it.alkene}`);
   // Its own Progressif: the other styles show the carbon chosen, the major product is found in four Produit items.
   assert.deepEqual(series('alkanehalogenation-progressive', 7).items.map((i) => i.style), ['arrows', 'arrows', 'structures', 'structures', 'complete', 'complete', 'product', 'product', 'product', 'product']);
 });
