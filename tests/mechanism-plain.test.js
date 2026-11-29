@@ -12,7 +12,7 @@ import { fr } from '../src/i18n/fr.js';
  * a numéro is their global reaction, with its products to draw (Produit) or its alkene (Substrat).
  * @typedef {import('../src/mechanism/generate.js').Item} Item
  */
-const PLAIN = ['hydroboration', 'hydrogenation', 'dihydroxylation', 'epoxidation', 'ozonolysis', 'cleavage'];
+const PLAIN = ['hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage'];
 const plain = PLAIN.flatMap((r) => [1, 2].flatMap((s) => series(`${r}-progressive`, s).items));
 /** The first item of a level that passes a test, over a few seeds. @param {string} level @param {(i: Item) => boolean} f */
 const find = (level, f) => /** @type {Item} */ ([1, 2, 3, 4, 5, 6].flatMap((s) => series(level, s, 30).items).find(f));
@@ -46,7 +46,6 @@ test('the global reaction is written as the textbook writes it: its conditions o
   assert.deepEqual(arrow('hydroboration'), ['1) BH₃', '2) H₂O₂, OH⁻']); // figure 7.15
   assert.deepEqual(arrow('hydrogenation'), ['H₂', 'Pt']); // figure 7.19
   assert.deepEqual(arrow('dihydroxylation'), ['KMnO₄', 'H₂O, OH⁻']); // exercise 7.23
-  assert.deepEqual(arrow('epoxidation'), ['MCPBA', '']); // figure 7.31
   assert.deepEqual(arrow('ozonolysis'), ['1) O₃', '2) Zn, H₃O⁺']); // figure 7.30
   // The oxidative ozonolysis gives what KMnO₄ concentrated gives (figure 7.30): both are written.
   const both = new Set(series('cleavage-product', 1).items.map((i) => i.answer.doc.reactionArrows[0].above));
@@ -125,7 +124,6 @@ test('products the namer leaves out are said by what they are; a product forgott
   const d = structuredClone(cut.answer.doc);
   M.removeAtom(d, /** @type {M.Atom} */ (d.atoms.find((a) => a.element === 'O' && !M.neighbors(d, a.id).length)).id);
   assert.equal(answerMechanism(cut, d).lines[0], 'Produit : Il manque H₂O parmi les produits.');
-  assert.equal(series('epoxidation-product', 1).items[0].product, 'un oxirane');
   assert.match(find('cleavage-product', (i) => i.product.includes('acide')).product, /acide \S+oïque/);
 });
 

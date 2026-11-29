@@ -150,7 +150,7 @@ const FORMULAS = /** @type {Record<string, string>} */ ({ COO0: 'CO₂', OORR0: 
 
 /**
  * How a species is called in a message: HBr, Br⁻, Br•, H₂O, H₃O⁺, CO₂, RO•, or its name; what it is when the namer
- * leaves it out (an acid, an oxirane, a radical); nothing for the rest (a carbocation).
+ * leaves it out (an acid, the bridged ion, a radical); nothing for the rest (a carbocation).
  * @param {Graph} g
  */
 export function label(g) {
@@ -199,8 +199,7 @@ export function named(doc, ids = doc.atoms.map((a) => a.id)) {
 }
 
 /**
- * What a molecule the namer leaves out is: an acid (a C with =O and an OH), an oxirane (an O bonded to two bonded C),
- * a bridged ion (Br⁺ in its place).
+ * What a molecule the namer leaves out is: an acid (a C with =O and an OH), a bridged ion (Br⁺ in its place).
  * @param {Graph} g
  */
 function kind(g) {
@@ -208,14 +207,12 @@ function kind(g) {
   const other = (/** @type {{a: number, b: number}} */ b, /** @type {number} */ i) => (b.a === i ? b.b : b.a);
   const isO = (/** @type {number} */ i) => g.atoms[i].el === 'O';
   if (g.atoms.some((a, i) => a.el === 'C' && bonds(i).some((b) => b.order === 2 && isO(other(b, i))) && bonds(i).some((b) => b.order === 1 && isO(other(b, i)) && bonds(other(b, i)).length === 1))) return 'acid';
-  // An O, or a halogen with its + (a bromonium ion), bonded to two carbons bonded together: a ring of three.
-  const ring = (/** @type {(a: {el: string, charge: number}) => boolean} */ f) => g.atoms.some((a, i) => {
+  // A halogen with its + (a bromonium ion) bonded to two carbons bonded together: a ring of three.
+  const bridged = g.atoms.some((a, i) => {
     const cs = bonds(i).map((b) => other(b, i));
-    return f(a) && cs.length === 2 && g.bonds.some((b) => [b.a, b.b].sort().join() === [...cs].sort().join());
+    return HALOGENS.includes(a.el) && a.charge === 1 && cs.length === 2 && g.bonds.some((b) => [b.a, b.b].sort().join() === [...cs].sort().join());
   });
-  if (ring((a) => a.el === 'O' && !a.charge)) return 'oxirane';
-  if (ring((a) => HALOGENS.includes(a.el) && a.charge === 1)) return 'bridged';
-  return '';
+  return bridged ? 'bridged' : '';
 }
 
 /**

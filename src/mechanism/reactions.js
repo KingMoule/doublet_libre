@@ -5,16 +5,16 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
 
 /**
  * What each reaction of the textbook's chapter 7 makes of an alkene or an alkyne, as one table (SPEC, Exercices de
- * mécanisme): what the two carbons of its multiple bond receive, the one with more H first; or an O bridging
- * them; or the cut that gives each carbon a C=O. Pure: the generator draws products from it, the Substrat style
+ * mécanisme): what the two carbons of its multiple bond receive, the one with more H first; or the cut
+ * that gives each carbon a C=O. Pure: the generator draws products from it, the Substrat style
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {bridge: true} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'}) & {family?: 'alkyne'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'}) & {family?: 'alkyne'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
  *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring, or as the cis or
  *   trans C=C of an alkyne added to once (fixes);
- *   bridge: an oxirane; cut: a C=O on each carbon, for 'acid' an aldehyde going on to the acid, and a CH₂ to CO₂ + H₂O;
+ *   cut: a C=O on each carbon, for 'acid' an aldehyde going on to the acid, and a CH₂ to CO₂ + H₂O;
  *   on an alkyne (family), add twice: each group twice, the bond single; reduce: H on each carbon until the bond is
  *   single; carbonyl: the C=O of an enol's tautomer on the carbon with more H (h) or on the other (c); cut: as an
  *   alkene's, each carbon taking one O more; extend: the acetylide ion of a terminal alkyne, then a halide or a
@@ -28,7 +28,6 @@ export const NET = /** @type {Record<string, Net>} */ ({
   hydroboration: { add: ['OH', 'H'], stereo: 'syn' }, // figure 7.15: anti-Markovnikov; syn (p. 328)
   hydrogenation: { add: ['H', 'H'], stereo: 'syn' }, // figure 7.19; syn, the cis isomer on a ring (figure 7.21)
   dihydroxylation: { add: ['OH', 'OH'], stereo: 'syn' }, // figure 7.26: KMnO₄ dilute, a vicinal diol; syn (p. 337)
-  epoxidation: { bridge: true }, // figure 7.32
   ozonolysis: { cut: 'carbonyl' }, // figure 7.30: reductive, Zn, H₃O⁺
   cleavage: { cut: 'acid' }, // figure 7.28: KMnO₄ concentrated; the oxidative ozonolysis gives the same (figure 7.30)
   alkynehx: { family: 'alkyne', add: ['H', 'X'], twice: true }, // figure 7.35: two HX, a geminal dihalide (Markovnikov)
@@ -193,7 +192,7 @@ function wedges(e, anti, hc, own, added) {
 }
 
 /**
- * Where the atom bridging two bonded carbons goes (the O of an oxirane, the Br⁺ of a bromonium ion): the top of an
+ * Where the atom bridging two bonded carbons goes (the Br⁺ of a bromonium ion): the top of an
  * equilateral triangle on their bond, on the side away from their other bonds (outside a ring), or with more room.
  * @param {M.Doc} d @param {M.Atom} h @param {M.Atom} c
  */
@@ -227,11 +226,6 @@ function made(d, net, h, c, x = 'Br') {
     for (let t = net.twice ? 2 : 1; t > 0; t--) net.add.forEach((g, i) => { if (g !== 'H') added[i] = hang(e, [h, c][i].id, g === 'X' ? x : 'O'); });
     const own = ringed(d, net, h, c);
     if (own) wedges(e, net.stereo === 'anti', [h, c], own, added);
-  } else if ('bridge' in net) {
-    M.setBondOrder(e, pi.id, 1);
-    const o = M.addAtom(e, { element: 'O', ...apex(d, h, c) });
-    M.addBond(e, h.id, o.id);
-    M.addBond(e, c.id, o.id);
   } else if ('cut' in net) {
     // The H each carbon had: an aldehyde's goes on to the acid's OH; a CH₂ ends as CO₂, drawn straight, and H₂O.
     // Cut from a triple bond, each carbon takes one O more: R–C≡ the acid, H–C≡ CO₂ and H₂O (figure 7.38).

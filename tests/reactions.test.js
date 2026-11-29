@@ -24,7 +24,7 @@ function molecules(d) {
   }
   return out;
 }
-/** What a reaction gives, the molecules by name ('' for one the namer leaves out: an acid, an oxirane, CO₂, H₂O). @param {string} smiles @param {string} reaction */
+/** What a reaction gives, the molecules by name ('' for one the namer leaves out: an acid, CO₂, H₂O). @param {string} smiles @param {string} reaction */
 function names(smiles, reaction) {
   const d = outcome(alkene(smiles), reaction);
   if (!d) return null;
@@ -44,13 +44,6 @@ test('an addition puts its groups on the carbons of the C=C: Markovnikov or not 
   assert.deepEqual(names('C=C(C)C', 'hx'), ['2-bromo-2-méthylpropane']);
   assert.deepEqual(names('C=CC', 'hydrogenation'), ['propane']); // figure 7.19
   assert.deepEqual(names('C=CC', 'dihydroxylation'), ['propane-1,2-diol']); // figure 7.26, a vicinal diol
-});
-
-test('an epoxidation bridges the two carbons with an O (figure 7.32)', () => {
-  assert.ok(gives('C=C', 'epoxidation', ['C1CO1']));
-  assert.ok(gives('CC=C(C)C', 'epoxidation', ['CC1OC1(C)C']));
-  // The namer leaves the cyclic ethers out (SPEC, Exercices de nomenclature): the product goes without a name.
-  assert.deepEqual(names('C=C', 'epoxidation'), ['']);
 });
 
 test('an ozonolysis cuts the C=C and gives each carbon a C=O (figure 7.30, its two examples)', () => {

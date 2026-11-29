@@ -195,7 +195,7 @@ export const fr = {
       'Mode Montage : 37 pièces de verrerie qui s’emboîtent aux rodages, pour dessiner reflux, distillation, filtration, extraction et titrage.',
       'Menu Exercice, Nomenclature : des séries de dix molécules à nommer ou à dessiner, des alcanes aux cétones, corrigées règle par règle selon le manuel, avec la solution numérotée.',
       'Menu Exercice, Mécanismes : l’addition de HX, l’hydratation acide, l’addition de X₂ (par l’ion ponté) et l’hydrobromation radicalaire (en demi-flèches, comme la figure 7.12) des alcènes à compléter (les flèches, les structures, le mécanisme complet ou le produit majeur), choisies dans les menus Réaction et Style, avec un retour précis sur chaque erreur.',
-      'Mécanismes, réactions sans mécanisme : hydroboration, hydrogénation, oxydations douce et forte, ozonolyse, époxydation. Dessinez le produit, choisissez les conditions, ou retrouvez l’alcène de départ ; le retour dit ce que donnerait votre réponse.',
+      'Mécanismes, réactions sans mécanisme : hydroboration, hydrogénation, oxydations douce et forte, ozonolyse. Dessinez le produit, choisissez les conditions, ou retrouvez l’alcène de départ ; le retour dit ce que donnerait votre réponse.',
       'Mécanismes, alcynes : l’addition de HX à compléter, 1 ou 2 éq., sur deux lignes comme la figure 7.35, celle de Br₂ (l’ion ponté à la première addition, un carbocation à la deuxième), l’hydratation suivie de la tautomérie de l’énol, et l’ion acétylure qui allonge la chaîne par un halogénure ou par un aldéhyde ou une cétone ; hydrogénation, hydroboration-oxydation et oxydation, sous leur propre en-tête du menu Réaction. Les acides ont maintenant leur nom (acide propanoïque).',
       'Mécanismes, stéréo sur un cycle : H₂, l’hydroboration et KMnO₄ dilué s’additionnent du même côté (syn), X₂ de part et d’autre (anti). Montrez-le par des coins pleins et hachés (outil Liaison), le cycle à plat ; un seul énantiomère suffit. Simple sur un coin le rend simple.',
       'Mécanismes, alcynes réduits à moitié : le catalyseur de Lindlar donne l’alcène cis, Na dans NH₃ l’alcène trans (figure 7.37), nommés (Z) ou (E) ; la géométrie de l’alcène est corrigée, comme celle du dibromoalcène de Br₂ à 1 éq.',
@@ -382,7 +382,7 @@ export const fr = {
     families: { alkene: 'Alcènes', alkyne: 'Alcynes' },
     reactions: {
       hx: 'Addition de HX', hydration: 'Hydratation acide', halogenation: 'Addition de X₂', radical: 'Hydrobromation radicalaire', hydroboration: 'Hydroboration-oxydation', hydrogenation: 'Hydrogénation catalytique',
-      dihydroxylation: 'Oxydation douce (KMnO₄ dilué)', epoxidation: 'Époxydation', ozonolysis: 'Ozonolyse réductrice', cleavage: 'Oxydation forte (coupure)',
+      dihydroxylation: 'Oxydation douce (KMnO₄ dilué)', ozonolysis: 'Ozonolyse réductrice', cleavage: 'Oxydation forte (coupure)',
       alkynehx: 'Addition de HX', alkynehalogenation: 'Addition de Br₂', alkynehydration: 'Hydratation des alcynes',
       alkynealkylation: 'Élongation par un halogénure', alkynecarbonyl: 'Élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
       alkynelindlar: 'Hydrogénation partielle (Lindlar)', alkynesodium: 'Réduction par Na dans NH₃',
@@ -390,7 +390,7 @@ export const fr = {
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
       hx: 'de l’addition de HX', hydration: 'de l’hydratation acide', halogenation: 'de l’addition de X₂', radical: 'de l’hydrobromation radicalaire', hydroboration: 'de l’hydroboration-oxydation', hydrogenation: 'de l’hydrogénation',
-      dihydroxylation: 'de l’oxydation douce', epoxidation: 'de l’époxydation', ozonolysis: 'de l’ozonolyse réductrice', cleavage: 'de l’oxydation forte',
+      dihydroxylation: 'de l’oxydation douce', ozonolysis: 'de l’ozonolyse réductrice', cleavage: 'de l’oxydation forte',
       alkynehx: 'de l’addition de HX', alkynehalogenation: 'de l’addition de Br₂', alkynehydration: 'de l’hydratation',
       alkynealkylation: 'de l’élongation par un halogénure', alkynecarbonyl: 'de l’élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'de l’hydrogénation', alkynehydroboration: 'de l’hydroboration-oxydation', alkyneoxidation: 'de l’oxydation',
       alkynelindlar: 'de l’hydrogénation partielle (catalyseur de Lindlar)', alkynesodium: 'de la réduction par Na dans NH₃',
@@ -400,7 +400,7 @@ export const fr = {
     conditions: {
       // HX and the acid hydration, as a choice of the Réactifs style; X₂ in its inert solvent (figure 7.25).
       hx: [['HBr', '']], hydration: [['H₂O', 'H₂SO₄']], halogenation: [['Br₂', 'CH₂Cl₂']], radical: [['HBr', 'ROOR']],
-      hydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], hydrogenation: [['H₂', 'Pt']], dihydroxylation: [['KMnO₄', 'H₂O, OH⁻']], epoxidation: [['MCPBA', '']],
+      hydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], hydrogenation: [['H₂', 'Pt']], dihydroxylation: [['KMnO₄', 'H₂O, OH⁻']],
       ozonolysis: [['1) O₃', '2) Zn, H₃O⁺']], cleavage: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O₂, H₃O⁺']],
       // The alkynes (figures 7.36 b, 7.37 a, 7.38).
       alkynehx: [['HBr (2 éq.)', '']], alkynehalogenation: [['Br₂ (2 éq.)', 'CH₂Cl₂']], alkynehydration: [['H₂O, H₂SO₄', 'HgSO₄']],
@@ -409,7 +409,7 @@ export const fr = {
       alkynelindlar: [['H₂', 'catalyseur de Lindlar']], alkynesodium: [['Na(s)', 'NH₃(l)']],
     },
     // A product the namer leaves out (SPEC, Exercices de nomenclature, Hors programme), said by what it is.
-    kinds: { acid: 'un acide carboxylique', oxirane: 'un oxirane', bridged: 'l’ion ponté', radical: 'un radical' },
+    kinds: { acid: 'un acide carboxylique', bridged: 'l’ion ponté', radical: 'un radical' },
     // An acid named from its aldehyde's name, -al become -oïque (acide propanoïque).
     /** @param {string} stem */ acidName: (stem) => `acide ${stem}`,
     levels: { progressive: 'Progressif', arrows: 'Flèches à compléter', structures: 'Structures à compléter', complete: 'Mécanisme complet', product: 'Produit majeur', reagents: 'Réactifs à choisir', substrate: 'Substrat de départ' },
@@ -557,8 +557,6 @@ export const fr = {
       /** @param {string} product */
       dihydroxylation: (product) => `Le permanganate dilué, en milieu basique et à froid, ajoute un groupe OH sur chaque carbone de la double liaison : un diol vicinal (oxydation douce).${product ? ` Produit : ${product}.` : ''}`,
       /** @param {string} product */
-      epoxidation: (product) => `Le peracide (MCPBA) donne un de ses oxygènes aux deux carbones de la double liaison, liés à lui en un cycle de trois atomes : ${product || 'un oxirane'} (un époxyde).`,
-      /** @param {string} product */
       ozonolysis: (product) => `L’ozone coupe la double liaison, puis le zinc en milieu acide, un réducteur, laisse un C=O sur chacun de ses deux carbones : les aldéhydes restent des aldéhydes (ozonolyse réductrice).${product ? ` Produits : ${product}.` : ''}`,
       /** @param {string} product */
       cleavage: (product) => `La double liaison se coupe et chacun de ses deux carbones reçoit un C=O ; dans ce milieu oxydant, un aldéhyde va jusqu’à l’acide carboxylique, et un CH₂ jusqu’à CO₂ et H₂O (oxydation forte, ou ozonolyse oxydante).${product ? ` Produits : ${product}.` : ''}`,
@@ -615,7 +613,6 @@ export const fr = {
         radical: 'Avec un peroxyde, le Br se lie au carbone de la double liaison qui porte le plus de H : le radical le plus stable se forme (anti-Markovnikov).',
         hydroboration: 'Le groupe OH se lie au carbone de la double liaison qui porte le plus de H (anti-Markovnikov).',
         dihydroxylation: 'Un groupe OH se lie à chacun des deux carbones de la double liaison.',
-        epoxidation: 'L’oxygène se lie aux deux carbones de la double liaison.',
         hydrogenation: 'Un H se lie à chaque carbone de la double liaison : le squelette ne change pas.',
         ozonolysis: 'La double liaison se coupe : chacun de ses deux carbones reçoit un C=O.',
         cleavage: 'La double liaison se coupe : chacun de ses deux carbones reçoit un C=O.',
