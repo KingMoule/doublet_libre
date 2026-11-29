@@ -613,8 +613,19 @@ export const fr = {
         alkynehydroboration: 'Le C=O se forme sur le carbone de la triple liaison qui porte le plus de H (anti-Markovnikov) : un aldéhyde pour un alcyne en bout de chaîne.',
         alkyneoxidation: 'La triple liaison se coupe : chacun de ses deux carbones devient celui d’un acide carboxylique.',
       })[reaction] ?? `${GROUPS[group] ?? group} se lie au carbone le plus substitué, celui du carbocation (Markovnikov).`}`,
+      // The stereo a reaction fixes (stereo.js): on a ring, two centres by their wedges; from an alkyne, the C=C.
+      /** @param {{reaction: string, group: string}} p */
+      stereo: ({ reaction, group }) => ({
+        hydrogenation: 'L’hydrogénation est une addition syn : les deux H s’additionnent du même côté du cycle, et les deux groupes qui étaient sur la double liaison se retrouvent ensemble de l’autre côté (cis).',
+        hydroboration: 'L’hydroboration est une addition syn : le H et le OH s’additionnent du même côté du cycle ; le OH se retrouve donc de l’autre côté que le groupe qui était sur la double liaison (trans).',
+        dihydroxylation: 'L’oxydation douce est une addition syn : les deux OH s’additionnent du même côté du cycle (cis).',
+        halogenation: `L’addition de ${group}₂ est anti : le second ${group} attaque du côté opposé au pont, et les deux ${group} se retrouvent de part et d’autre du cycle (trans).`,
+        alkynehalogenation: 'La première addition de Br₂ est anti : les deux Br se retrouvent de part et d’autre de la double liaison (trans).',
+      })[reaction] ?? 'Vérifiez de quel côté va chaque groupe ajouté.',
+      stereoMissing: () => 'Deux centres stéréogènes se forment sur le cycle : montrez avec les coins de l’outil Liaison de quel côté du cycle va chaque groupe.',
+      wedgeBackwards: () => 'Le bout étroit d’un coin va sur le centre stéréogène, le carbone du cycle (ST-0.3) : touchez le coin avec ce même coin de l’outil Liaison pour le retourner.',
       /** @param {{name: string, other: string, reaction: string}} p */
-      otherReaction: ({ name, other, reaction }) => `${name ? `Votre produit : ${name}. ` : ''}C’est le produit ${fr.mechanism.of[other]}, pas celui ${fr.mechanism.of[reaction]}.`,
+      otherReaction:({ name, other, reaction }) => `${name ? `Votre produit : ${name}. ` : ''}C’est le produit ${fr.mechanism.of[other]}, pas celui ${fr.mechanism.of[reaction]}.`,
       // The Substrat style: what is drawn before the arrow.
       // An alkene or, for an alkyne's reaction, an alkyne (family).
       /** @param {{family: string}} p */

@@ -1,0 +1,137 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as M from '../src/model.js';
+import { builder } from '../src/templates.js';
+import { checkMechanism } from '../src/mechanism/check.js';
+import { fr } from '../src/i18n/fr.js';
+
+const L = 40;
+const F = /** @type {Record<string, any>} */ (fr.mechanism.findings);
+const at = (/** @type {import('../src/mechanism/check.js').Finding} */ x) => `${x.code}@${x.step}`;
+
+/**
+ * A flat hexagon of carbons centred on (x, 0), its atoms 0 and 1 side by side on top, the bond between them double
+ * for an alkene; out(k, el) puts a substituent on atom k, along the line from the centre, turned by turn degrees.
+ * @param {ReturnType<typeof builder>} b @param {number} x @param {boolean} [double]
+ */
+function ring(b, x, double = false) {
+  const u = (/** @type {number} */ deg) => [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
+  const spot = (/** @type {number} */ k) => u(-120 + 60 * k).map((c, i) => (i ? 0 : x) + L * c);
+  const v = [0, 1, 2, 3, 4, 5].map((k) => b.atom('C', ...spot(k)));
+  v.forEach((a, k) => b.bond(a, v[(k + 1) % 6], double && k === 0 ? 2 : 1));
+  /** @param {number} k @param {string} el @param {number} [turn] */
+  const out = (k, el, turn = 0) => {
+    const [px, py] = spot(k), [dx, dy] = u(-120 + 60 * k + turn);
+    const s = b.atom(el, px + L * dx, py + L * dy, 0, el === 'C' || el === 'H' ? 0 : 3);
+    return { atom: s, bond: b.bond(v[k], s) };
+  };
+  return { v, out };
+}
+
+/**
+ * Figure 7.21: a cyclic alkene whose double bond carries two R, here 1,2-diméthylcyclohexène, + H₂ on Pt: the two H
+ * add on the same face (syn), and only the cis isomer forms, its two methyls on the same side: two wedges alike.
+ */
+function figure721() {
+  const b = builder();
+  const alkene = ring(b, 0, true);
+  alkene.out(0, 'C'); alkene.out(1, 'C');
+  b.step(70, 150, 'H₂', 'Pt');
+  const product = ring(b, 230);
+  const methyls = [product.out(0, 'C'), product.out(1, 'C')];
+  const doc = b.done();
+  for (const m of methyls) M.setStereo(doc, m.bond, 'wedge');
+  return { doc, roles: {}, stereo: product.v.slice(0, 2).map((a) => a.id), methyls: methyls.map((m) => m.bond) };
+}
+
+/**
+ * Cyclohexène + Br₂: the second Br opens the bridge from the side away from it (addition anti, p. 333), so the two
+ * Br end on either face of the ring: trans-1,2-dibromocyclohexane, a wedge and a hash.
+ */
+function dibromide() {
+  const b = builder();
+  ring(b, 0, true);
+  b.step(70, 150, 'Br₂', 'CH₂Cl₂');
+  const product = ring(b, 230);
+  const brs = [product.out(0, 'Br'), product.out(1, 'Br')];
+  const doc = b.done();
+  M.setStereo(doc, brs[0].bond, 'wedge');
+  M.setStereo(doc, brs[1].bond, 'hash');
+  return { doc, roles: {}, stereo: product.v.slice(0, 2).map((a) => a.id), brs: brs.map((s) => s.bond), centre: product.v[0].id };
+}
+
+/** Moves the atoms after the reaction arrow (the product), each point p to f(p). @param {M.Doc} d @param {(p: {x: number, y: number}) => {x: number, y: number}} f */
+const moveProduct = (d, f) => { for (const a of d.atoms) if (a.x > 180) Object.assign(a, f(a)); };
+const found = (/** @type {{doc: M.Doc}} */ answer, /** @type {(d: M.Doc) => void} */ f) => { const d = structuredClone(answer.doc); f(d); return checkMechanism(d, /** @type {any} */ (answer)).map(at); };
+
+test('figure 7.21: H₂ on a cyclic alkene gives the cis isomer only; trans or flat is said', () => {
+  const answer = figure721();
+  assert.deepEqual(found(answer, () => {}), []);
+  // Both methyls behind the page: the same molecule seen from the other face.
+  assert.deepEqual(found(answer, (d) => { for (const id of answer.methyls) M.setStereo(d, id, 'hash'); }), []);
+  assert.deepEqual(found(answer, (d) => M.setStereo(d, answer.methyls[1], 'hash')), ['stereo@1']);
+  assert.deepEqual(found(answer, (d) => { for (const id of answer.methyls) M.setStereo(d, id, 'none'); }), ['stereoMissing@1']);
+  // Wedges drawn where the reaction fixes nothing are not looked at.
+  assert.deepEqual(checkMechanism(structuredClone(answer.doc), { ...answer, stereo: undefined }), []);
+});
+
+test('trans-1,2-dibromocyclohexane is right however it is drawn, the cis is not, a wedge backwards is said', () => {
+  const answer = dibromide();
+  assert.deepEqual(found(answer, () => {}), []);
+  // The other enantiomer: one is enough (a racemic mixture).
+  assert.deepEqual(found(answer, (d) => { M.setStereo(d, answer.brs[0], 'hash'); M.setStereo(d, answer.brs[1], 'wedge'); }), []);
+  // The ring turned a quarter, or seen in a mirror (its other enantiomer again).
+  assert.deepEqual(found(answer, (d) => moveProduct(d, (p) => ({ x: 230 - p.y, y: p.x - 230 }))), []);
+  assert.deepEqual(found(answer, (d) => moveProduct(d, (p) => ({ x: 460 - p.x, y: p.y }))), []);
+  // The H drawn on the first carbon, its Br in the page: the H behind, the Br stands in front as before; the H in
+  // front, the Br behind, on the face of the other Br (cis).
+  const withH = (/** @type {'wedge' | 'hash'} */ kind) => (/** @type {M.Doc} */ d) => {
+    const c = /** @type {M.Atom} */ (M.findAtom(d, answer.centre)), br = /** @type {M.Bond} */ (M.findBond(d, answer.brs[0]));
+    M.setStereo(d, br.id, 'none');
+    // Br and H spread 35° on either side of the line from the centre of the ring (−120° for this carbon).
+    const dir = (/** @type {number} */ deg) => ({ x: c.x + L * Math.cos((deg * Math.PI) / 180), y: c.y + L * Math.sin((deg * Math.PI) / 180) });
+    Object.assign(/** @type {M.Atom} */ (M.findAtom(d, br.b)), dir(-85));
+    const h = M.addAtom(d, { element: 'H', ...dir(-155) });
+    M.setStereo(d, M.addBond(d, c.id, h.id, 1).id, kind);
+  };
+  assert.deepEqual(found(answer, withH('hash')), []);
+  assert.deepEqual(found(answer, withH('wedge')), ['stereo@1']);
+  assert.deepEqual(found(answer, (d) => M.setStereo(d, answer.brs[1], 'wedge')), ['stereo@1']);
+  // The first wedge drawn from the Br: its narrow end on the Br, not on the stereocentre.
+  assert.deepEqual(found(answer, (d) => { const br = /** @type {M.Bond} */ (M.findBond(d, answer.brs[0])); [br.a, br.b] = [br.b, br.a]; }), ['wedgeBackwards@1']);
+});
+
+/**
+ * Figure 7.37 b and c: pent-2-yne reduced on Lindlar's catalyst gives the cis alkene (syn), by Na in NH₃ the trans one
+ * (anti). Drawn in zigzag, pent-2-ène is trans; its C4 turned to the side of C1, cis.
+ * @param {boolean} cis
+ */
+function pentene(cis) {
+  const b = builder();
+  const y = [b.atom('C', 0, 0), b.atom('C', 40, 0), b.atom('C', 80, 0), b.atom('C', 120, 0), b.atom('C', 160, 0)];
+  b.bond(y[0], y[1]); b.bond(y[1], y[2], 3); b.bond(y[2], y[3]); b.bond(y[3], y[4]);
+  b.step(200, 300, 'H₂', cis ? 'Lindlar' : '');
+  const e = [b.atom('C', 340, 20), b.atom('C', 374.64, 0), b.atom('C', 409.28, 20), b.atom('C', cis ? 409.28 : 443.92, cis ? 60 : 0), b.atom('C', cis ? 443.92 : 478.56, cis ? 80 : 20)];
+  b.bond(e[0], e[1]); const pi = b.bond(e[1], e[2], 2); b.bond(e[2], e[3]); b.bond(e[3], e[4]);
+  return { doc: b.done(), roles: {}, stereo: [pi], e };
+}
+
+test('figure 7.37: the cis alkene and the trans one, each wrong for the other reaction', () => {
+  const cis = pentene(true), trans = pentene(false);
+  assert.deepEqual(found(cis, () => {}), []);
+  assert.deepEqual(found(trans, () => {}), []);
+  // The cis alkene drawn the other way up is still cis.
+  assert.deepEqual(found(cis, (d) => moveProduct(d, (p) => ({ x: p.x, y: -p.y }))), []);
+  // Each drawn for the other: the same atoms and bonds, the other side.
+  const other = (/** @type {{doc: M.Doc}} */ from) => (/** @type {M.Doc} */ d) => { const src = from.doc.atoms.filter((a) => a.x > 180); d.atoms.filter((a) => a.x > 180).forEach((a, i) => Object.assign(a, { x: src[i].x, y: src[i].y })); };
+  assert.deepEqual(found(cis, other(trans)), ['stereo@1']);
+  assert.deepEqual(found(trans, other(cis)), ['stereo@1']);
+});
+
+test('the stereo messages say the rule of the reaction', () => {
+  assert.equal(F.stereo({ reaction: 'hydrogenation' }), 'L’hydrogénation est une addition syn : les deux H s’additionnent du même côté du cycle, et les deux groupes qui étaient sur la double liaison se retrouvent ensemble de l’autre côté (cis).');
+  assert.equal(F.stereo({ reaction: 'halogenation', group: 'Br' }), 'L’addition de Br₂ est anti : le second Br attaque du côté opposé au pont, et les deux Br se retrouvent de part et d’autre du cycle (trans).');
+  assert.equal(F.stereo({ reaction: 'alkynehalogenation', group: 'Br' }), 'La première addition de Br₂ est anti : les deux Br se retrouvent de part et d’autre de la double liaison (trans).');
+  assert.equal(F.stereoMissing(), 'Deux centres stéréogènes se forment sur le cycle : montrez avec les coins de l’outil Liaison de quel côté du cycle va chaque groupe.');
+  assert.equal(F.wedgeBackwards(), 'Le bout étroit d’un coin va sur le centre stéréogène, le carbone du cycle (ST-0.3) : touchez le coin avec ce même coin de l’outil Liaison pour le retourner.');
+});
