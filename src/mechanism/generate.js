@@ -3,7 +3,7 @@ import * as M from '../model.js';
 import { add, angleOf, fromAngle, nextBondAngle, sub, zigzag } from '../geometry.js';
 import { builder } from '../templates.js';
 import { STYLE, textWidth } from '../render.js';
-import { atomsOf, named, parts, sameSet } from './check.js';
+import { atomsOf, label, named, parts, sameSet } from './check.js';
 import { series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
 import { apex, familyOf, outcome, addition as sides } from './reactions.js';
@@ -810,7 +810,9 @@ export function series(level, seed, count = 10) {
       const last = all[all.length - 1];
       // A mechanism names its organic product; a global reaction all its products, as the messages call them.
       const organic = M.component(answer.doc, /** @type {string} */ (last.find((id) => M.findAtom(answer.doc, id)?.element === 'C')));
-      const product = plain ? named(answer.doc, last) : nameOf(toGraph(answer.doc, organic)).name;
+      const product = plain ? named(answer.doc, last) : label(toGraph(answer.doc, organic));
+      // A product the namer leaves out (a 3-(bromométhyl)heptane, with parentheses): another alkene.
+      if (!product) continue;
       const A = fr.mechanism.acetylide;
       const reagent = plain ? written(conditions) : prey ? `${A.base} ${A.then(prey.name, prey.by === 'carbonyl')}` : { hx: `H${x}`, halogenation: `${x}₂`, radical: fr.mechanism.radical.reagent, hydration: fr.mechanism.water, alkynehx: fr.mechanism.equivalents(`H${x}`, once), alkynehalogenation: fr.mechanism.equivalents(`${x}₂`, once), alkynehydration: fr.mechanism.waterMercury }[reaction] ?? '';
       const choices = style === 'reagents' ? choose(d, reaction, reagent, parts(answer.doc, last).map((m) => m.g), seed + i) : undefined;
