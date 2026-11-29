@@ -149,6 +149,87 @@ Un alcyne vient d'une petite recette (`src/mechanism/alkynes.js`) : une chaîne 
 
 Un acide se nomme d'après l'aldéhyde de mêmes carbones : -al devient -oïque, -carbaldéhyde -carboxylique (acide propanoïque, acide butanedioïque).
 
+Les **composés halogénés** (chapitre 9) viennent sous leur propre en-tête du menu Réaction, après les alcynes.
+
+**Hors de portée** :
+- les composés fluorés (p. 407) ;
+- les substrats allyliques et benzyliques (figure 9.13) ;
+- ceux dont le carbocation se réarrangerait (Complément d'info).
+
+Na⁺ n'est pas dessiné (p. 407). La stéréo n'est pas demandée : la solution dit l'inversion de la SN2 (figure 9.9) et la racémisation de la SN1 (figure 9.12).
+
+**Substitution nucléophile d'ordre 2** (figure 9.8)
+- Une étape : le doublet du nucléophile va vers le carbone lié à X (rôle `sn2`), et la liaison C–X vers X.
+- Substrats : un composé méthylique, primaire ou secondaire ; X = Cl, Br ou I.
+- Nucléophiles, avec leurs conditions comme le manuel les écrit :
+  - « NaOH, DMSO » → l'alcool ;
+  - « CH₃ONa, DMF » ou « CH₃CH₂ONa, DMF » → l'éther ;
+  - « NaI, acétone » → l'iodoalcane, sur un chlorure ou un bromure ;
+  - « NaCN, DMSO » → le nitrile ;
+  - « NaSH, DMF » → le thiol ;
+  - « NH₃ (excès) », en deux étapes (exemples 9.1 et 9.2) : l'ion alkylammonium + X⁻, puis NH₃ le déprotone → l'amine + NH₄⁺.
+
+**Substitution nucléophile d'ordre 1** (figure 9.11)
+- Trois étapes :
+  - R–X → R⁺ + X⁻ (étape lente) ;
+  - le solvant attaque R⁺ → l'ion oxonium (rapide) ;
+  - le solvant, comme base, le déprotone → l'alcool ou l'éther, et l'acide conjugué du solvant (rapide).
+- Conditions : « H₂O », « CH₃OH » ou « CH₃CH₂OH » (solvolyse).
+- Substrats : un tertiaire ou un secondaire.
+
+**Élimination d'ordre 2** (figure 9.17)
+- Une étape, trois flèches : le doublet de la base vers un H d'un carbone β, la liaison C–H vers la liaison C–C (elle devient π), la liaison C–X vers X → l'alcène + l'acide conjugué de la base + X⁻.
+- Conditions : « NaOH, Δ » ou « CH₃CH₂ONa, CH₃CH₂OH, Δ ».
+- Substrats : un secondaire ou un tertiaire qui a un H β. Un primaire, avec une base peu encombrée, fait une SN2 (figure 9.27).
+
+**Élimination d'ordre 1** (figure 9.23)
+- Deux étapes :
+  - R–X → R⁺ + X⁻ (lente) ;
+  - le solvant arrache un H β → l'alcène + l'acide conjugué du solvant (rapide).
+- Conditions : « H₂O, Δ » ou « CH₃OH, Δ ».
+- Substrats : ceux de la SN1.
+
+**Le produit d'une élimination** (`elimination`, `src/mechanism/reactions.js`)
+- C'est l'alcène le plus substitué, celui qui a le moins de H sur les carbones de la C=C (règle de Zaïtsev, figure 9.17).
+- Quand il a deux isomères, c'est l'isomère E (figure 9.21 : moins d'interactions gauches). Les règles CIP sur ses substituants le décident, et le nom l'écrit : (E)-pent-2-ène.
+- Un substrat est écarté quand deux alcènes différents sont aussi substitués.
+- La base est toujours peu encombrée. La règle de Hofmann (figure 9.18) est dite dans la solution, pas demandée.
+
+Le H dessiné sur le substrat est celui qui part vers ce produit. Comme pour l'halogénation radicalaire, le choix se travaille donc au style Produit :
+- le Progressif de l'E2 et de l'E1 lui donne quatre numéros sur dix (2 Flèches, 2 Structures, 2 Complet, 4 Produit) ;
+- c'est toujours un substrat qui donne deux alcènes, ou E et Z.
+
+Ont leur retour : un alcène minoritaire (Zaïtsev), l'isomère Z, et un H arraché ailleurs que sur un carbone β (figure 9.14).
+
+**Substitution ou élimination ?** (tableau 9.11, figures 9.26 à 9.28, exercice 9.8)
+- Un numéro donne un composé halogéné et ses conditions. L'étudiant choisit SN2, SN1, E2 ou E1 parmi quatre boutons, puis dessine le produit majoritaire.
+- Vérifier corrige d'abord le choix, puis le produit ; le numéro est juste quand les deux le sont. Un mauvais choix reçoit la raison du tableau.
+- Les conditions suivent le tableau 9.11 :
+  - primaire, nucléophile fort et peu encombré, solvant aprotique, basse température → SN2 ;
+  - secondaire, nucléophile fort et peu basique (I⁻, HS⁻, CN⁻), solvant aprotique, basse température → SN2 ;
+  - secondaire ou tertiaire, base forte, Δ → E2 ;
+  - secondaire ou tertiaire, H₂O ou un alcool, basse température → SN1 ;
+  - les mêmes à température élevée → E1. On suit le tableau, même si la figure 9.26 b montre une SN1 encore majoritaire à 65 °C.
+
+**En réaction globale**
+- **Déshydrohalogénation double**, « NaNH₂ (excès), NH₃(l) » : un dihalogénure vicinal ou géminal → l'alcyne (figure 9.29, exercice 9.30).
+- **Réactifs de Grignard**, « 1) Mg, (CH₃CH₂)₂O anhydre 2) … », puis « 3) H₂O, H₃O⁺ » (tableau 9.12) :
+  - avec H₂O, l'alcane (figure 9.35) ;
+  - avec le méthanal, un aldéhyde ou une cétone, l'alcool primaire, secondaire ou tertiaire ;
+  - avec l'oxirane, l'alcool allongé de deux carbones ;
+  - avec CO₂, l'acide ;
+  - avec un ester (éthanoate de méthyle, propanoate de méthyle), l'alcool tertiaire qui porte deux fois le R du réactif.
+
+Ces deux réactions ont les styles Produit et Réactifs, sans Substrat : plusieurs substrats y donnent le même produit (un géminal et un vicinal ; Cl, Br ou I).
+
+**Le nommeur** apprend les nitriles, les thiols et les amines (annexe C, en ligne), pour ces produits seulement : aucun niveau de nomenclature ne s'ajoute.
+
+**Les composés halogénés** viennent d'une petite recette du générateur de nomenclature, hors de ses niveaux :
+- une chaîne de 1 à 6 carbones, ou un cycle de 5 ou 6 ;
+- jusqu'à deux méthyles ;
+- un X (Cl, Br ou I) ;
+- 8 carbones au plus.
+
 **Table des réactions** (`src/mechanism/reactions.js`, pur) : le résultat net de chaque réaction sur les deux carbones de la double liaison. Pour une addition, ce que reçoit chacun, celui qui porte le plus de H d'abord ; ou une coupure, avec un C=O sur chacun. La table donne :
 - les produits dessinés ;
 - la correction du style Substrat ;
@@ -239,3 +320,8 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 18 | Alcynes : substrats dessinés droits, réactions sans mécanisme (hydrogénation, hydroboration, oxydation), menu Réaction en deux en-têtes ; puis HX et Br₂ (1 ou 2 éq.), l'hydratation avec la tautomérie, l'ion acétylure et l'élongation | Chaque produit construit d'après sa figure ; un mauvais alcyne en Substrat avec son retour, dans l'app ; puis chaque mécanisme à la main avant son générateur | faite |
 | 19 | Stéréo des additions : syn et anti sur un cycle, montrés par des coins (H₂, BH₃ et KMnO₄ syn, X₂ anti) ; cis et trans des alcènes tirés des alcynes (Lindlar, Na/NH₃, Br₂ à 1 éq.) | Les figures 7.21 et 7.37 construites à la main, un produit dessiné de plusieurs façons juste, l'autre isomère faux ; chaque numéro généré passe sa propre correction ; dans l'app, un produit cis au lieu de trans, à plat, et un coin à l'envers, avec leur retour ; l'alcène trans pour Lindlar, et Na/NH₃ choisi pour un produit de Lindlar | faite |
 | 20 | Halogénation radicalaire des alcanes (chapitre 6) : produit majoritaire en chloration (nombre de H × vitesse du radical) et en bromation (radical le plus stable), mécanisme en demi-flèches sur trois lignes, espèce facultative (H–X), recette d'alcanes, en-tête Alcanes du menu | Les figures 6.6, 6.7, 6.13 à 6.15 et l'exemple 6.2 construits à la main, chaque erreur avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, un minoritaire avec son pourcentage, le majoritaire avec ou sans H–Cl, les demi-flèches tracées | faite |
+| 21 | Composés halogénés, SN2 et SN1 (OH⁻, RO⁻, I⁻ ; H₂O, alcools) : famille et en-tête du menu Réaction, recette de composés halogénés | Les figures 9.8 et 9.11 construites à la main, chaque oubli avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, une SN2 et une SN1 faites aux flèches | à faire |
+| 22 | Nommeur : nitriles, thiols, amines (annexe C) ; SN2 par CN⁻, HS⁻ et NH₃ (l'ammonium, puis l'amine) | Les noms de l'annexe C en SMILES dans les tests ; l'exemple 9.2 construit à la main | à faire |
+| 23 | E2 et E1 : règle de Zaïtsev, l'isomère E (règles CIP), leur Progressif 2/2/2/4 | Les figures 9.17, 9.21, 9.23 et 9.24 construites à la main ; chaque numéro Produit offre deux alcènes ou E et Z ; dans l'app, le minoritaire et l'isomère Z avec leur retour | à faire |
+| 24 | Substitution ou élimination ? : la voie à choisir (tableau 9.11), puis le produit à dessiner | La figure 9.28 construite à la main ; chaque numéro a ses quatre choix, dont le bon selon le tableau ; dans l'app, un mauvais choix avec sa raison, puis le bon choix et le bon produit | à faire |
+| 25 | Réactions globales des composés halogénés : déshydrohalogénation double, réactifs de Grignard | Chaque produit construit d'après sa figure ; un mauvais produit avec son retour, dans l'app | à faire |
