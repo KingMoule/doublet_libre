@@ -418,7 +418,7 @@ export const fr = {
       alkynelindlar: [['H₂', 'catalyseur de Lindlar']], alkynesodium: [['Na(s)', 'NH₃(l)']],
     },
     // A product the namer leaves out (SPEC, Exercices de nomenclature, Hors programme), said by what it is.
-    kinds: { acid: 'un acide carboxylique', bridged: 'l’ion ponté', radical: 'un radical' },
+    kinds: { acid: 'un acide carboxylique', bridged: 'l’ion ponté', radical: 'un radical', acetylide: 'l’ion acétylure' },
     // An acid named from its aldehyde's name, -al become -oïque (acide propanoïque).
     /** @param {string} stem */ acidName: (stem) => `acide ${stem}`,
     levels: { progressive: 'Progressif', arrows: 'Flèches à compléter', structures: 'Structures à compléter', complete: 'Mécanisme complet', product: 'Produit majeur', reagents: 'Réactifs à choisir', substrate: 'Substrat de départ' },
@@ -629,14 +629,16 @@ export const fr = {
       extraSpecies: () => 'Une espèce de trop : chacune vient de l’étape d’avant.',
       /** @param {{name: string}} p */
       twice: ({ name }) => (name ? `${name} est déjà dessiné : une seule fois, avec son coefficient devant (2 ${name}).` : 'Cette espèce est déjà dessinée : une seule fois, avec son coefficient devant.'),
-      // The + elsewhere: the carbocation of HX or hydration (the H on the carbon with more H), of X₂ (the X on it).
-      /** @param {{charged: string, reaction?: string}} p */
-      cationPosition: ({ charged, reaction }) => (charged === 'C+' ? (['halogenation', 'alkynehalogenation'].includes(reaction ?? '') ? 'Le Br se lie au carbone de la double liaison qui porte le plus de H : le carbocation le plus substitué, le plus stable, se forme.'
+      // The + elsewhere: the carbocation of HX or hydration (the H on the carbon with more H), of X₂ (the X on it), of
+      // a halide (where X was, figure 9.11).
+      /** @param {{charged: string, reaction?: string, family?: string}} p */
+      cationPosition: ({ charged, reaction, family }) => (charged === 'C+' ? (family === 'halide' ? 'La charge + est sur le carbone qui portait l’halogène : la liaison C–X est partie avec son doublet.'
+        : ['halogenation', 'alkynehalogenation'].includes(reaction ?? '') ? 'Le Br se lie au carbone de la double liaison qui porte le plus de H : le carbocation le plus substitué, le plus stable, se forme.'
         : 'Le H se lie au carbone de la double liaison qui porte le plus de H : le carbocation le plus substitué, le plus stable, se forme (Markovnikov).')
         : charged === 'O+' ? 'La charge + est sur l’atome qui fait une liaison de plus que d’habitude : l’oxygène à trois liaisons de l’ion oxonium.'
           : `La charge + est sur ${ELEMENTS[charged.slice(0, -1)] ?? charged} du pont, qui fait deux liaisons au lieu d’une.`),
-      /** @param {{charged: string}} p */
-      charge: ({ charged }) => `Vérifiez les charges : ${{ 'C+': 'le carbone qui a perdu la liaison π porte une charge +', 'O+': 'l’oxygène à trois liaisons de l’ion oxonium porte une charge +', 'C-': 'le carbone de l’ion acétylure, qui a gardé le doublet de la liaison C–H, porte une charge −' }[charged]
+      /** @param {{charged: string, family?: string}} p */
+      charge: ({ charged, family }) => `Vérifiez les charges : ${{ 'C+': `le carbone qui a perdu la liaison ${family === 'halide' ? 'C–X' : 'π'} porte une charge +`, 'O+': 'l’oxygène à trois liaisons de l’ion oxonium porte une charge +', 'C-': 'le carbone de l’ion acétylure, qui a gardé le doublet de la liaison C–H, porte une charge −' }[charged]
         ?? (charged.endsWith('-') ? `l’ion ${charged.slice(0, -1)}⁻ porte une charge −`
           : charged.endsWith('+') ? `${ELEMENTS[charged.slice(0, -1)] ?? charged} du pont, à deux liaisons, porte une charge +` : 'cette espèce n’en porte pas')}.`,
       // The same atoms bonded otherwise: said by the rule of the reaction.
@@ -709,7 +711,12 @@ export const fr = {
         carbonyl: () => 'Il manque la flèche de la liaison O–H vers la liaison C–O : ses électrons forment la double liaison C=O, et le carbone retrouve son octet.',
         // The acetylide ion and the chain it grows (figure 7.39).
         /** @param {{source: string}} p */ deprotonation: ({ source }) => `Il manque la flèche d’un doublet de ${source} (la base) vers le H de la triple liaison.`,
-        sn2: () => 'Il manque la flèche du doublet de l’ion acétylure vers le carbone lié à l’halogène, du côté opposé à l’halogène (SN2).',
+        // The SN2 (figure 9.8), of the acetylide ion too (figure 7.39).
+        /** @param {{source: string}} p */
+        sn2: ({ source }) => `Il manque la flèche d’un doublet ${source ? de(source) : 'du nucléophile'} vers le carbone lié à l’halogène, du côté opposé à l’halogène (SN2).`,
+        // An SN1's first step (figure 9.11): C–X breaks alone.
+        /** @param {{el: string, bond: string}} p */
+        ionization: ({ el, bond }) => `Il manque la flèche de la liaison ${bond} vers ${ELEMENTS[el] ?? el} : la liaison se rompt seule, et l’halogène part avec son doublet (rupture hétérolytique), ce qui laisse un carbocation.`,
         addition: () => 'Il manque la flèche du doublet de l’ion acétylure vers le carbone du C=O, pauvre en électrons (δ+).',
         oxygen: () => 'Il manque la flèche du doublet π du C=O vers l’oxygène : il devient un ion alcoolate, et le carbone garde quatre liaisons.',
         protonation: () => 'Il manque la flèche d’un doublet de l’ion alcoolate (O⁻) vers un H de H₃O⁺.',
@@ -739,7 +746,9 @@ export const fr = {
         enol: () => 'Le doublet π attaque le H du groupe OH de la même molécule : ce H se lie au carbone de la double liaison qui ne porte pas le OH.',
         carbonyl: () => 'Les électrons de la liaison O–H forment la double liaison C=O : la flèche pointe vers la liaison C–O.',
         /** @param {{source: string}} p */ deprotonation: ({ source }) => `${source}, une base forte, arrache le H de la triple liaison, le plus acide : sa flèche pointe vers ce H.`,
-        sn2: () => 'L’ion acétylure attaque le carbone lié à l’halogène, pauvre en électrons (δ+).',
+        /** @param {{source: string}} p */
+        sn2: ({ source }) => `${source ? source[0].toUpperCase() + source.slice(1) : 'Le nucléophile'} attaque le carbone lié à l’halogène, pauvre en électrons (δ+).`,
+        /** @param {{el: string, bond: string}} p */ ionization: ({ el, bond }) => `Les électrons de la liaison ${bond} partent avec ${ELEMENTS[el] ?? el}, plus électronégatif.`,
         addition: () => 'L’ion acétylure attaque le carbone du C=O, pauvre en électrons (δ+), pas l’oxygène.',
         oxygen: () => 'Le doublet π du C=O va vers l’oxygène, plus électronégatif.',
         protonation: () => 'L’ion alcoolate (O⁻) arrache un H de H₃O⁺ : sa flèche pointe vers ce H.',
