@@ -10,12 +10,13 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean} | {bridge: true} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'}) & {family?: 'alkyne'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean} | {bridge: true} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'}) & {family?: 'alkyne'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
  *   bridge: an oxirane; cut: a C=O on each carbon, for 'acid' an aldehyde going on to the acid, and a CH₂ to CO₂ + H₂O;
  *   on an alkyne (family), add twice: each group twice, the bond single; reduce: H on each carbon until the bond is
  *   single; carbonyl: the C=O of an enol's tautomer on the carbon with more H (h) or on the other (c); cut: as an
- *   alkene's, each carbon taking one O more
+ *   alkene's, each carbon taking one O more; extend: the acetylide ion of a terminal alkyne, then a halide or a
+ *   carbonyl compound, which the table does not choose (no outcome)
  */
 export const NET = /** @type {Record<string, Net>} */ ({
   hx: { add: ['H', 'X'], cation: true }, // figure 7.6
@@ -34,6 +35,8 @@ export const NET = /** @type {Record<string, Net>} */ ({
   alkynehydrogenation: { family: 'alkyne', reduce: true }, // figure 7.37 a: H₂ in excess, to the alkane
   alkynehydroboration: { family: 'alkyne', carbonyl: 'h' }, // figure 7.36 b: the enol, anti-Markovnikov, then its aldehyde
   alkyneoxidation: { family: 'alkyne', cut: 'acid' }, // figure 7.38: KMnO₄ concentrated or the ozonolysis, the acids
+  alkynealkylation: { family: 'alkyne', extend: 'halide' }, // figure 7.39: NaNH₂, then a primary halide (SN2)
+  alkynecarbonyl: { family: 'alkyne', extend: 'carbonyl' }, // p. 351: NaNH₂, then an aldehyde or a ketone, then H₃O⁺
 });
 
 /** Whether a reaction is an alkene's or an alkyne's. @param {string} reaction a key of NET */
@@ -69,12 +72,12 @@ export function addition(d, reaction) {
 
 /**
  * The products of a reaction on an alkene, in one drawing where the alkene was, its molecules apart; null when
- * addition() leaves the alkene out.
+ * addition() leaves the alkene out, or when they hang on a second reagent (extend).
  * @param {M.Doc} d @param {string} reaction a key of NET @param {string} [x] the halogen of HX
  */
 export function outcome(d, reaction, x = 'Br') {
   const a = addition(d, reaction);
-  return a && made(d, NET[reaction], a.h, a.c, x);
+  return a && !('extend' in NET[reaction]) ? made(d, NET[reaction], a.h, a.c, x) : null;
 }
 
 /**
@@ -120,7 +123,7 @@ function made(d, net, h, c, x = 'Br') {
     const o = M.addAtom(e, { element: 'O', ...apex(d, h, c) });
     M.addBond(e, h.id, o.id);
     M.addBond(e, c.id, o.id);
-  } else {
+  } else if ('cut' in net) {
     // The H each carbon had: an aldehyde's goes on to the acid's OH; a CH₂ ends as CO₂, drawn straight, and H₂O.
     // Cut from a triple bond, each carbon takes one O more: R–C≡ the acid, H–C≡ CO₂ and H₂O (figure 7.38).
     const hs = [h, c].map((t) => M.hydrogenCount(d, t) + (pi.order === 3 ? 1 : 0));

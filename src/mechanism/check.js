@@ -121,9 +121,10 @@ function species(doc, ids, ans, wantIds, k) {
   return { found, maps };
 }
 
-/** A lone halogen or oxygen by what it is with its H: HBr, Br⁻, H₂O, H₃O⁺, HO⁻. */
+/** A lone halogen, oxygen or nitrogen by what it is with its H: HBr, Br⁻, H₂O, H₃O⁺, HO⁻, NH₂⁻. */
 const ALONE = /** @type {Record<string, Record<number, string>>} */ ({
   O: { [-1]: 'HO⁻', 0: 'H₂O', 1: 'H₃O⁺' },
+  N: { [-1]: 'NH₂⁻', 0: 'NH₃' },
   ...Object.fromEntries(HALOGENS.map((x) => [x, { [-1]: `${x}⁻`, 0: `H${x}` }])),
 });
 

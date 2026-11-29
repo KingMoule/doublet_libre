@@ -71,6 +71,8 @@ export function solution(item) {
           : reaction === 'alkynehx' ? (short ? [S.alkynehx.product(x, product)] : [S.alkynehx.first(x, cation), S.alkynehx.second(x, product)])
           : reaction === 'alkynehalogenation' ? (short ? [S.alkynehalogenation.product(product)] : [S.alkynehalogenation.first(), S.alkynehalogenation.second(product)])
           : reaction === 'alkynehydration' ? (short ? [S.alkynehydration.product(product)] : [S.alkynehydration.first(cation), S.alkynehydration.second(product)])
+          : reaction === 'alkynealkylation' ? (short ? [S.acetylide.halide(product)] : [S.acetylide.ion(), S.acetylide.sn2(product)])
+          : reaction === 'alkynecarbonyl' ? (short ? [S.acetylide.carbonyl(product)] : [S.acetylide.ion(), S.acetylide.addition(), S.acetylide.protonation(product)])
           : [/** @type {Record<string, any>} */ (S)[reaction](product),
           ...(style === 'substrate' ? [(/** @type {Record<string, (s: string) => string>} */ (S.back)[reaction] ?? S.back[reaction === 'hydrogenation' ? 'any' : 'cut' in net ? 'cut' : 'add'])(item.alkene)] : [])];
   return { doc: structuredClone(item.answer.doc), steps };

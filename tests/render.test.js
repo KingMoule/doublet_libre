@@ -82,6 +82,21 @@ test('on a carbocation vertex the charge takes the largest free sector', () => {
   assert.ok(p.y < 0 && p.x > 0, 'up and to the right, away from both bonds');
 });
 
+test('an acetylide\'s lone pair stands in line with its triple bond, the − beside it: R–C≡C:⁻ and H–C≡C:⁻', () => {
+  // Propynide, its end an unlabelled vertex; ethynide, its C labelled (a molecule of one bond, GR-2.1.2).
+  for (const n of [3, 2]) {
+    const d = M.emptyDoc();
+    const cs = Array.from({ length: n }, (_, i) => M.addAtom(d, { x: 40 * (i - n + 1), y: 0, charge: i === n - 1 ? -1 : 0 }));
+    cs.slice(1).forEach((c, i) => M.addBond(d, cs[i].id, c.id, i === n - 2 ? 3 : 1));
+    const end = cs[n - 1];
+    const lp = M.addMark(d, end.id, 'lonePair');
+    const L = layout(d);
+    const pair = L.marks.get(lp.id).center, minus = L.charges.get(end.id).center;
+    assert.ok(pair.x > 0 && Math.abs(pair.y) < 1e-9, `${n} C: the pair at the end, in line with the triple bond`);
+    assert.ok(Math.hypot(minus.x - pair.x, minus.y - pair.y) > 4, `${n} C: the − beside the pair, not on it`);
+  }
+});
+
 test('an arrow landing on a carbocation over its + stops past the sign, so the + stays readable', () => {
   const d = M.emptyDoc();
   const c = M.addAtom(d, { x: 0, y: 0, charge: 1 });

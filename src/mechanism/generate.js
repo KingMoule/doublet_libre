@@ -1,6 +1,6 @@
 // @ts-check
 import * as M from '../model.js';
-import { add, angleOf, fromAngle, nextBondAngle, sub } from '../geometry.js';
+import { add, angleOf, fromAngle, nextBondAngle, sub, zigzag } from '../geometry.js';
 import { builder } from '../templates.js';
 import { STYLE, textWidth } from '../render.js';
 import { atomsOf, named, parts, sameSet } from './check.js';
@@ -21,7 +21,8 @@ import { fr } from '../i18n/fr.js';
  * reaction with parts taken away, as its style says.
  * @typedef {import('./check.js').Mechanism} Mechanism
  * @typedef {'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'epoxidation' | 'ozonolysis' | 'cleavage'
- *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynehydrogenation' | 'alkynehydroboration' | 'alkyneoxidation'} Reaction
+ *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynealkylation' | 'alkynecarbonyl' | 'alkynehydrogenation'
+ *   | 'alkynehydroboration' | 'alkyneoxidation'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
@@ -32,9 +33,11 @@ import { fr } from '../i18n/fr.js';
  */
 
 export const REACTIONS = /** @type {Reaction[]} */ (['hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'epoxidation', 'ozonolysis', 'cleavage',
-  'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynehydrogenation', 'alkynehydroboration', 'alkyneoxidation']);
+  'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynehydroboration', 'alkyneoxidation']);
 /** The reactions whose mechanism is learnt; the others go without one. */
-const MECHANISMS = ['hx', 'hydration', 'halogenation', 'radical', 'alkynehx', 'alkynehalogenation', 'alkynehydration'];
+const MECHANISMS = ['hx', 'hydration', 'halogenation', 'radical', 'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl'];
+/** What an acetylide ion attacks, by reaction. */
+const PREY = /** @type {Record<string, 'halide' | 'carbonyl'>} */ ({ alkynealkylation: 'halide', alkynecarbonyl: 'carbonyl' });
 export const STYLES = ['progressive', 'arrows', 'structures', 'complete', 'product', 'reagents', 'substrate'];
 /**
  * The styles of a reaction: those of a mechanism, or the product, the conditions and the substrate of a global
@@ -49,8 +52,8 @@ const PROGRESSIVE = /** @type {Style[]} */ (['arrows', 'arrows', 'arrows', 'stru
 const PLAIN_PROGRESSIVE = /** @type {Style[]} */ ([...Array(4).fill('product'), ...Array(3).fill('reagents'), ...Array(3).fill('substrate')]);
 const HALIDES = ['Br', 'Cl', 'Br', 'I'];
 const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ does not add
-// The lone pairs of a neutral atom of a product, as a mechanism draws them.
-const PAIRS = /** @type {Record<string, number>} */ ({ O: 2, F: 3, Cl: 3, Br: 3, I: 3 });
+// The lone pairs of a neutral atom of a product, as a mechanism draws them; a carbanion's C⁻ has one.
+const PAIRS = /** @type {Record<string, number>} */ ({ C: 0, N: 1, O: 2, F: 3, Cl: 3, Br: 3, I: 3 });
 const L = 40;
 const GAP = 30; // between a molecule and a + or a reaction arrow
 const ARROW = 70;
@@ -176,6 +179,8 @@ function pen(d, a) {
     },
     /** H₂O, its H implicit, with its two lone pairs; its label H₂O reaches left of the O, so it stands a little further. */
     water() { left += 12; return b.atom('O', ...put(left), 0, 2); },
+    /** NH₂⁻ (of NaNH₂, Na⁺ not drawn) or NH₃, their H implicit; their label reaches right of the N. @param {-1 | 0} charge */
+    nitrogen(charge) { const n = b.atom('N', ...put(left), charge, 1 - charge); left += 16; return n; },
     /**
      * Any molecule of a drawing (the ids of its atoms) at the current place, turned as the alkene is: a product
      * drawn where reactions.js put it, with the lone pairs of its O and X as a mechanism draws them (pairs). A lone
@@ -187,8 +192,8 @@ function pen(d, a) {
       if (atoms.length === 1 && atoms[0].element === 'O') left += 12;
       const pts = atoms.map(turn);
       const shift = left - Math.min(...pts.map((p) => p.x));
-      // Lone pairs: a neutral atom's, one fewer for a + (X⁺ of a bridge), one more for a −.
-      const lone = (/** @type {M.Atom} */ t) => (pairs && PAIRS[t.element] !== undefined ? PAIRS[t.element] - t.charge : 0);
+      // Lone pairs: a neutral atom's, one fewer for a + (X⁺ of a bridge), one more for a − (C⁻, O⁻).
+      const lone = (/** @type {M.Atom} */ t) => (pairs && PAIRS[t.element] !== undefined ? Math.max(0, PAIRS[t.element] - t.charge) : 0);
       const made = new Map(atoms.map((t, i) => [t.id, b.atom(t.element, ...put(pts[i].x + shift, pts[i].y - midY), t.charge, lone(t))]));
       /** @type {Map<string, string>} */
       const bonds = new Map();
@@ -576,6 +581,105 @@ function drawAlkyneHydration(d, bent, a, short) {
 }
 
 /**
+ * What an acetylide ion attacks, drawn as it meets it from the left: a primary halide of n carbons, its C–X carbon
+ * first, X on its right (the SN2 comes from the other side), the rest of R above; or methanal, ethanal or propanone
+ * (n carbons), O above, its R below; with the id of the carbon attacked, and its name.
+ * @param {'halide' | 'carbonyl'} by @param {number} n @param {string} x
+ * @typedef {ReturnType<typeof electrophile>} Prey
+ */
+function electrophile(by, n, x) {
+  const e = M.emptyDoc();
+  const c = M.addAtom(e, { x: 0, y: 0 });
+  const hang = (/** @type {M.Atom} */ from, /** @type {{x: number, y: number}} */ p, el = 'C', /** @type {M.Bond['order']} */ order = 1) => { const t = M.addAtom(e, { element: el, ...p }); M.addBond(e, from.id, t.id, order); return t; };
+  if (by === 'halide') {
+    hang(c, { x: L, y: 0 }, x);
+    zigzag(c, 90, n - 1, L).reduce((/** @type {M.Atom} */ prev, p) => hang(prev, p), c);
+  } else {
+    hang(c, fromAngle(90, L), 'O', 2);
+    for (const deg of [-30, 210].slice(0, n - 1)) hang(c, fromAngle(deg, L));
+  }
+  return { by, n, doc: e, c: c.id, name: nameOf(toGraph(e)).name };
+}
+
+/**
+ * A terminal alkyne's acetylide ion and the chain it grows, one line per operation (tests/mechanism-alkyne-acetylide.test.js).
+ * Ion acétylure: NH₂⁻ (Na⁺ not drawn, p. 351) takes the H of the triple bond, drawn in line with it: the acetylide,
+ * its lone pair in line too, + NH₃. Then, by a primary halide (figure 7.39), the SN2: R on that carbon, + X⁻; or by an
+ * aldehyde or a ketone, the addition to C=O: the alkoxide; and H₃O⁺: the alcohol + H₂O. The new carbon in line with
+ * the triple bond, then R in zigzag, or O above. Short: the alkyne, the conditions over and under the arrow, the
+ * product. Null when two atoms would stand on each other.
+ * @param {M.Doc} d @param {Addition} a @param {Prey} prey what the ion attacks @param {string} x the halogen of the halide
+ * @param {boolean} short @returns {Mechanism | null}
+ */
+function drawAcetylide(d, a, prey, x, short) {
+  const { by, n } = prey;
+  // Ethyne's two ends both carry an H: the one that leaves faces the reagents, on the right once the pen turns it.
+  const turned = pen(d, a).turn;
+  if (turned(a.h).x < turned(a.c).x) a = { ...a, h: a.c, c: a.h };
+  const dir = angleOf(sub(a.h, a.c)), ahead = add(a.h, fromAngle(dir, L));
+  // Above or below the triple bond, whichever is up.
+  const up = fromAngle(dir + 60, L).y < fromAngle(dir - 60, L).y ? 1 : -1;
+  const withH = structuredClone(d);
+  const hid = M.addAtom(withH, { element: 'H', ...ahead }).id;
+  const ch = M.addBond(withH, a.h.id, hid).id;
+  const ion = structuredClone(d);
+  /** @type {M.Atom} */ (M.findAtom(ion, a.h.id)).charge = -1;
+  // The grown chain: the new carbon in line, then R in zigzag, or that carbon's O above (charged, then not), R below.
+  const grown = (/** @type {number} */ charge) => {
+    const e = structuredClone(d);
+    const first = M.addAtom(e, ahead);
+    M.addBond(e, a.h.id, first.id);
+    const hang = (/** @type {M.Atom} */ from, /** @type {number} */ deg, el = 'C') => { const t = M.addAtom(e, { element: el, ...add(from, fromAngle(deg, L)), charge: el === 'O' ? charge : 0 }); M.addBond(e, from.id, t.id); return t; };
+    if (by === 'halide') zigzag(first, dir + 30 * up, n - 1, L, up).reduce((/** @type {M.Atom} */ prev, p) => { const t = M.addAtom(e, p); M.addBond(e, prev.id, t.id); return t; }, first);
+    else [dir + 60 * up, dir - 60 * up, dir].slice(0, n).forEach((deg, k) => hang(first, deg, k ? 'C' : 'O'));
+    return e;
+  };
+  const out = grown(0), alkoxide = grown(-1);
+  if (crowded(out)) return null;
+  const A = fr.mechanism.acetylide;
+  if (short) {
+    const p = pen(d, a);
+    p.molecule(d); p.step(A.base, 'forward', A.then(prey.name, by === 'carbonyl')); p.molecule(out, undefined, true);
+    return mechanism(p.done(), [], null);
+  }
+  // Ion acétylure.
+  const p1 = pen(d, a);
+  const s = p1.molecule(withH); p1.plus(); const base = p1.nitrogen(-1);
+  p1.step();
+  p1.molecule(ion, undefined, true); p1.plus(); p1.nitrogen(0);
+  p1.b.arrow({ mark: base.lp[0] }, { atom: s.atom(hid).id });
+  p1.b.arrow({ bond: s.bond(ch) }, { atom: s.atom(a.h.id).id });
+  // What the ion attacks, as electrophile() drew it: turned so that the pen turns it back.
+  const p2 = pen(d, a);
+  const r = p2.molecule(ion, undefined, true); p2.plus();
+  const as = structuredClone(prey.doc);
+  for (const t of as.atoms) Object.assign(t, p2.turn(t));
+  const t = p2.molecule(as, undefined, true);
+  p2.step();
+  // Its X, or the O of its C=O: where the electrons of that bond go.
+  const [cx] = M.neighbors(prey.doc, prey.c).filter((id) => M.findAtom(prey.doc, id)?.element !== 'C');
+  p2.b.arrow({ mark: r.atom(a.h.id).lp[0] }, { atom: t.atom(prey.c).id });
+  p2.b.arrow({ bond: t.bond(/** @type {M.Bond} */ (M.bondBetween(prey.doc, prey.c, cx)).id) }, { atom: t.atom(cx).id });
+  const T = A.titles;
+  if (by === 'halide') {
+    p2.molecule(out, undefined, true); p2.plus(); p2.halide(x);
+    const { doc } = stack([p1.done(), p2.done()], [T[0], T[1]]);
+    return { ...mechanism(doc, ['deprotonation', 'leaving', 'sn2', 'leaving'], null), titles: [T[0], T[1]] };
+  }
+  p2.molecule(alkoxide, undefined, true);
+  // H₃O⁺, on its own line: the alkoxide's O⁻ takes an H.
+  const p3 = pen(d, a);
+  const o = /** @type {string} */ (alkoxide.atoms.find((u) => u.element === 'O')?.id);
+  const v = p3.molecule(alkoxide, undefined, true); p3.plus(); const acid = p3.hydronium();
+  p3.step();
+  p3.molecule(out, undefined, true); p3.plus(); p3.water();
+  p3.b.arrow({ mark: v.atom(o).lp[0] }, { atom: acid.h.id });
+  p3.b.arrow({ bond: acid.bond }, { atom: acid.o.id });
+  const { doc } = stack([p1.done(), p2.done(), p3.done()], [T[0], T[2], T[3]]);
+  return { ...mechanism(doc, ['deprotonation', 'leaving', 'addition', 'oxygen', 'protonation', 'leaving'], null), titles: [T[0], T[2], T[3]] };
+}
+
+/**
  * A reaction whose mechanism the course leaves out, as its global reaction: the alkene or alkyne, the conditions
  * over and under the arrow as the textbook writes them, the products that reactions.js makes, left to right with +
  * between, from the substrate drawn in zigzag (bent: an alkyne's products have no sp carbon left).
@@ -669,16 +773,20 @@ export function series(level, seed, count = 10) {
       // Figure 7.38 oxidizes R–C≡C–R only, no H on the triple bond; figure 7.28 cuts alkenes with an R (not éthène).
       if (!a || (reaction === 'hydration' && !a.hs) || (reaction === 'halogenation' && !sides(d, 'hydroboration'))
         || (reaction === 'alkynehalogenation' && !sides(d, 'alkynehx'))
+        // An acetylide ion needs an H on the triple bond; its chain grows by three carbons at most, to ten.
+        || (PREY[reaction] && (M.hydrogenCount(d, a.h) === 0 || d.atoms.filter((t) => t.element === 'C').length > 7))
         || (reaction === 'alkyneoxidation' && M.hydrogenCount(d, a.h) > 0) || (reaction === 'cleavage' && M.hydrogenCount(d, a.c) === 2)) continue;
       const i = items.length;
       // Progressive: a style the reaction has not (Réactifs, for the alkynes) gives the product to draw.
       const turn = plain ? PLAIN_PROGRESSIVE[i % 10] : PROGRESSIVE[i % 10];
       const style = chosen !== 'progressive' ? /** @type {Style} */ (chosen) : stylesOf(reaction).includes(turn) ? turn : 'product';
-      const x = reaction === 'hx' ? HALIDES[(seed + i) % HALIDES.length] : ['halogenation', 'alkynehx'].includes(reaction) ? HALOGENS[(seed + i) % 2] : ['radical', 'alkynehalogenation'].includes(reaction) ? 'Br' : '';
+      const x = ['hx', 'alkynealkylation'].includes(reaction) ? HALIDES[(seed + i) % HALIDES.length] : ['halogenation', 'alkynehx'].includes(reaction) ? HALOGENS[(seed + i) % 2] : ['radical', 'alkynehalogenation'].includes(reaction) ? 'Br' : '';
       const ways = /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[reaction] ?? [];
       const conditions = ways[(seed + i) % (ways.length || 1)];
       const short = style === 'product';
-      const answer = plain ? drawPlain(d, a, reaction, conditions, bent) : reaction === 'hx' ? drawHX(d, a, x, short)
+      // Methyl, ethyl or propyl; methanal, ethanal or propanone.
+      const prey = PREY[reaction] ? electrophile(PREY[reaction], 1 + ((seed + i) % 3), x) : null;
+      const answer = plain ? drawPlain(d, a, reaction, conditions, bent) : prey ? drawAcetylide(d, a, prey, x, short) : reaction === 'hx' ? drawHX(d, a, x, short)
         : reaction === 'hydration' ? drawHydration(d, a, short) : reaction === 'radical' ? drawRadical(d, a, short)
           : reaction === 'alkynehx' ? drawAlkyneHX(d, bent, a, x, short) : reaction === 'alkynehalogenation' ? drawAlkyneBr2(d, bent, a, x, short)
             : reaction === 'alkynehydration' ? drawAlkyneHydration(d, bent, a, short) : drawHalogen(d, a, x, short);
@@ -696,7 +804,8 @@ export function series(level, seed, count = 10) {
       // A mechanism names its organic product; a global reaction all its products, as the messages call them.
       const organic = M.component(answer.doc, /** @type {string} */ (last.find((id) => M.findAtom(answer.doc, id)?.element === 'C')));
       const product = plain ? named(answer.doc, last) : nameOf(toGraph(answer.doc, organic)).name;
-      const reagent = plain ? written(conditions) : { hx: `H${x}`, halogenation: `${x}₂`, radical: fr.mechanism.radical.reagent, hydration: fr.mechanism.water, alkynehx: `2 H${x}`, alkynehalogenation: `2 ${x}₂`, alkynehydration: fr.mechanism.waterMercury }[reaction] ?? '';
+      const A = fr.mechanism.acetylide;
+      const reagent = plain ? written(conditions) : prey ? `${A.base} ${A.then(prey.name, prey.by === 'carbonyl')}` : { hx: `H${x}`, halogenation: `${x}₂`, radical: fr.mechanism.radical.reagent, hydration: fr.mechanism.water, alkynehx: `2 H${x}`, alkynehalogenation: `2 ${x}₂`, alkynehydration: fr.mechanism.waterMercury }[reaction] ?? '';
       const choices = style === 'reagents' ? choose(d, reaction, reagent, parts(answer.doc, last).map((m) => m.g), seed + i) : undefined;
       // Réactifs wants three conditions at least: with fewer reactions that apply (an alkyne), another substrate.
       if (choices && choices.length < 3) continue;
