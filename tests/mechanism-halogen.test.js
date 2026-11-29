@@ -148,7 +148,8 @@ test('each style of X₂ asks what it should; the answer and the solution tell t
     assert.equal(said, { arrows: 'missingArrow:pi@1', structures: 'missingSpecies@1', complete: 'missingArrow:pi@1', product: 'missingSpecies@1' }[item.style], `${item.style} ${item.alkene}`);
     if (item.style === 'structures') assert.equal(item.given.curvedArrows.length, 2, item.alkene);
   }
-  const item = /** @type {import('../src/mechanism/generate.js').Item} */ (items.find((i) => i.style === 'arrows'));
+  // In a chain: three steps; on a ring, a fourth says the anti addition by the wedges (mechanism-stereo.test.js).
+  const item = /** @type {import('../src/mechanism/generate.js').Item} */ (items.find((i) => i.style === 'arrows' && !i.answer.stereo?.length));
   assert.match(answerMechanism(item, item.given).lines[0], /^Étape 1 : Il manque la flèche du doublet π vers le (Br|Cl) le plus proche de (Br|Cl)₂ \(δ\+\)\.$/);
   const steps = solution(item).steps;
   assert.equal(steps.length, 3);

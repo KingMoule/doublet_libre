@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
 import { builder } from '../src/templates.js';
 import { checkMechanism } from '../src/mechanism/check.js';
+import { fixes, outcome } from '../src/mechanism/reactions.js';
+import { chiral } from '../src/mechanism/stereo.js';
+import { series } from '../src/mechanism/generate.js';
+import { solution } from '../src/mechanism/exercise.js';
 import { fr } from '../src/i18n/fr.js';
 
 const L = 40;
@@ -134,4 +138,73 @@ test('the stereo messages say the rule of the reaction', () => {
   assert.equal(F.stereo({ reaction: 'alkynehalogenation', group: 'Br' }), 'La première addition de Br₂ est anti : les deux Br se retrouvent de part et d’autre de la double liaison (trans).');
   assert.equal(F.stereoMissing(), 'Deux centres stéréogènes se forment sur le cycle : montrez avec les coins de l’outil Liaison de quel côté du cycle va chaque groupe.');
   assert.equal(F.wedgeBackwards(), 'Le bout étroit d’un coin va sur le centre stéréogène, le carbone du cycle (ST-0.3) : touchez le coin avec ce même coin de l’outil Liaison pour le retourner.');
+});
+
+// ---------- the table and the generator ----------
+
+/** Cyclohexène with a methyl on the atoms given (0 and 1: those of the C=C). @param {number[]} methyls */
+function cyclohexene(methyls) {
+  const b = builder();
+  const r = ring(b, 0, true);
+  for (const k of methyls) r.out(k, 'C');
+  return b.done();
+}
+/** The wedge or hash with its narrow end on each atom. @param {M.Doc} d @param {string[]} ids */
+const coins = (d, ids) => ids.map((id) => d.bonds.find((b) => b.stereo && b.a === id)?.stereo);
+
+test('an addition on a ring fixes its two centres by wedges (syn: H₂, BH₃, KMnO₄; anti: X₂), and nothing else', () => {
+  /** @type {[string, number[], boolean][]} the reaction, the methyls, whether the two wedges are alike */
+  const cases = [
+    ['hydrogenation', [0, 1], true], // figure 7.21: the two methyls cis
+    ['hydroboration', [0], false], // H and OH syn: the OH trans to the methyl, which carries the wedge of its carbon
+    ['dihydroxylation', [], true], // the cis diol
+    ['halogenation', [], false], // trans
+  ];
+  for (const [reaction, methyls, alike] of cases) {
+    const doc = cyclohexene(methyls), fixed = fixes(doc, reaction);
+    assert.equal(fixed.length, 2, reaction);
+    const [p, q] = coins(/** @type {M.Doc} */ (outcome(doc, reaction)), fixed);
+    assert.ok(p && q, reaction);
+    assert.equal(p === q, alike, reaction);
+  }
+  // No centre: H₂ on cyclohexène (two CH₂), HX (no stereoselectivity, a racemic mixture), an alkene in a chain.
+  assert.deepEqual(fixes(cyclohexene([]), 'hydrogenation'), []);
+  assert.deepEqual(fixes(cyclohexene([0, 1]), 'hx'), []);
+  const b = builder();
+  const c = [b.atom('C', 0, 20), b.atom('C', 34.64, 0), b.atom('C', 69.28, 20), b.atom('C', 103.92, 0)];
+  b.bond(c[0], c[1]); b.bond(c[1], c[2], 2); b.bond(c[2], c[3]);
+  assert.deepEqual(fixes(b.done(), 'halogenation'), []);
+});
+
+test('a product has an enantiomer unless it is its own mirror image (méso)', () => {
+  const made = (/** @type {number[]} */ methyls, /** @type {string} */ reaction) => { const d = cyclohexene(methyls); return chiral(/** @type {M.Doc} */ (outcome(d, reaction)), fixes(d, reaction)); };
+  assert.equal(made([], 'halogenation'), true); // trans-1,2-dibromocyclohexane
+  assert.equal(made([0], 'hydroboration'), true); // trans-2-méthylcyclohexan-1-ol
+  assert.equal(made([0, 1], 'hydrogenation'), false); // cis-1,2-diméthylcyclohexane
+  assert.equal(made([], 'dihydroxylation'), false); // cis-cyclohexane-1,2-diol
+});
+
+test('generated items on a ring pass their own check with their wedges; flat or the other isomer is said', () => {
+  for (const reaction of ['hydrogenation', 'hydroboration', 'dihydroxylation', 'halogenation']) {
+    const all = [1, 2, 3].map((s) => series(`${reaction}-progressive`, s).items);
+    // About one item in three on a ring whose two centres the reaction fixes.
+    for (const items of all) assert.ok(items.filter((i) => i.answer.stereo?.length).length >= 2, reaction);
+    for (const item of all.flat().filter((i) => i.answer.stereo?.length)) {
+      const { doc, stereo = [] } = item.answer;
+      const last = M.regions(doc).states.length - 1;
+      assert.deepEqual(checkMechanism(doc, item.answer), [], item.alkene);
+      assert.ok(coins(doc, stereo).every(Boolean), item.alkene);
+      const flat = structuredClone(doc);
+      for (const bd of flat.bonds) delete bd.stereo;
+      assert.deepEqual(checkMechanism(flat, item.answer).map(at), [`stereoMissing@${last}`], item.alkene);
+      const other = structuredClone(doc);
+      const bd = /** @type {M.Bond} */ (other.bonds.find((x) => x.stereo && x.a === stereo[1]));
+      bd.stereo = bd.stereo === 'wedge' ? 'hash' : 'wedge';
+      assert.deepEqual(checkMechanism(other, item.answer).map(at), [`stereo@${last}`], item.alkene);
+      // The solution ends with the rule, and the enantiomer when there is one.
+      const said = /** @type {string} */ (solution(item).steps.at(-1));
+      assert.match(said, / (syn|anti) /, item.alkene);
+      assert.equal(said.includes('énantiomère'), chiral(doc, stereo), item.alkene);
+    }
+  }
 });

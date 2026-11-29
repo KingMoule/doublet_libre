@@ -55,16 +55,22 @@ test('removing a bond takes lone carbons with it, as in ChemDraw', () => {
   assert.deepEqual(d.atoms.map((x) => x.element), ['O']);
 });
 
-test('bond order cycles 1 → 2 → 3 → 1 and a multiple bond loses its wedge', () => {
+test('bond order cycles 1 → 2 → 3 → 1; a wedge first becomes a plain single bond, a multiple bond has none', () => {
   const d = M.emptyDoc();
   const a = M.addAtom(d, { x: 0, y: 0 });
   const b = M.addAtom(d, { x: 40, y: 0 });
   const bond = M.addBond(d, a.id, b.id);
   M.setStereo(d, bond.id, 'wedge');
+  // Simple on a wedge, as a student takes a wedge away in an exercise, where the panel shows the exercise.
   M.cycleBondOrder(d, bond.id);
-  assert.equal(bond.order, 2);
+  assert.equal(bond.order, 1);
   assert.equal(bond.stereo, undefined);
   M.cycleBondOrder(d, bond.id);
+  assert.equal(bond.order, 2);
+  M.setStereo(d, bond.id, 'hash');
+  assert.equal(bond.order, 1);
+  M.setBondOrder(d, bond.id, 3);
+  assert.equal(bond.stereo, undefined);
   M.cycleBondOrder(d, bond.id);
   assert.equal(bond.order, 1);
 });

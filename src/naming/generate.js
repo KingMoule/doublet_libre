@@ -125,6 +125,15 @@ const BUILD = {
     for (let k = int(r, 0, 2); k > 0; k--) attach(d, pick(r, free(d, ids)), pick(r, ALKYLS));
     return d;
   },
+  // Not a level: a ring of 5 to 7 carbons and its C=C, a methyl or an ethyl on each of its two carbons or not, for the
+  // stereo of an addition on a ring in the mechanism exercises (figure 7.21).
+  cycloalkenes: (r) => {
+    const d = M.emptyDoc();
+    const ids = ring(d, int(r, 5, 7));
+    M.setBondOrder(d, /** @type {M.Bond} */ (M.bondBetween(d, ids[0], ids[1])).id, 2);
+    for (const id of ids.slice(0, 2)) if (r() < 0.6) attach(d, id, pick(r, ['C', 'C', 'CC']));
+    return d;
+  },
   // 2.5.5: 1 or 2 triple bonds in a chain of 2 to 9 carbons, sometimes a double bond too, never two side by side;
   // up to 2 branches on the other carbons.
   alkynes: (r) => {

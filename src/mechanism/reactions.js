@@ -10,8 +10,9 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean} | {bridge: true} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'}) & {family?: 'alkyne'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {bridge: true} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'}) & {family?: 'alkyne'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
+ *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring (fixes);
  *   bridge: an oxirane; cut: a C=O on each carbon, for 'acid' an aldehyde going on to the acid, and a CH₂ to CO₂ + H₂O;
  *   on an alkyne (family), add twice: each group twice, the bond single; reduce: H on each carbon until the bond is
  *   single; carbonyl: the C=O of an enol's tautomer on the carbon with more H (h) or on the other (c); cut: as an
@@ -21,11 +22,11 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
 export const NET = /** @type {Record<string, Net>} */ ({
   hx: { add: ['H', 'X'], cation: true }, // figure 7.6
   hydration: { add: ['H', 'OH'], cation: true }, // figure 7.14
-  halogenation: { add: ['X', 'X'] }, // figure 7.22: through the bridged ion, no carbocation to rearrange
+  halogenation: { add: ['X', 'X'], stereo: 'anti' }, // figure 7.22: through the bridged ion, no carbocation to rearrange; anti (p. 333)
   radical: { add: ['X', 'H'] }, // figure 7.12: HBr with a peroxide, through the more stable radical (anti-Markovnikov)
-  hydroboration: { add: ['OH', 'H'] }, // figure 7.15: anti-Markovnikov
-  hydrogenation: { add: ['H', 'H'] }, // figure 7.19
-  dihydroxylation: { add: ['OH', 'OH'] }, // figure 7.26: KMnO₄ dilute, a vicinal diol
+  hydroboration: { add: ['OH', 'H'], stereo: 'syn' }, // figure 7.15: anti-Markovnikov; syn (p. 328)
+  hydrogenation: { add: ['H', 'H'], stereo: 'syn' }, // figure 7.19; syn, the cis isomer on a ring (figure 7.21)
+  dihydroxylation: { add: ['OH', 'OH'], stereo: 'syn' }, // figure 7.26: KMnO₄ dilute, a vicinal diol; syn (p. 337)
   epoxidation: { bridge: true }, // figure 7.32
   ozonolysis: { cut: 'carbonyl' }, // figure 7.30: reductive, Zn, H₃O⁺
   cleavage: { cut: 'acid' }, // figure 7.28: KMnO₄ concentrated; the oxidative ozonolysis gives the same (figure 7.30)
@@ -81,13 +82,72 @@ export function outcome(d, reaction, x = 'Br') {
 }
 
 /**
- * One more atom on an atom, in the free direction among its bonds. @param {M.Doc} d @param {string} at
- * @param {string} el @param {M.Bond['order']} [order]
+ * One more atom on an atom, in the free direction among its bonds; the id of the new bond, which starts on the atom.
+ * @param {M.Doc} d @param {string} at @param {string} el @param {M.Bond['order']} [order]
  */
 function hang(d, at, el, order = 1) {
-  const a = /** @type {M.Atom} */ (M.findAtom(d, at));
-  const dir = nextBondAngle(M.neighbors(d, at).map((n) => angleOf(sub(/** @type {M.Atom} */ (M.findAtom(d, n)), a))));
-  M.addBond(d, at, M.addAtom(d, { element: el, ...add(a, fromAngle(dir, L)) }).id, order);
+  const atom = (/** @type {string} */ id) => /** @type {M.Atom} */ (M.findAtom(d, id));
+  const a = atom(at);
+  const taken = M.neighbors(d, at).map((n) => angleOf(sub(atom(n), a)));
+  // On a ring, its inside is taken too (toward the middle of the two ring neighbours): the group goes outside, even
+  // where a ring of seven leaves more room inside than between its outer bonds.
+  const ring = M.neighbors(d, at).filter((n) => cyclic(d, at, n));
+  if (ring.length === 2) taken.push(angleOf(sub(mid(atom(ring[0]), atom(ring[1])), a)));
+  return M.addBond(d, at, M.addAtom(d, { element: el, ...add(a, fromAngle(nextBondAngle(taken), L)) }).id, order).id;
+}
+
+/** Whether the bond between two atoms is in a ring: another path joins them. @param {M.Doc} d @param {string} x @param {string} y */
+function cyclic(d, x, y) {
+  const seen = new Set([x]);
+  for (const q = [x]; q.length;) {
+    const t = /** @type {string} */ (q.shift());
+    for (const n of M.neighbors(d, t)) {
+      if (t === x && n === y) continue;
+      if (n === y) return true;
+      if (!seen.has(n)) { seen.add(n); q.push(n); }
+    }
+  }
+  return false;
+}
+
+/**
+ * On a ring, the group each carbon of the double bond had off the ring (its id, or undefined for an H), when the
+ * addition makes both carbons stereocentres: each ends with two different groups off the ring, an H counting (H₂
+ * on a CH leaves a CH₂). Null otherwise: an alkene in a chain (its stereo is left out), a reaction without stereo.
+ * @param {M.Doc} d @param {Net} net @param {M.Atom} h @param {M.Atom} c
+ */
+function ringed(d, net, h, c) {
+  if (!('add' in net) || !net.stereo || net.twice || !cyclic(d, h.id, c.id)) return null;
+  const own = [h, c].map((t, i) => M.neighbors(d, t.id).find((n) => n !== [c, h][i].id && !cyclic(d, t.id, n)));
+  return own.every((o, i) => o || net.add[i] !== 'H') ? own : null;
+}
+
+/**
+ * The centres a reaction fixes, by their ids in the alkene and in its products (made keeps them): the two carbons of
+ * a double bond in a ring that both become stereocentres; nothing otherwise.
+ * @param {M.Doc} d @param {string} reaction a key of NET
+ */
+export function fixes(d, reaction) {
+  const a = addition(d, reaction);
+  return a && ringed(d, NET[reaction], a.h, a.c) ? [a.h.id, a.c.id] : [];
+}
+
+/**
+ * The wedges of an addition that fixes two centres on a ring: on each carbon the group added, on the face of the
+ * addition (syn: one face for both; anti: either face), or where the reaction adds an H, left implicit, the group the
+ * carbon had, on the other face. The first a wedge, the second a wedge when both stand on one face, a hash otherwise;
+ * each narrow end on its centre (ST-0.3).
+ * @param {M.Doc} e the products @param {boolean} anti @param {M.Atom[]} hc @param {(string | undefined)[]} own ringed
+ * @param {(string | undefined)[]} added the bond to each group added, but H
+ */
+function wedges(e, anti, hc, own, added) {
+  // The face of each wedge, the first's taken as up: the second's turns for anti, and for each wedge on a group the carbon had.
+  const up = (anti ? -1 : 1) * (added[0] ? 1 : -1) * (added[1] ? 1 : -1);
+  hc.forEach((t, i) => {
+    const b = /** @type {M.Bond} */ (M.findBond(e, added[i] ?? /** @type {M.Bond} */ (M.bondBetween(e, t.id, /** @type {string} */ (own[i]))).id));
+    if (b.a !== t.id) [b.a, b.b] = [b.b, b.a];
+    M.setStereo(e, b.id, i === 0 || up > 0 ? 'wedge' : 'hash');
+  });
 }
 
 /**
@@ -117,7 +177,11 @@ function made(d, net, h, c, x = 'Br') {
     hang(e, (net.carbonyl === 'h' ? h : c).id, 'O', 2);
   } else if ('add' in net) {
     M.setBondOrder(e, pi.id, 1);
-    for (let t = net.twice ? 2 : 1; t > 0; t--) net.add.forEach((g, i) => { if (g !== 'H') hang(e, [h, c][i].id, g === 'X' ? x : 'O'); });
+    /** @type {(string | undefined)[]} */
+    const added = [undefined, undefined];
+    for (let t = net.twice ? 2 : 1; t > 0; t--) net.add.forEach((g, i) => { if (g !== 'H') added[i] = hang(e, [h, c][i].id, g === 'X' ? x : 'O'); });
+    const own = ringed(d, net, h, c);
+    if (own) wedges(e, net.stereo === 'anti', [h, c], own, added);
   } else if ('bridge' in net) {
     M.setBondOrder(e, pi.id, 1);
     const o = M.addAtom(e, { element: 'O', ...apex(d, h, c) });
