@@ -121,6 +121,16 @@ const BUILD = {
     for (let k = int(r, 0, isRing ? 1 : 2); k > 0; k--) attach(d, pick(r, free(d, isRing ? ids : ids.slice(1, -1))), 'C');
     return d;
   },
+  // Not a level: a chain of 1 to 6 carbons or a ring of 5 or 6, up to 2 methyls, one Cl, Br or I (no F, p. 407), for
+  // the nucleophilic substitutions and eliminations of the mechanism exercises (chapter 9).
+  haloalkanes: (r) => {
+    const d = M.emptyDoc();
+    const isRing = r() < 0.25;
+    const ids = isRing ? ring(d, int(r, 5, 6)) : chain(d, int(r, 1, 6));
+    for (let k = int(r, 0, 2); k > 0; k--) { const at = free(d, isRing ? ids : ids.slice(1, -1)); if (at.length) attach(d, pick(r, at), 'C'); }
+    attach(d, pick(r, free(d, ids)), pick(r, ['Cl', 'Br', 'I']));
+    return d;
+  },
   // 2.5.4: 1 or 2 double bonds, never side by side, in a chain of 2 to 8 carbons or a ring of 5 to 7, with up to 2 branches.
   alkenes: (r) => {
     const d = M.emptyDoc();

@@ -11,8 +11,10 @@ const count = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 const ELEMENTS = { Cl: 'le chlore', Br: 'le brome', I: 'l’iode', O: 'l’oxygène', C: 'le carbone' };
 /** @type {Record<string, string>} */
 const GROUPS = { Cl: 'Le Cl', Br: 'Le Br', I: 'L’I', O: 'Le groupe OH' };
-/** « de Cl• », « du radical ». @param {string} s */
-const de = (s) => (s.startsWith('un ') ? `du ${s.slice(3)}` : `de ${s}`);
+/** « de Cl• », « du radical », « d’éthanol » (a formula, H₂O, keeps « de »). @param {string} s */
+const de = (s) => (s.startsWith('un ') ? `du ${s.slice(3)}` : /^[aeiouyéèêâîôûh]/.test(s) ? `d’${s}` : `de ${s}`);
+/** A species at the start of a sentence: « Éthanol attaque… ». @param {string} s */
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // The regioselectivity of a radical halogenation (6.3.2): a chlorination counts every kind of H (table 6.3), a
 // bromination goes by the most stable radical alone (figure 6.15).
 const CHLORINATION = 'chaque sorte de H compte, selon son nombre × la vitesse de formation de son radical (primaire 1,0 ; secondaire 3,8 ; tertiaire 5,0)';
@@ -206,6 +208,7 @@ export const fr = {
       'Mécanismes, stéréo sur un cycle : H₂, l’hydroboration et KMnO₄ dilué s’additionnent du même côté (syn), X₂ de part et d’autre (anti). Montrez-le par des coins pleins et hachés (outil Liaison), le cycle à plat ; un seul énantiomère suffit. Simple sur un coin le rend simple.',
       'Mécanismes, alcynes réduits à moitié : le catalyseur de Lindlar donne l’alcène cis, Na dans NH₃ l’alcène trans (figure 7.37), nommés (Z) ou (E) ; la géométrie de l’alcène est corrigée, comme celle du dibromoalcène de Br₂ à 1 éq.',
       'Mécanismes, alcanes : l’halogénation radicalaire (chapitre 6), Cl₂ et Br₂ en alternance, en demi-flèches sur trois lignes (amorçage, propagation). Dessinez le produit majoritaire : la chloration compte chaque sorte de H (nombre × vitesse 1,0 ; 3,8 ; 5,0), la bromation passe par le radical le plus stable ; un produit minoritaire a son retour, et la solution donne les pourcentages.',
+      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻ ou I⁻) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool).',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -386,7 +389,7 @@ export const fr = {
     // The two menus of the panel: the reaction, then the style.
     reactionMenu: 'Réaction', styleMenu: 'Style',
     // The headings of the Réaction menu.
-    families: { alkane: 'Alcanes', alkene: 'Alcènes', alkyne: 'Alcynes' },
+    families: { alkane: 'Alcanes', alkene: 'Alcènes', alkyne: 'Alcynes', halide: 'Composés halogénés' },
     reactions: {
       alkanehalogenation: 'Halogénation radicalaire',
       hx: 'Addition de HX', hydration: 'Hydratation acide', halogenation: 'Addition de X₂', radical: 'Hydrobromation radicalaire', hydroboration: 'Hydroboration-oxydation', hydrogenation: 'Hydrogénation catalytique',
@@ -394,6 +397,7 @@ export const fr = {
       alkynehx: 'Addition de HX', alkynehalogenation: 'Addition de Br₂', alkynehydration: 'Hydratation des alcynes',
       alkynealkylation: 'Élongation par un halogénure', alkynecarbonyl: 'Élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
       alkynelindlar: 'Hydrogénation partielle (Lindlar)', alkynesodium: 'Réduction par Na dans NH₃',
+      sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
@@ -403,6 +407,7 @@ export const fr = {
       alkynehx: 'de l’addition de HX', alkynehalogenation: 'de l’addition de Br₂', alkynehydration: 'de l’hydratation',
       alkynealkylation: 'de l’élongation par un halogénure', alkynecarbonyl: 'de l’élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'de l’hydrogénation', alkynehydroboration: 'de l’hydroboration-oxydation', alkyneoxidation: 'de l’oxydation',
       alkynelindlar: 'de l’hydrogénation partielle (catalyseur de Lindlar)', alkynesodium: 'de la réduction par Na dans NH₃',
+      sn2: 'de la substitution nucléophile (SN2)', sn1: 'de la substitution nucléophile (SN1)',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
@@ -444,6 +449,14 @@ export const fr = {
     water: 'H₂O (H₂SO₄)', waterMercury: 'H₂O (H₂SO₄, HgSO₄)', mercury: 'HgSO₄',
     // HBr with a peroxide (figure 7.12): the title of the item, what the arrows carry, the title of each line.
     radical: { reagent: 'HBr (ROOR)', peroxide: 'ROOR', energy: 'hν ou Δ', titles: ['Amorçage', 'Propagation, étape 1', 'Propagation, étape 2'] },
+    // The substitutions of a halide (chapter 9), by nucleophile: an SN2's reagent, Na⁺ left out of the drawing, and its
+    // polar aprotic solvent (tables 9.2 and 9.9); an SN1's polar protic solvent, its nucleophile (figure 9.11).
+    halide: {
+      sn2: /** @type {Record<string, [string, string]>} */ ({ OH: ['NaOH', 'DMSO'], OCH3: ['CH₃ONa', 'DMF'], OCH2CH3: ['CH₃CH₂ONa', 'DMF'], I: ['NaI', 'acétone'] }),
+      sn1: /** @type {Record<string, string>} */ ({ OH: 'H₂O', OCH3: 'CH₃OH', OCH2CH3: 'CH₃CH₂OH' }),
+      // An SN2's nucleophile, as the solution names it.
+      ion: /** @type {Record<string, string>} */ ({ OH: 'HO⁻', OCH3: 'CH₃O⁻', OCH2CH3: 'CH₃CH₂O⁻', I: 'I⁻' }),
+    },
     // The two lines of two HX or two Br₂ on an alkyne (figure 7.35).
     additions: ['Première addition', 'Deuxième addition'],
     // HX or Br₂ on an alkyne, with its equivalents as the textbook writes them (figure 7.34, exercise 7.33).
@@ -473,7 +486,7 @@ export const fr = {
       return before < 0 ? `Réactifs de l’étape ${next + 1}` : `Après l’étape ${before + 1}`;
     },
     solution: {
-      cations: { primary: 'primaire', secondary: 'secondaire', tertiary: 'tertiaire' },
+      cations: { methyl: 'nullaire', primary: 'primaire', secondary: 'secondaire', tertiary: 'tertiaire' },
       // A product with an enantiomer: the addition on the other face of the ring gives it (stereo.js chiral).
       racemic: 'L’addition sur l’autre face donne son énantiomère, en même quantité : un mélange racémique.',
       hx: {
@@ -540,6 +553,23 @@ export const fr = {
       },
       // HBr with a peroxide, as figure 7.12 tells it.
       // An alkane's radical halogenation (figures 6.9, 6.10), then why its product is the major one (6.3.2).
+      // The substitutions of a halide, flat: what a stereocentre would do is said, not asked (figures 9.9 and 9.12).
+      halide: {
+        /** @param {string} nu @param {string} product */
+        sn2: (nu, product) => `En une seule étape (SN2) : ${nu}, un nucléophile fort, attaque le carbone lié à l’halogène, peu encombré, du côté opposé à l’halogène ; en même temps, la liaison C–X se rompt vers l’halogène, qui part en ion halogénure. Produit : ${product}.`,
+        inversion: 'Si ce carbone était stéréogénique, sa configuration s’inverserait : l’attaque se fait du côté opposé à l’halogène (inversion de Walden, figure 9.9).',
+        /** @param {string} cation */
+        ionization: (cation) => `Étape lente : la liaison C–X se rompt seule ; l’halogène part avec le doublet, en ion halogénure, et laisse un carbocation ${cation}, stabilisé par ses groupes alkyles.`,
+        /** @param {string} solvent */
+        attack: (solvent) => `Étape rapide : ${solvent}, le solvant, un nucléophile faible, attaque le carbocation par un de ses doublets : il se forme un ion oxonium.`,
+        /** @param {string} solvent @param {string} product */
+        base: (solvent, product) => `Étape rapide : une autre molécule de ${solvent}, comme base, arrache un H de l’ion oxonium. Produit : ${product}.`,
+        racemic: 'Le carbocation est plan : le solvant l’attaque par l’une ou l’autre face ; si le carbone était stéréogénique, il se formerait un mélange racémique (figure 9.12).',
+        /** @param {string} nu @param {string} product */
+        sn2Product: (nu, product) => `${nu} remplace l’halogène en une seule étape (SN2). Produit : ${product}.`,
+        /** @param {string} solvent @param {string} product */
+        sn1Product: (solvent, product) => `${solvent}, le solvant, remplace l’halogène, par un carbocation (SN1). Produit : ${product}.`,
+      },
       alkane: {
         /** @param {string} x */
         initiation: (x) => `Amorçage : la lumière (hν) ou la chaleur (Δ) rompt la liaison ${x}–${x} ; chaque ${x} en garde un électron : deux radicaux ${x}• (rupture homolytique).`,
@@ -703,14 +733,14 @@ export const fr = {
         pi: ({ target, el }) => (el === 'H' ? `Il manque la flèche du doublet π vers le H de ${target}.` : `Il manque la flèche du doublet π vers le ${el} le plus proche de ${target} (δ+).`),
         /** @param {{el: string, bond: string}} p */
         leaving: ({ el, bond }) => { const [first] = bond.split('–'); return `Il manque la flèche de la liaison ${bond} vers ${ELEMENTS[el] ?? el} : sans elle, le ${first} aurait ${first === 'C' ? 'cinq' : 'deux'} liaisons.`; },
-        /** @param {{source: string}} p */ attack: ({ source }) => `Il manque la flèche d’un doublet de ${source} vers le carbocation.`,
-        /** @param {{source: string}} p */ base: ({ source }) => `Il manque la flèche d’un doublet de ${source} (la base, le solvant) vers un H de l’ion oxonium.`,
+        /** @param {{source: string}} p */ attack: ({ source }) => `Il manque la flèche d’un doublet ${de(source)} vers le carbocation.`,
+        /** @param {{source: string}} p */ base: ({ source }) => `Il manque la flèche d’un doublet ${de(source)} (la base, le solvant) vers un H de l’ion oxonium.`,
         // The tautomerism, as the course draws it, in one molecule: the π bond takes the H of the OH, the O–H
         // bond forms the C=O.
         enol: () => 'Il manque la flèche du doublet π vers le H du groupe OH : dans la même molécule, ce H passe sur le carbone de la double liaison qui ne porte pas le OH.',
         carbonyl: () => 'Il manque la flèche de la liaison O–H vers la liaison C–O : ses électrons forment la double liaison C=O, et le carbone retrouve son octet.',
         // The acetylide ion and the chain it grows (figure 7.39).
-        /** @param {{source: string}} p */ deprotonation: ({ source }) => `Il manque la flèche d’un doublet de ${source} (la base) vers le H de la triple liaison.`,
+        /** @param {{source: string}} p */ deprotonation: ({ source }) => `Il manque la flèche d’un doublet ${de(source)} (la base) vers le H de la triple liaison.`,
         // The SN2 (figure 9.8), of the acetylide ion too (figure 7.39).
         /** @param {{source: string}} p */
         sn2: ({ source }) => `Il manque la flèche d’un doublet ${source ? de(source) : 'du nucléophile'} vers le carbone lié à l’halogène, du côté opposé à l’halogène (SN2).`,
@@ -721,7 +751,7 @@ export const fr = {
         oxygen: () => 'Il manque la flèche du doublet π du C=O vers l’oxygène : il devient un ion alcoolate, et le carbone garde quatre liaisons.',
         protonation: () => 'Il manque la flèche d’un doublet de l’ion alcoolate (O⁻) vers un H de H₃O⁺.',
         bridge: () => 'Il manque la flèche d’un doublet de l’halogène vers le carbone qui porte la charge + : elle ferme le pont de l’ion ponté (figure 7.23).',
-        /** @param {{source: string}} p */ open: ({ source }) => `Il manque la flèche d’un doublet de ${source} vers le carbone le plus substitué de l’ion ponté.`,
+        /** @param {{source: string}} p */ open: ({ source }) => `Il manque la flèche d’un doublet ${de(source)} vers le carbone le plus substitué de l’ion ponté.`,
         // Half arrows (figure 7.12): homolysis, a bond breaking, an electron to each atom; radical, the single
         // electron of a radical toward the bond it forms; half, an electron of a bond toward that same new bond.
         /** @param {{el: string, bond: string}} p */
@@ -741,19 +771,19 @@ export const fr = {
         pi: ({ target, el }) => (el === 'H' ? `Le doublet π attaque un H de ${target}, pauvre en électrons (δ+).` : `Le doublet π attaque le ${el} le plus proche de ${target}, rendu δ+ par induction.`),
         /** @param {{el: string, bond: string}} p */
         leaving: ({ el, bond }) => { const [first, second] = bond.split('–'); return first === second ? `Les électrons de la liaison ${bond} partent avec le ${el} le plus éloigné (δ−).` : `Les électrons de la liaison ${bond} partent avec ${ELEMENTS[el] ?? el}, plus électronégatif.`; },
-        /** @param {{source: string}} p */ attack: ({ source }) => `${source} attaque le carbone qui porte la charge +.`,
-        /** @param {{source: string}} p */ base: ({ source }) => `${source}, la base, arrache un H de l’ion oxonium : sa flèche pointe vers ce H.`,
+        /** @param {{source: string}} p */ attack: ({ source }) => `${cap(source)} attaque le carbone qui porte la charge +.`,
+        /** @param {{source: string}} p */ base: ({ source }) => `${cap(source)}, la base, arrache un H de l’ion oxonium : sa flèche pointe vers ce H.`,
         enol: () => 'Le doublet π attaque le H du groupe OH de la même molécule : ce H se lie au carbone de la double liaison qui ne porte pas le OH.',
         carbonyl: () => 'Les électrons de la liaison O–H forment la double liaison C=O : la flèche pointe vers la liaison C–O.',
-        /** @param {{source: string}} p */ deprotonation: ({ source }) => `${source}, une base forte, arrache le H de la triple liaison, le plus acide : sa flèche pointe vers ce H.`,
+        /** @param {{source: string}} p */ deprotonation: ({ source }) => `${cap(source)}, une base forte, arrache le H de la triple liaison, le plus acide : sa flèche pointe vers ce H.`,
         /** @param {{source: string}} p */
-        sn2: ({ source }) => `${source ? source[0].toUpperCase() + source.slice(1) : 'Le nucléophile'} attaque le carbone lié à l’halogène, pauvre en électrons (δ+).`,
+        sn2: ({ source }) => `${source ? cap(source) : 'Le nucléophile'} attaque le carbone lié à l’halogène, pauvre en électrons (δ+).`,
         /** @param {{el: string, bond: string}} p */ ionization: ({ el, bond }) => `Les électrons de la liaison ${bond} partent avec ${ELEMENTS[el] ?? el}, plus électronégatif.`,
         addition: () => 'L’ion acétylure attaque le carbone du C=O, pauvre en électrons (δ+), pas l’oxygène.',
         oxygen: () => 'Le doublet π du C=O va vers l’oxygène, plus électronégatif.',
         protonation: () => 'L’ion alcoolate (O⁻) arrache un H de H₃O⁺ : sa flèche pointe vers ce H.',
         bridge: () => 'Un doublet de l’halogène se lie au carbone qui porte la charge +, pour fermer le pont.',
-        /** @param {{source: string}} p */ open: ({ source }) => `${source} attaque le carbone le plus substitué de l’ion ponté, du côté opposé au pont (figure 7.24).`,
+        /** @param {{source: string}} p */ open: ({ source }) => `${cap(source)} attaque le carbone le plus substitué de l’ion ponté, du côté opposé au pont (figure 7.24).`,
       },
       reversed: () => 'Une flèche part des électrons (un doublet ou une liaison) et pointe vers l’atome qui les reçoit.',
       markovnikovArrow: () => 'Le H se lie au carbone de la double liaison qui porte le plus de H (Markovnikov).',

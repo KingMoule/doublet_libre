@@ -161,12 +161,12 @@ Na⁺ n'est pas dessiné (p. 407). La stéréo n'est pas demandée : la solution
 **Substitution nucléophile d'ordre 2** (figure 9.8)
 - Une étape : le doublet du nucléophile va vers le carbone lié à X (rôle `sn2`), et la liaison C–X vers X.
 - Substrats : un composé méthylique, primaire ou secondaire ; X = Cl, Br ou I.
-- Nucléophiles, avec leurs conditions comme le manuel les écrit :
-  - « NaOH, DMSO » → l'alcool ;
-  - « CH₃ONa, DMF » ou « CH₃CH₂ONa, DMF » → l'éther ;
-  - « NaI, acétone » → l'iodoalcane, sur un chlorure ou un bromure ;
-  - « NaCN, DMSO » → le nitrile ;
-  - « NaSH, DMF » → le thiol ;
+- Nucléophiles, avec leurs conditions comme le titre les écrit : le réactif, puis son solvant polaire aprotique, seul écrit sur la flèche (le nucléophile y est dessiné, sans Na⁺) :
+  - « NaOH (DMSO) » → l'alcool ;
+  - « CH₃ONa (DMF) » ou « CH₃CH₂ONa (DMF) » → l'éther ;
+  - « NaI (acétone) » → l'iodoalcane, sur un chlorure ou un bromure ;
+  - « NaCN (DMSO) » → le nitrile ;
+  - « NaSH (DMF) » → le thiol ;
   - « NH₃ (excès) », en deux étapes (exemples 9.1 et 9.2) : l'ion alkylammonium + X⁻, puis NH₃ le déprotone → l'amine + NH₄⁺.
 
 **Substitution nucléophile d'ordre 1** (figure 9.11)
@@ -176,6 +176,11 @@ Na⁺ n'est pas dessiné (p. 407). La stéréo n'est pas demandée : la solution
   - le solvant, comme base, le déprotone → l'alcool ou l'éther, et l'acide conjugué du solvant (rapide).
 - Conditions : « H₂O », « CH₃OH » ou « CH₃CH₂OH » (solvolyse).
 - Substrats : un tertiaire ou un secondaire.
+
+**Dessin des substitutions**
+- Le composé halogéné est tourné autour de son carbone, la liaison C–X vers la droite. En SN2, le nucléophile, à gauche, attaque du côté opposé à X (figure 9.8). Un substrat dont un autre atome dépasse X à droite est écarté : les flèches le traverseraient.
+- X⁻ reste dessiné jusqu'aux produits ; après son étape, il est facultatif.
+- Au style Produit, X⁻ et l'acide conjugué du solvant sont facultatifs à côté du produit.
 
 **Élimination d'ordre 2** (figure 9.17)
 - Une étape, trois flèches : le doublet de la base vers un H d'un carbone β, la liaison C–H vers la liaison C–C (elle devient π), la liaison C–X vers X → l'alcène + l'acide conjugué de la base + X⁻.
