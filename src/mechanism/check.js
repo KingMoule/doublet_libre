@@ -3,6 +3,7 @@ import * as M from '../model.js';
 import { isomorphisms, sameMolecule, toGraph } from '../naming/graph.js';
 import { NamingError, nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
+import { stereoWrong } from './stereo.js';
 
 /**
  * Checks a drawn mechanism against the expected one (SPEC, Exercices de mécanisme). Both are drawings:
@@ -12,10 +13,11 @@ import { fr } from '../i18n/fr.js';
  * @typedef {import('../model.js').Doc} Doc
  * @typedef {import('../model.js').CurvedArrow} CurvedArrow
  * @typedef {import('../naming/graph.js').Graph} Graph
- * @typedef {{doc: Doc, roles: Record<string, string>, forms?: Record<string, [string, string]>, titles?: string[]}} Mechanism
+ * @typedef {{doc: Doc, roles: Record<string, string>, forms?: Record<string, [string, string]>, titles?: string[], stereo?: string[]}} Mechanism
  *   roles: what each expected curved arrow does (pi, leaving, attack); forms: the bond an arrow drawn to an atom
  *   forms, where it matters (π drawn to the H, as in the textbooks, forms the C–H bond on the carbon with more H);
- *   titles: how the textbook names each step, one per reaction arrow (Amorçage, Propagation, étape 1…)
+ *   titles: how the textbook names each step, one per reaction arrow (Amorçage, Propagation, étape 1…);
+ *   stereo: the centres and the C=C whose stereo the reaction fixes (syn, anti), by their ids (stereo.js)
  * @typedef {{code: string, at: 'state' | 'step', step: number, role?: string, ids: string[], params: Record<string, string | number>}} Finding
  *   at, step: a species' state (0: the reactants) or an arrow's step (1: the first); ids: what to outline
  * @typedef {{kind: 'pair' | 'bond' | 'atom' | 'new', atoms: string[]}} End where an arrow starts or ends, in the expected
@@ -37,7 +39,7 @@ export function checkMechanism(doc, answer, steps) {
   /** @type {Finding[]} */
   const out = [];
   want.states.forEach((wanted, k) => {
-    const { found, maps } = species(doc, got.states[k], answer.doc, wanted, k);
+    const { found, maps } = species(doc, got.states[k], answer.doc, wanted, k, answer.stereo);
     out.push(...found);
     // The arrows of the step that leaves this state, on its line.
     const s = want.steps.findIndex((st) => st.from === k);
@@ -79,10 +81,11 @@ const take = (gen, n) => { const out = []; for (const x of gen) { out.push(x); i
 /**
  * Pairs the drawn species of a state with the expected ones. What is left is told apart: the same atoms
  * with a charge elsewhere (the + on the wrong carbon) or missing, an isomer (the anti-Markovnikov product),
- * another species, a species missing or one too many. maps: for each pair, the matches of its atoms.
- * @param {Doc} doc @param {string[]} ids @param {Doc} ans @param {string[]} wantIds @param {number} k
+ * another species, a species missing or one too many; a pair whose stereo is not the one the reaction fixes.
+ * maps: for each pair, the matches of its atoms.
+ * @param {Doc} doc @param {string[]} ids @param {Doc} ans @param {string[]} wantIds @param {number} k @param {string[]} [fixed] Mechanism.stereo
  */
-function species(doc, ids, ans, wantIds, k) {
+function species(doc, ids, ans, wantIds, k, fixed = []) {
   const drawn = parts(doc, ids);
   /** @type {{from: string[], to: string[], isos: number[][]}[]} */
   const maps = [];
@@ -92,7 +95,11 @@ function species(doc, ids, ans, wantIds, k) {
     const d = drawn.find((x) => sameMolecule(x.g, e.g));
     if (!d) return true;
     drawn.splice(drawn.indexOf(d), 1);
-    maps.push({ from: /** @type {string[]} */ (d.g.ids), to: /** @type {string[]} */ (e.g.ids), isos: take(isomorphisms(d.g, e.g), 24) });
+    const from = /** @type {string[]} */ (d.g.ids), to = /** @type {string[]} */ (e.g.ids), isos = take(isomorphisms(d.g, e.g), 24);
+    maps.push({ from, to, isos });
+    const own = fixed.filter((id) => to.includes(id) || to.includes(M.findBond(ans, id)?.a ?? ''));
+    const wrong = stereoWrong(doc, ans, own, isos.map((iso) => new Map(from.map((id, i) => [to[iso[i]], id]))));
+    if (wrong) found.push({ code: wrong, at: 'state', step: k, ids: d.ids, params: { group: e.g.atoms.find((a) => a.el !== 'C')?.el ?? '' } });
     return false;
   });
   for (const e of missing) {
