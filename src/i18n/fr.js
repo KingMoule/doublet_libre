@@ -15,6 +15,15 @@ const GROUPS = { Cl: 'Le Cl', Br: 'Le Br', I: 'L’I', O: 'Le groupe OH' };
 const de = (s) => (s.startsWith('un ') ? `du ${s.slice(3)}` : /^[aeiouyéèêâîôûh]/.test(s) ? `d’${s}` : `de ${s}`);
 /** A species at the start of a sentence: « Éthanol attaque… ». @param {string} s */
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+/** The four paths of a halide (table 9.11). @type {Record<string, string>} */
+const PATHS = { sn2: 'SN2', sn1: 'SN1', e2: 'E2', e1: 'E1' };
+/** The line of table 9.11 that gives a path, its nucleophile said for an SN2. @param {string} path @param {string} x */
+const ROW = (path, x) => ({
+  sn2: x === 'I' ? 'Nucléophile fort mais peu basique (I⁻), solvant aprotique, basse température : SN2 (tableau 9.11).' : 'Composé primaire, nucléophile fort et peu encombré, solvant aprotique, basse température : SN2 (tableau 9.11).',
+  e2: 'Base forte, température élevée : l’élimination en une seule étape, E2 (tableau 9.11).',
+  sn1: 'Nucléophile faible, le solvant polaire protique, basse température : le carbocation, puis la substitution, SN1 (tableau 9.11).',
+  e1: 'Base faible, le solvant polaire protique, température élevée : le carbocation, puis l’élimination, E1 (tableau 9.11).',
+})[path] ?? '';
 // The regioselectivity of a radical halogenation (6.3.2): a chlorination counts every kind of H (table 6.3), a
 // bromination goes by the most stable radical alone (figure 6.15).
 const CHLORINATION = 'chaque sorte de H compte, selon son nombre × la vitesse de formation de son radical (primaire 1,0 ; secondaire 3,8 ; tertiaire 5,0)';
@@ -208,7 +217,7 @@ export const fr = {
       'Mécanismes, stéréo sur un cycle : H₂, l’hydroboration et KMnO₄ dilué s’additionnent du même côté (syn), X₂ de part et d’autre (anti). Montrez-le par des coins pleins et hachés (outil Liaison), le cycle à plat ; un seul énantiomère suffit. Simple sur un coin le rend simple.',
       'Mécanismes, alcynes réduits à moitié : le catalyseur de Lindlar donne l’alcène cis, Na dans NH₃ l’alcène trans (figure 7.37), nommés (Z) ou (E) ; la géométrie de l’alcène est corrigée, comme celle du dibromoalcène de Br₂ à 1 éq.',
       'Mécanismes, alcanes : l’halogénation radicalaire (chapitre 6), Cl₂ et Br₂ en alternance, en demi-flèches sur trois lignes (amorçage, propagation). Dessinez le produit majoritaire : la chloration compte chaque sorte de H (nombre × vitesse 1,0 ; 3,8 ; 5,0), la bromation passe par le radical le plus stable ; un produit minoritaire a son retour, et la solution donne les pourcentages.',
-      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻ ou I⁻) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux.',
+      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻ ou I⁻) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (tableau 9.11), puis dessiner le produit.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -397,7 +406,7 @@ export const fr = {
       alkynehx: 'Addition de HX', alkynehalogenation: 'Addition de Br₂', alkynehydration: 'Hydratation des alcynes',
       alkynealkylation: 'Élongation par un halogénure', alkynecarbonyl: 'Élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
       alkynelindlar: 'Hydrogénation partielle (Lindlar)', alkynesodium: 'Réduction par Na dans NH₃',
-      sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)',
+      sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)', competition: 'Substitution ou élimination ?',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
@@ -407,7 +416,7 @@ export const fr = {
       alkynehx: 'de l’addition de HX', alkynehalogenation: 'de l’addition de Br₂', alkynehydration: 'de l’hydratation',
       alkynealkylation: 'de l’élongation par un halogénure', alkynecarbonyl: 'de l’élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'de l’hydrogénation', alkynehydroboration: 'de l’hydroboration-oxydation', alkyneoxidation: 'de l’oxydation',
       alkynelindlar: 'de l’hydrogénation partielle (catalyseur de Lindlar)', alkynesodium: 'de la réduction par Na dans NH₃',
-      sn2: 'de la substitution nucléophile (SN2)', sn1: 'de la substitution nucléophile (SN1)', e2: 'de l’élimination (E2)', e1: 'de l’élimination (E1)',
+      sn2: 'de la substitution nucléophile (SN2)', sn1: 'de la substitution nucléophile (SN1)', e2: 'de l’élimination (E2)', e1: 'de l’élimination (E1)', competition: 'de la voie majoritaire',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
@@ -426,13 +435,14 @@ export const fr = {
     kinds: { acid: 'un acide carboxylique', bridged: 'l’ion ponté', radical: 'un radical', acetylide: 'l’ion acétylure' },
     // An acid named from its aldehyde's name, -al become -oïque (acide propanoïque).
     /** @param {string} stem */ acidName: (stem) => `acide ${stem}`,
-    levels: { progressive: 'Progressif', arrows: 'Flèches à compléter', structures: 'Structures à compléter', complete: 'Mécanisme complet', product: 'Produit majeur', reagents: 'Réactifs à choisir', substrate: 'Substrat de départ' },
+    levels: { progressive: 'Progressif', arrows: 'Flèches à compléter', structures: 'Structures à compléter', complete: 'Mécanisme complet', product: 'Produit majeur', reagents: 'Réactifs à choisir', substrate: 'Substrat de départ', pathway: 'Voie et produit' },
     /** @param {string} alkene @param {string} reagent */ reaction: (alkene, reagent) => `${alkene} + ${reagent}`,
     prompts: {
       arrows: 'Dessinez les flèches courbes de chaque étape, du doublet ou de la liaison vers l’atome qui reçoit les électrons.',
       structures: 'Dessinez ce qui se forme entre les flèches de réaction : chaque intermédiaire, puis le produit.',
       complete: 'Dessinez le mécanisme : les flèches courbes de chaque étape, chaque intermédiaire, puis le produit.',
       product: 'Dessinez le ou les produits majeurs après la flèche de réaction.',
+      pathway: 'Choisissez la voie que prend la réaction, puis dessinez le produit majoritaire après la flèche de réaction.',
       reagents: 'Choisissez les conditions qui transforment cet alcène en ce produit.',
       reagentsAlkyne: 'Choisissez les conditions qui transforment cet alcyne en ce produit.',
       substrate: 'Dessinez l’alcène de départ avant la flèche de réaction.',
@@ -443,12 +453,25 @@ export const fr = {
     helpDraw: 'Dessinez avec les outils Chaîne, Cycle, Liaison et Atome ; deux produits se dessinent côte à côte, un + entre eux n’est pas nécessaire.',
     // The Réactifs style: four conditions to touch.
     helpPick: 'Touchez les conditions de votre choix : le retour dit ce qu’elles donneraient.',
+    // The Voie style: a path to touch, a product to draw, both checked by Vérifier.
+    helpPathway: 'Touchez la voie de votre choix, dessinez le produit, puis Vérifier : la voie est corrigée d’abord, puis le produit.',
     // Over the reaction arrows, as in the textbook: figure 7.6 for HX, figure 7.13 for the global hydration.
     slow: 'Étape lente', fast: 'Étape rapide', acid: 'H₂SO₄', heat: 'Δ',
     // The reagent of an acid hydration, as the title writes it; an alkyne's with its catalyst (figure 7.36 a).
     water: 'H₂O (H₂SO₄)', waterMercury: 'H₂O (H₂SO₄, HgSO₄)', mercury: 'HgSO₄',
     // HBr with a peroxide (figure 7.12): the title of the item, what the arrows carry, the title of each line.
     radical: { reagent: 'HBr (ROOR)', peroxide: 'ROOR', energy: 'hν ou Δ', titles: ['Amorçage', 'Propagation, étape 1', 'Propagation, étape 2'] },
+    // The Voie style (table 9.11): the four paths to choose, then the product; a wrong path told why, from the
+    // halide's class first (figure 9.10; no carbocation on a primary), from the table's line otherwise.
+    pathway: {
+      names: PATHS,
+      cold: '25 °C',
+      pick: 'Choisissez d’abord la voie : SN2, SN1, E2 ou E1.',
+      row: ROW,
+      /** @param {string} picked @param {string} right @param {string} cation @param {string} x */
+      wrong: (picked, right, cation, x) => `${PATHS[picked]} n’est pas la voie majoritaire. ${picked === 'sn2' && cation === 'tertiary' ? 'Un composé tertiaire ne fait pas de SN2 : son carbone est trop encombré pour l’attaque du nucléophile (figure 9.10).'
+        : ['sn1', 'e1'].includes(picked) && ['methyl', 'primary'].includes(cation) ? 'Un composé primaire ne forme pas de carbocation : ni SN1 ni E1 (tableau 9.11).' : ROW(right, x)}`,
+    },
     // The substitutions of a halide (chapter 9), by nucleophile: an SN2's reagent, Na⁺ left out of the drawing, and its
     // polar aprotic solvent (tables 9.2 and 9.9); an SN1's polar protic solvent, its nucleophile (figure 9.11).
     halide: {

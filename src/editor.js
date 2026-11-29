@@ -17,7 +17,7 @@ import { LEVELS, series } from './naming/generate.js';
 import { answerDrawing, answerName, solution } from './naming/exercise.js';
 import { LEVELS as MECHANISM_LEVELS, REACTIONS, series as mechanismSeries, stylesOf } from './mechanism/generate.js';
 import { familyOf } from './mechanism/reactions.js';
-import { answerMechanism, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
+import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 
 /**
  * Interactive editor: tools, pointer and keyboard handling, properties panel.
@@ -87,13 +87,14 @@ const KINDS = {
     /** @param {string} l */ levelName: (l) => { const [r, s] = l.split('-'); return `${/** @type {Record<string, string>} */ (MX.reactions)[r]} · ${/** @type {Record<string, string>} */ (MX.levels)[s]}`; },
     typed: () => false,
     /** @param {any} it */ start: (it) => it.given,
-    /** @param {any} it @param {M.Doc} doc @param {string} picked the conditions chosen (Réactifs) */ answer: (it, doc, picked) => (it.choices ? answerReagents(it, picked) : answerMechanism(it, doc)),
+    /** @param {any} it @param {M.Doc} doc @param {string} picked the conditions (Réactifs) or the path (Voie) chosen */
+    answer: (it, doc, picked) => (it.style === 'pathway' ? answerPathway(it, doc, picked) : it.choices ? answerReagents(it, picked) : answerMechanism(it, doc)),
     /** @param {any} it */ solution: (it) => mechanismSolution(it),
     /** @param {any} it */ tool: (it) => (it.style === 'arrows' ? 'curved' : 'chain'),
     /** @param {any} it */
     // The alkene of a Substrat item is what the student finds: the title keeps it hidden.
     ask: (it) => ({ prompt: /** @type {Record<string, string>} */ (MX.prompts)[`${it.style}${familyOf(it.reaction) === 'alkyne' && ['substrate', 'reagents'].includes(it.style) ? 'Alkyne' : ''}`], target: it.style === 'reagents' ? MX.reaction(it.alkene, '?') : MX.reaction(it.style === 'substrate' ? '?' : it.alkene, it.reagent),
-      help: it.choices ? MX.helpPick : it.style === 'product' || it.style === 'substrate' ? MX.helpDraw : MX.help, how: /** @type {Record<string, string>} */ (MX.levels)[it.style] }),
+      help: it.style === 'pathway' ? MX.helpPathway : it.choices ? MX.helpPick : it.style === 'product' || it.style === 'substrate' ? MX.helpDraw : MX.help, how: /** @type {Record<string, string>} */ (MX.levels)[it.style] }),
   },
 };
 // R: any group, as in RO–OR (figure 7.12); it carries no implicit H.
@@ -1076,8 +1077,12 @@ export function startEditor(root) {
     const ex = /** @type {NonNullable<typeof S.ex>} */ (S.ex);
     const K = KINDS[ex.kind];
     const it = ex.items[ex.cur];
-    // Touching conditions checks them at once, as Vérifier would.
-    if (act === 'pick') { ex.answers[ex.cur] = pick ?? ''; act = 'check'; }
+    // Touching conditions checks them at once, as Vérifier would; a path (Voie) is only chosen, the product still to draw.
+    if (act === 'pick') {
+      ex.answers[ex.cur] = pick ?? '';
+      if (it.style === 'pathway') { ex.fb = null; renderPanel(); return; }
+      act = 'check';
+    }
     if (act === 'check') {
       const input = /** @type {HTMLInputElement | null} */ (panel.querySelector('#ex-answer'));
       const a = K.answer(it, S.doc, input?.value ?? ex.answers[ex.cur] ?? '');
@@ -1398,14 +1403,17 @@ export function startEditor(root) {
       ? `<p><strong class="chem">${esc(ask.target)}</strong></p><p>${ask.prompt}</p>`
       : `<p>${ask.prompt} <strong class="chem">${esc(ask.target)}</strong></p>`;
     h += `<div class="progress"><span class="count">${X.question(ex.cur + 1, n)}</span>${dots}</div>`;
-    // Conditions to choose (Réactifs): one button each, the one touched marked right or wrong.
-    const picks = /** @type {{reaction: string, text: string}[] | undefined} */ (it.choices)?.map((c) => `<button type="button" data-ex="pick" data-pick="${c.reaction}"${ex.answers[ex.cur] === c.reaction && ex.fb ? ` data-r="${ex.fb.verdict === 'wrong' ? 'wrong' : 'ok'}"` : ''}${ex.showSol ? ' disabled' : ''}><span class="chem">${esc(c.text)}</span></button>`).join('');
+    // Conditions to choose (Réactifs): one button each, the one touched marked right or wrong. A path (Voie): the one
+    // touched pressed, then marked once Vérifier has said whether it is the one.
+    const pathway = it.style === 'pathway';
+    const picks = /** @type {{reaction: string, text: string}[] | undefined} */ (it.choices)?.map((c) => `<button type="button" data-ex="pick" data-pick="${c.reaction}"${pathway ? ` aria-pressed="${ex.answers[ex.cur] === c.reaction}"` : ''}${ex.answers[ex.cur] === c.reaction && ex.fb && ex.fb.verdict !== 'empty' ? ` data-r="${ex.fb.verdict === 'wrong' && (!pathway || c.reaction !== it.reaction) ? 'wrong' : 'ok'}"` : ''}${ex.showSol ? ' disabled' : ''}><span class="chem">${esc(c.text)}</span></button>`).join('');
+    const check = `<div class="row"><button type="button" class="primary" data-ex="check"${ex.showSol ? ' disabled' : ''}>${X.check}</button><button type="button" data-ex="clear"${ex.showSol ? ' disabled' : ''}>${K.clear}</button></div>`;
     h += K.typed(it)
       ? `<p>${X.nameIt}</p><label for="ex-answer">${X.answer}</label>
         <div class="row"><input id="ex-answer" class="grow" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${X.placeholder}" value="${esc(ex.answers[ex.cur] ?? '')}"><button type="button" class="primary" data-ex="check">${X.check}</button></div>`
-      : picks ? `${question}<p class="muted small">${ask.help}</p><div class="picks">${picks}</div>`
+      : picks ? `${question}<p class="muted small">${ask.help}</p><div class="picks">${picks}</div>${pathway ? check : ''}`
       : `${question}<p class="muted small">${ask.help}</p>
-        <div class="row"><button type="button" class="primary" data-ex="check"${ex.showSol ? ' disabled' : ''}>${X.check}</button><button type="button" data-ex="clear"${ex.showSol ? ' disabled' : ''}>${K.clear}</button></div>`;
+        ${check}`;
     const fb = ex.fb;
     if (fb) h += fb.verdict === 'empty' ? `<p class="muted small">${fb.title}</p>`
       : `<div class="fb" data-r="${fb.verdict === 'wrong' ? 'wrong' : fb.title === X.remark ? 'remark' : 'ok'}"><b>${esc(fb.title)}</b>${fb.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</div>`;

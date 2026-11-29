@@ -11,7 +11,7 @@ import { side } from './stereo.js';
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2}) & {family?: 'alkyne' | 'alkane' | 'halide'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2} | {pathway: true}) & {family?: 'alkyne' | 'alkane' | 'halide'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
  *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring, or as the cis or
  *   trans C=C of an alkyne added to once (fixes);
@@ -22,7 +22,8 @@ import { side } from './stereo.js';
  *   carbonyl compound, which the table does not choose (no outcome); substitute: on an alkane (chapter 6), X in place
  *   of an H, the major product of substitution(); displace: on a halide (chapter 9), the nucleophile in place of X,
  *   in one step (2, SN2) or through a carbocation (1, SN1), the product of displacement(); eliminate: on a halide,
- *   X and a β H away, in one step (2, E2) or through a carbocation (1, E1), the major alkene of elimination()
+ *   X and a β H away, in one step (2, E2) or through a carbocation (1, E1), the major alkene of elimination();
+ *   pathway: one of those four, which the conditions decide (pathOf), no product of its own
  */
 export const NET = /** @type {Record<string, Net>} */ ({
   alkanehalogenation: { family: 'alkane', substitute: true }, // figures 6.14, 6.15: Cl₂ or Br₂, hν ou Δ
@@ -49,6 +50,7 @@ export const NET = /** @type {Record<string, Net>} */ ({
   sn1: { family: 'halide', displace: 1 }, // figure 9.11: through a carbocation, on a secondary or tertiary carbon
   e2: { family: 'halide', eliminate: 2 }, // figure 9.17: one step, a strong base, on a secondary or tertiary carbon
   e1: { family: 'halide', eliminate: 1 }, // figure 9.23: through a carbocation, the solvent a weak base
+  competition: { family: 'halide', pathway: true }, // table 9.11: which of the four, by the conditions (pathOf)
 });
 
 /** Whether a reaction is an alkane's, an alkene's, an alkyne's or a halide's. @param {string} reaction a key of NET */
@@ -69,7 +71,7 @@ const carbons = (d, id) => M.neighbors(d, id).filter((n) => M.findAtom(d, n)?.el
  */
 export function addition(d, reaction) {
   const net = NET[reaction];
-  if ('substitute' in net || 'displace' in net || 'eliminate' in net) return null;
+  if (net.family === 'alkane' || net.family === 'halide') return null;
   // An alkene's reaction wants one C=C and no C≡C; an alkyne's one C≡C and no C=C.
   const order = net.family === 'alkyne' ? 3 : 2;
   const pis = d.bonds.filter((b) => b.order === order);
@@ -202,6 +204,23 @@ export function elimination(d, order) {
   if (!out.length || (out.length > 1 && out[0].hs === out[1].hs)) return null;
   out[0].bond = entgegen(out[0].doc, s.c.id, out[0].beta.id);
   return out;
+}
+
+/**
+ * The path a halide takes, as table 9.11 gives it. With the solvent alone (water or an alcohol, polar protic), a weak
+ * nucleophile and base: a carbocation, on a secondary or tertiary carbon, then SN1 at 25 °C, E1 heated. With a strong
+ * nucleophile in an aprotic solvent at 25 °C: SN2 on a methyl or primary carbon, and on a secondary one when it is not
+ * basic (I⁻). With a strong base heated: E2 on a secondary or tertiary carbon. Null when the table would not decide: a
+ * primary with the solvent alone, a secondary with a strong base at 25 °C (SN2 and E2 compete), a tertiary with I⁻.
+ * @param {string} cation the class of X's carbon @param {string} x the nucleophile, a key of NUCLEOPHILES
+ * @param {boolean} solvent whether it is the solvent alone @param {boolean} heated
+ * @returns {'sn2' | 'sn1' | 'e2' | 'e1' | null}
+ */
+export function pathOf(cation, x, solvent, heated) {
+  if (solvent) return cation === 'secondary' || cation === 'tertiary' ? (heated ? 'e1' : 'sn1') : null;
+  if (cation === 'methyl' || cation === 'primary') return heated ? null : 'sn2';
+  if (x === 'I') return cation === 'secondary' && !heated ? 'sn2' : null;
+  return heated ? 'e2' : null;
 }
 
 // Atomic numbers, for the CIP rules.
