@@ -10,7 +10,7 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true}) & {family?: 'alkyne' | 'alkane'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2}) & {family?: 'alkyne' | 'alkane' | 'halide'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
  *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring, or as the cis or
  *   trans C=C of an alkyne added to once (fixes);
@@ -19,7 +19,8 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
  *   single; carbonyl: the C=O of an enol's tautomer on the carbon with more H (h) or on the other (c); cut: as an
  *   alkene's, each carbon taking one O more; extend: the acetylide ion of a terminal alkyne, then a halide or a
  *   carbonyl compound, which the table does not choose (no outcome); substitute: on an alkane (chapter 6), X in place
- *   of an H, the major product of substitution()
+ *   of an H, the major product of substitution(); displace: on a halide (chapter 9), the nucleophile in place of X,
+ *   in one step (2, SN2) or through a carbocation (1, SN1), the product of displacement()
  */
 export const NET = /** @type {Record<string, Net>} */ ({
   alkanehalogenation: { family: 'alkane', substitute: true }, // figures 6.14, 6.15: Cl₂ or Br₂, hν ou Δ
@@ -42,9 +43,11 @@ export const NET = /** @type {Record<string, Net>} */ ({
   alkyneoxidation: { family: 'alkyne', cut: 'acid' }, // figure 7.38: KMnO₄ concentrated or the ozonolysis, the acids
   alkynealkylation: { family: 'alkyne', extend: 'halide' }, // figure 7.39: NaNH₂, then a primary halide (SN2)
   alkynecarbonyl: { family: 'alkyne', extend: 'carbonyl' }, // p. 351: NaNH₂, then an aldehyde or a ketone, then H₃O⁺
+  sn2: { family: 'halide', displace: 2 }, // figure 9.8: one step, on a methyl, primary or secondary carbon (table 9.9)
+  sn1: { family: 'halide', displace: 1 }, // figure 9.11: through a carbocation, on a secondary or tertiary carbon
 });
 
-/** Whether a reaction is an alkane's, an alkene's or an alkyne's. @param {string} reaction a key of NET */
+/** Whether a reaction is an alkane's, an alkene's, an alkyne's or a halide's. @param {string} reaction a key of NET */
 export const familyOf = (reaction) => NET[reaction]?.family ?? 'alkene';
 
 const L = 40;
@@ -62,7 +65,7 @@ const carbons = (d, id) => M.neighbors(d, id).filter((n) => M.findAtom(d, n)?.el
  */
 export function addition(d, reaction) {
   const net = NET[reaction];
-  if ('substitute' in net) return null;
+  if ('substitute' in net || 'displace' in net) return null;
   // An alkene's reaction wants one C=C and no C≡C; an alkyne's one C≡C and no C=C.
   const order = net.family === 'alkyne' ? 3 : 2;
   const pis = d.bonds.filter((b) => b.order === order);
@@ -86,7 +89,9 @@ export function addition(d, reaction) {
  * @param {M.Doc} d @param {string} reaction a key of NET @param {string} [x] the halogen of HX
  */
 export function outcome(d, reaction, x = 'Br') {
-  if ('substitute' in NET[reaction]) return substitution(d, x)?.[0].doc ?? null;
+  const net = NET[reaction];
+  if ('substitute' in net) return substitution(d, x)?.[0].doc ?? null;
+  if ('displace' in net) return displacement(d, net.displace, x)?.doc ?? null;
   const a = addition(d, reaction);
   return a && !('extend' in NET[reaction]) ? made(d, NET[reaction], a.h, a.c, x) : null;
 }
@@ -125,6 +130,32 @@ export function substitution(d, x) {
   out.sort((p, q) => q.share - p.share);
   if (out.length > 1 && Math.abs(out[0].share - out[1].share) < 1e-9) return null;
   return out;
+}
+
+// What each nucleophile puts in place of X, from the atom bonded to the carbon (tables 9.2 and 9.3): HO⁻ or H₂O an
+// OH, CH₃O⁻ or CH₃OH a methoxy, CH₃CH₂O⁻ or CH₃CH₂OH an ethoxy, I⁻ an iodo.
+const NUCLEOPHILES = /** @type {Record<string, string[]>} */ ({ OH: ['O'], OCH3: ['O', 'C'], OCH2CH3: ['O', 'C', 'C'], I: ['I'] });
+
+/**
+ * A nucleophilic substitution on a halide (9.3): the nucleophile's atoms where X was, then the rest of its chain.
+ * Null unless the molecule has one X (Cl, Br or I: no F, p. 407) and carbons alone otherwise, all bonds single (an X on
+ * an sp² carbon does not leave, p. 408); unless its carbon is methyl, primary or secondary for an SN2 (order 2, figure
+ * 9.10), secondary or tertiary for an SN1, a secondary C⁺ next to a carbon with three carbons or more rearranging
+ * (Complément d'info); and for I⁻ on an iodide, which changes nothing.
+ * @param {M.Doc} d @param {1 | 2} order @param {string} nu a key of NUCLEOPHILES
+ * @returns {{doc: M.Doc, c: M.Atom, x: M.Atom, cation: 'methyl' | 'primary' | 'secondary' | 'tertiary'} | null}
+ */
+export function displacement(d, order, nu) {
+  const group = NUCLEOPHILES[nu], xs = d.atoms.filter((t) => t.element !== 'C');
+  if (!group || xs.length !== 1 || !['Cl', 'Br', 'I'].includes(xs[0].element) || d.bonds.some((b) => b.order !== 1)) return null;
+  const [x] = xs, [at] = M.neighbors(d, x.id);
+  if (!at || (nu === 'I' && x.element === 'I')) return null;
+  const n = carbons(d, at).length;
+  if (order === 2 ? n > 2 : n < 2 || (n === 2 && carbons(d, at).some((id) => carbons(d, id).length >= 3))) return null;
+  const doc = structuredClone(d);
+  /** @type {M.Atom} */ (M.findAtom(doc, x.id)).element = group[0];
+  group.slice(1).reduce((prev, el) => /** @type {M.Bond} */ (M.findBond(doc, hang(doc, prev, el))).b, x.id);
+  return { doc, c: /** @type {M.Atom} */ (M.findAtom(d, at)), x, cation: /** @type {const} */ (['methyl', 'primary', 'secondary', 'tertiary'])[n] };
 }
 
 /**

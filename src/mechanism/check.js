@@ -148,11 +148,11 @@ const ALONE = /** @type {Record<string, Record<number, string>>} */ ({
 });
 
 /** Species by their formula (and • for a radical): CO₂, and those of a generic R (figure 7.12). */
-const FORMULAS = /** @type {Record<string, string>} */ ({ COO0: 'CO₂', OORR0: 'ROOR', OR0: 'ROH', 'OR0•': 'RO•' });
+const FORMULAS = /** @type {Record<string, string>} */ ({ COO0: 'CO₂', OORR0: 'ROOR', OR0: 'ROH', 'OR0•': 'RO•', 'CO-1': 'CH₃O⁻', 'CCO-1': 'CH₃CH₂O⁻' });
 
 /**
  * How a species is called in a message: HBr, Br⁻, Br•, H₂O, H₃O⁺, CO₂, RO•, or its name; what it is when the namer
- * leaves it out (an acid, the bridged ion, a radical); nothing for the rest (a carbocation).
+ * leaves it out (an acid, the bridged ion, a radical, the acetylide ion); nothing for the rest (a carbocation).
  * @param {Graph} g
  */
 export function label(g) {
@@ -209,6 +209,7 @@ function kind(g) {
   const other = (/** @type {{a: number, b: number}} */ b, /** @type {number} */ i) => (b.a === i ? b.b : b.a);
   const isO = (/** @type {number} */ i) => g.atoms[i].el === 'O';
   if (g.atoms.some((a, i) => a.el === 'C' && bonds(i).some((b) => b.order === 2 && isO(other(b, i))) && bonds(i).some((b) => b.order === 1 && isO(other(b, i)) && bonds(other(b, i)).length === 1))) return 'acid';
+  if (g.atoms.some((a, i) => a.el === 'C' && a.charge === -1 && bonds(i).some((b) => b.order === 3))) return 'acetylide';
   // A halogen with its + (a bromonium ion) bonded to two carbons bonded together: a ring of three.
   const bridged = g.atoms.some((a, i) => {
     const cs = bonds(i).map((b) => other(b, i));
