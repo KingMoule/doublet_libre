@@ -226,6 +226,9 @@ Ont leur retour : un alcène minoritaire (Zaïtsev), l'isomère Z, et un H arrac
   - avec un ester (éthanoate de méthyle, propanoate de méthyle), l'alcool tertiaire qui porte deux fois le R du réactif.
 
 Ces deux réactions ont les styles Produit et Réactifs, sans Substrat : plusieurs substrats y donnent le même produit (un géminal et un vicinal ; Cl, Br ou I).
+- En Réactifs, les leurres sont les autres réactions de la famille qui ont des conditions à écrire (les quatre voies, la déshydrohalogénation double, le Grignard), pas la Voie.
+- L'électrophile du Grignard change d'un numéro à l'autre : il est écrit dans les conditions, et la correction de ses Réactifs le prend en compte.
+- Un géminal qui pourrait perdre ses H de deux côtés donne l'alcyne interne (2,2-dibromobutane → but-2-yne, exercice 9.30 b) ; quand les deux côtés donnent deux alcynes internes différents, il est écarté.
 
 **Le nommeur** apprend les nitriles, les thiols et les amines (annexe C, en ligne), pour ces produits seulement : aucun niveau de nomenclature ne s'ajoute.
 
@@ -329,4 +332,4 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 22 | Nommeur : nitriles, thiols, amines (annexe C) ; SN2 par CN⁻, HS⁻ et NH₃ (l'ammonium, puis l'amine) | Les noms de l'annexe C en SMILES dans les tests ; l'exemple 9.2 construit à la main | à faire |
 | 23 | E2 et E1 : règle de Zaïtsev, l'isomère E (règles CIP), leur Progressif 2/2/2/4 | Les figures 9.17, 9.21, 9.23 et 9.24 construites à la main ; chaque numéro Produit offre deux alcènes ou E et Z ; le minoritaire et l'isomère Z avec leur retour (tests) ; dans l'app, une E2 et une E1 faites aux flèches, chaque flèche oubliée avec son retour, et la solution d'un numéro Produit | faite |
 | 24 | Substitution ou élimination ? : la voie à choisir (tableau 9.11, `pathOf`), puis le produit à dessiner, style Voie et produit | Le tableau éprouvé sur les figures 9.26 à 9.28 et l'exercice 9.27 ; chaque numéro a ses quatre choix, dont le bon selon le tableau ; dans l'app, un mauvais choix avec sa raison, puis le bon choix et le produit qui manque, et les boutons sur un téléphone | faite |
-| 25 | Réactions globales des composés halogénés : déshydrohalogénation double, réactifs de Grignard | Chaque produit construit d'après sa figure ; un mauvais produit avec son retour, dans l'app | à faire |
+| 25 | Réactions globales des composés halogénés : déshydrohalogénation double, réactifs de Grignard | Chaque produit construit d'après sa figure (9.29, 9.35, tableau 9.12, exercice 9.30) ; dans l'app, des conditions fausses avec leur retour, les bonnes, et la solution d'un Grignard | faite |

@@ -59,3 +59,36 @@ test('a global reaction of the halides: Produit and Réactifs, no Substrat (a ge
   const other = /** @type {{reaction: string}} */ (r.choices?.find((c) => c.reaction !== 'dehydrohalogenation'));
   assert.equal(answerReagents(r, other.reaction).lines[0], 'Ces conditions ne donneraient pas ce produit.');
 });
+
+const { label } = await import('../src/mechanism/check.js');
+/** A Grignard reagent's product, by name (an acid by its own). @param {string} smiles @param {string} e the electrophile */
+const grignardOf = (smiles, e) => { const out = outcome(drawn(smiles), 'grignard', e); return out && label(toGraph(out)); };
+
+test('Grignard reagents: R–MgX on each electrophile of table 9.12, then the acid work-up', () => {
+  assert.equal(familyOf('grignard'), 'halide');
+  assert.equal(grignardOf('CCBr', 'water'), 'éthane'); // figure 9.35: a very strong base, the alkane
+  assert.equal(grignardOf('CCBr', 'methanal'), 'propan-1-ol'); // a primary alcohol
+  assert.equal(grignardOf('CCBr', 'ethanal'), 'butan-2-ol'); // a secondary alcohol
+  assert.equal(grignardOf('CCBr', 'propanone'), '2-méthylbutan-2-ol'); // a tertiary alcohol
+  assert.equal(grignardOf('CCBr', 'oxirane'), 'butan-1-ol'); // two carbons more
+  assert.equal(grignardOf('CCBr', 'co2'), 'acide propanoïque'); // one carbon more, the acid
+  // An ester takes two R–MgX: a tertiary alcohol that carries R twice.
+  assert.equal(grignardOf('CCBr', 'acetate'), '3-méthylpentan-3-ol');
+  assert.equal(grignardOf('CCBr', 'propanoate'), '3-éthylpentan-3-ol');
+  for (const s of ['CC', 'BrCCBr', 'C=CBr']) assert.equal(grignardOf(s, 'methanal'), null, s);
+});
+
+const grignards = [1, 2, 3].flatMap((s) => series('grignard-progressive', s).items);
+
+test('a Grignard series: the electrophile takes turns, written in the conditions; Produit and Réactifs', () => {
+  assert.deepEqual(stylesOf('grignard'), ['progressive', 'product', 'reagents']);
+  assert.equal(grignards.length, 30);
+  assert.ok(new Set(grignards.map((i) => i.x)).size >= 6);
+  for (const i of grignards) {
+    assert.deepEqual(checkMechanism(i.answer.doc, i.answer), [], i.alkene);
+    assert.match(i.reagent, /^1\) Mg, \(CH₃CH₂\)₂O anhydre 2\) /, i.reagent);
+  }
+  const r = /** @type {import('../src/mechanism/generate.js').Item} */ (grignards.find((i) => i.style === 'reagents'));
+  assert.equal(answerReagents(r, 'grignard').verdict, 'right', r.reagent);
+  assert.ok(r.choices?.some((c) => c.reaction === 'grignard' && c.text === r.reagent));
+});
