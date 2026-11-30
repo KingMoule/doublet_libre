@@ -11,12 +11,14 @@ const hx = SEEDS.flatMap((s) => series('hx-progressive', s).items);
 const water = SEEDS.flatMap((s) => series('hydration-progressive', s).items);
 const all = [...hx, ...water];
 const steps = (/** @type {M.Doc} */ d) => d.reactionArrows.length;
+// Every level once, seed 42.
+const levels = LEVELS.map((level) => series(level, 42));
 
 test('a level is a reaction and a style; a series is ten different alkenes, the same for the same seed', () => {
   // In the textbook's order: the alkanes (chapter 6) first.
   assert.deepEqual(LEVELS.slice(0, 2), ['alkanehalogenation-progressive', 'alkanehalogenation-arrows']);
   assert.ok(LEVELS.includes('hydration-product'));
-  for (const level of LEVELS) assert.equal(series(level, 42).items.length, 10);
+  for (const { level, items } of levels) assert.equal(items.length, 10, level);
   // A series' link (#mecanisme-hydration-arrows-4821, #mecanisme-sn2-arrows-4821) reads letters, a digit after the
   // reaction's at most: editor.js, openLink.
   for (const level of LEVELS) assert.match(level, /^[a-z]+\d?-[a-z]+$/);
@@ -25,6 +27,14 @@ test('a level is a reaction and a style; a series is ten different alkenes, the 
   assert.equal(new Set(names(7)).size, 10);
   assert.deepEqual(series('hx-progressive', 7).items.map((i) => i.style), ['arrows', 'arrows', 'arrows', 'structures', 'structures', 'structures', 'complete', 'complete', 'product', 'product']);
   assert.ok(series('hydration-product', 7).items.every((i) => i.style === 'product' && i.reaction === 'hydration'));
+});
+
+test('every level draws valid documents: each arrow on a lone pair, a bond or an atom that is there (validateDoc)', () => {
+  // HS⁻ was once drawn without its lone pairs (no S in generate.js PAIRS), its arrow starting on none: each item still
+  // passed its own check.
+  for (const { level, items } of levels) for (const { given, answer, alkene } of items) {
+    for (const d of [given, answer.doc]) assert.deepEqual(M.validateDoc(d), [], `${level} ${alkene}`);
+  }
 });
 
 test('a product the namer leaves out takes the next alkene instead of failing the series', () => {
