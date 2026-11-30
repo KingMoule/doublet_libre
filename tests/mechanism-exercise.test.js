@@ -5,6 +5,7 @@ import { LEVELS, series } from '../src/mechanism/generate.js';
 import { atomsOf, checkMechanism } from '../src/mechanism/check.js';
 import { answerMechanism, solution } from '../src/mechanism/exercise.js';
 import { addition, fixes } from '../src/mechanism/reactions.js';
+import { arrowGeometry, layout } from '../src/render.js';
 
 const SEEDS = [1, 2, 3, 4, 5];
 const hx = SEEDS.flatMap((s) => series('hx-progressive', s).items);
@@ -35,6 +36,31 @@ test('every level draws valid documents: each arrow on a lone pair, a bond or an
   for (const { level, items } of levels) for (const { given, answer, alkene } of items) {
     for (const d of [given, answer.doc]) assert.deepEqual(M.validateDoc(d), [], `${level} ${alkene}`);
   }
+});
+
+test('where two half arrows meet, a bond forming, nothing else is drawn: no + nor another atom (SPEC, Flèches courbes)', () => {
+  // Reported 2026-11-30: the middle of the two atoms fell on the + between the molecules, or on the Br next to the
+  // carbon, as if the bond formed with it.
+  const seg = (/** @type {{x: number, y: number}} */ p, /** @type {M.Atom} */ a, /** @type {M.Atom} */ b) => {
+    const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+  };
+  const crowded = [];
+  let meetings = 0;
+  for (const { level, items } of levels) for (const { answer: { doc }, alkene } of items) {
+    const L = layout(doc);
+    for (const ca of doc.curvedArrows) {
+      if (!('between' in ca.to)) continue;
+      meetings++;
+      const p = /** @type {NonNullable<ReturnType<typeof arrowGeometry>>} */ (arrowGeometry(doc, L, ca)).p3, pair = ca.to.between;
+      const at = (/** @type {string} */ id) => /** @type {M.Atom} */ (M.findAtom(doc, id));
+      if (doc.atoms.some((t) => !pair.includes(t.id) && Math.hypot(t.x - p.x, t.y - p.y) < 30)
+        || doc.texts.some((t) => Math.hypot(t.x - p.x, t.y - p.y) < 20)
+        || doc.bonds.some((b) => seg(p, at(b.a), at(b.b)) < 10)) crowded.push(`${level} ${alkene}`);
+    }
+  }
+  assert.ok(meetings > 100, `${meetings}`);
+  assert.deepEqual(crowded, []);
 });
 
 test('a product the namer leaves out takes the next alkene instead of failing the series', () => {

@@ -279,9 +279,32 @@ function anchorRaw(doc, L, an) {
   if ('between' in an) {
     const A = findAtom(doc, an.between[0]);
     const B = findAtom(doc, an.between[1]);
-    return A && B ? { p: mid(A, B), kind: 'between' } : null;
+    return A && B ? { p: meeting(doc, A, B), kind: 'between' } : null;
   }
   return null;
+}
+
+/**
+ * Where two half arrows meet, a bond forming between A and B (SPEC, Flèches courbes): the middle of the two atoms,
+ * or, when something is drawn there, the nearest point of their perpendicular bisector that is clear, the side up
+ * first. Clear: 30 from any other atom (3/4 of a bond), 20 from a text, 10 from a bond. Reported 2026-11-30: the
+ * + between two molecules, or the Br beside the carbon, read as the partner of the bond.
+ * @param {Doc} doc @param {import('./model.js').Atom} A @param {import('./model.js').Atom} B
+ */
+export function meeting(doc, A, B) {
+  const m = mid(A, B), d = norm(sub(B, A));
+  // The perpendicular, toward the top of the page (or the left for a vertical pair).
+  const n = d.x > 0 || (d.x === 0 && d.y < 0) ? { x: d.y, y: -d.x } : { x: -d.y, y: d.x };
+  /** How far p is from segment a–b. @param {Vec} p @param {Vec} a @param {Vec} b */
+  const off = (p, a, b) => {
+    const ab = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / (dot(ab, ab) || 1)));
+    return Math.hypot(p.x - a.x - t * ab.x, p.y - a.y - t * ab.y);
+  };
+  const clear = (/** @type {Vec} */ p) => doc.atoms.every((t) => t === A || t === B || Math.hypot(t.x - p.x, t.y - p.y) >= 30)
+    && doc.texts.every((t) => Math.hypot(t.x - p.x, t.y - p.y) >= 20)
+    && doc.bonds.every((b) => { const a = findAtom(doc, b.a), c = findAtom(doc, b.b); return !a || !c || off(p, a, c) >= 10; });
+  for (let k = 0; k <= 80; k += 4) for (const s of k ? [1, -1] : [1]) { const p = add(m, scale(n, s * k)); if (clear(p)) return p; }
+  return m;
 }
 
 /**
@@ -355,10 +378,14 @@ export function defaultBend(doc, from, to) {
   const m = mid(s.p, e.p);
   const D = sub(e.p, s.p);
   const N = { x: D.y, y: -D.x };
+  // A bond that forms whose meeting point stands off its middle (a + drawn there, meeting()): the arc bulges on that
+  // side, and never crosses what the point went round.
+  const pair = 'between' in to ? to.between.map((id) => findAtom(doc, id)) : [];
+  const shift = pair[0] && pair[1] ? sub(e.p, mid(pair[0], pair[1])) : { x: 0, y: 0 };
   const near = doc.atoms.filter((a) => Math.hypot(a.x - m.x, a.y - m.y) < 2 * STYLE.bond);
-  if (!near.length) return base;
+  if (!near.length && Math.hypot(shift.x, shift.y) < 0.5) return base;
   const c = { x: near.reduce((t, a) => t + a.x, 0) / near.length, y: near.reduce((t, a) => t + a.y, 0) / near.length };
-  const side = dot(sub(c, m), N) > 0 ? -1 : 1;
+  const side = Math.hypot(shift.x, shift.y) >= 0.5 ? (dot(shift, N) > 0 ? 1 : -1) : dot(sub(c, m), N) > 0 ? -1 : 1;
   return /** @type {[[number, number], [number, number]]} */ (base.map(([t, n]) => [t, n * side]));
 }
 
