@@ -444,10 +444,10 @@ export const fr = {
       // HX and the acid hydration, as a choice of the Réactifs style; X₂ in its inert solvent (figure 7.25).
       hx: [['HBr', '']], hydration: [['H₂O', 'H₂SO₄']], halogenation: [['Br₂', 'CH₂Cl₂']], radical: [['HBr', 'ROOR']],
       hydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], hydrogenation: [['H₂', 'Pt']], dihydroxylation: [['KMnO₄', 'H₂O, OH⁻']],
-      ozonolysis: [['1) O₃', '2) Zn, H₃O⁺']], cleavage: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O₂, H₃O⁺']],
+      ozonolysis: [['1) O₃', '2) Zn, H₃O⁺']], cleavage: [['KMnO₄ conc.', 'H₃O⁺, Δ'], ['1) O₃', '2) H₂O₂, H₃O⁺']],
       // The alkynes (figures 7.36 b, 7.37 a, 7.38).
       alkynehx: [['HBr (2 éq.)', '']], alkynehalogenation: [['Br₂ (2 éq.)', 'CH₂Cl₂']], alkynehydration: [['H₂O, H₂SO₄', 'HgSO₄']],
-      alkynealkylation: [['1) NaNH₂, NH₃(l)', '2) bromométhane']], alkynecarbonyl: [['1) NaNH₂, NH₃(l)', '2) éthanal 3) H₃O⁺']], alkynehydrogenation: [['H₂ (excès)', 'Pt']], alkynehydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], alkyneoxidation: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O']],
+      alkynealkylation: [['1) NaNH₂, NH₃(l)', '2) bromométhane']], alkynecarbonyl: [['1) NaNH₂, NH₃(l)', '2) éthanal 3) H₃O⁺']], alkynehydrogenation: [['H₂ (excès)', 'Pt']], alkynehydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], alkyneoxidation: [['KMnO₄ conc.', 'H₃O⁺, Δ'], ['1) O₃', '2) H₂O']],
       // The controlled reductions (figure 7.37 b and c).
       alkynelindlar: [['H₂', 'catalyseur de Lindlar']], alkynesodium: [['Na(s)', 'NH₃(l)']],
       // The double dehydrohalogenation (figure 9.29); the other halide reactions write theirs with what they take
