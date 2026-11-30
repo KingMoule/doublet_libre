@@ -90,7 +90,8 @@ test('a Grignard series: the electrophile takes turns, written in the conditions
   assert.ok(new Set(grignards.map((i) => i.x)).size >= 6);
   for (const i of grignards) {
     assert.deepEqual(checkMechanism(i.answer.doc, i.answer), [], i.alkene);
-    assert.match(i.reagent, /^1\) Mg, \(CH₃CH₂\)₂O anhydre 2\) /, i.reagent);
+    // Diethyl ether as the teacher writes it, Et₂O (SPEC).
+    assert.match(i.reagent, /^1\) Mg, Et₂O anhydre 2\) /, i.reagent);
   }
   const r = /** @type {import('../src/mechanism/generate.js').Item} */ (grignards.find((i) => i.style === 'reagents'));
   assert.equal(answerReagents(r, 'grignard').verdict, 'right', r.reagent);

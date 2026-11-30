@@ -222,7 +222,7 @@ Ont leur retour : un alcène minoritaire (Zaïtsev), l'isomère Z, et un H arrac
 
 **En réaction globale**
 - **Déshydrohalogénation double**, « NaNH₂ (excès), NH₃(l) » : un dihalogénure vicinal ou géminal → l'alcyne (figure 9.29, exercice 9.30).
-- **Réactifs de Grignard**, « 1) Mg, (CH₃CH₂)₂O anhydre 2) … », puis « 3) H₂O, H₃O⁺ » (tableau 9.12) :
+- **Réactifs de Grignard**, « 1) Mg, Et₂O anhydre 2) … », puis « 3) H₂O, H₃O⁺ » (tableau 9.12 ; le manuel écrit (CH₃CH₂)₂O, mais les étudiants de l'enseignant sont habitués à Et₂O, 2026-11-30) :
   - avec H₂O, l'alcane (figure 9.35) ;
   - avec le méthanal, un aldéhyde ou une cétone, l'alcool primaire, secondaire ou tertiaire ;
   - avec l'oxirane, l'alcool allongé de deux carbones ;

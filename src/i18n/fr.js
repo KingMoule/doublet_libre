@@ -492,7 +492,8 @@ export const fr = {
     grignard: {
       names: /** @type {Record<string, string>} */ ({ water: 'H₂O', methanal: 'méthanal', ethanal: 'éthanal', propanone: 'propanone', oxirane: 'oxirane', co2: 'CO₂', acetate: 'éthanoate de méthyle', propanoate: 'propanoate de méthyle' }),
       /** @param {string} x */
-      conditions: (x) => ['1) Mg, (CH₃CH₂)₂O anhydre', x === 'water' ? '2) H₂O' : `2) ${fr.mechanism.grignard.names[x]} 3) H₂O, H₃O⁺`],
+      // Diethyl ether as the teacher writes it (SPEC).
+      conditions: (x) => ['1) Mg, Et₂O anhydre', x === 'water' ? '2) H₂O' : `2) ${fr.mechanism.grignard.names[x]} 3) H₂O, H₃O⁺`],
     },
     // The Voie style (the course's table, Compétition SN/E): the four paths to choose, then the product; a wrong path
     // told why, from the halide's class first (figure 9.10; no carbocation on a primary), from the table's case
