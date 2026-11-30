@@ -5,110 +5,179 @@ import { builder } from '../src/templates.js';
 import { checkDoc } from '../src/checks.js';
 import { targetValence } from '../src/chem.js';
 import { checkMechanism, label, parts } from '../src/mechanism/check.js';
-import { answerMechanism } from '../src/mechanism/exercise.js';
-import { series } from '../src/mechanism/generate.js';
+import { answerMechanism, solution } from '../src/mechanism/exercise.js';
+import { LEVELS, series } from '../src/mechanism/generate.js';
+import { arene, outcome } from '../src/mechanism/reactions.js';
 import { fr } from '../src/i18n/fr.js';
 
-// Phase 39: the bromation of benzene as the course draws it (SPEC, Composés aromatiques): figure 8.11, step 2 only,
-// on two lines, the teacher's choices (2026-11-30).
+// Phases 39 and 40: benzene's substitutions as the course draws them (SPEC, Composés aromatiques): figures 8.11 to
+// 8.15, step 2 only, on two lines, the teacher's choices and table « Types de SE+ » (2026-11-30).
+
+/** @typedef {ReturnType<typeof builder>} B @typedef {{id: string, lp: string[]}} Atom @typedef {import('../src/model.js').Anchor} Anchor */
+
+/**
+ * The groups C0 carries, drawn from their first atom at (x, y), the rest roughly right of it: only the bonds count to
+ * the correction, not where the atoms stand. @type {Record<string, (b: B, x: number, y: number) => Atom>}
+ */
+const GROUP = {
+  Br: (b, x, y) => b.atom('Br', x, y, 0, 3),
+  Cl: (b, x, y) => b.atom('Cl', x, y, 0, 3),
+  NO2: (b, x, y) => { const n = b.atom('N', x, y, 1); b.bond(n, b.atom('O', x + 40, y - 30, 0, 2), 2); b.bond(n, b.atom('O', x + 40, y + 30, -1, 3)); return n; },
+  SO3H: (b, x, y) => {
+    const s = b.atom('S', x, y);
+    b.bond(s, b.atom('O', x + 30, y - 40, 0, 2), 2); b.bond(s, b.atom('O', x + 30, y + 40, 0, 2), 2); b.bond(s, b.atom('O', x + 40, y, 0, 2));
+    return s;
+  },
+  Et: (b, x, y) => { const c = b.atom('C', x, y); b.bond(c, b.atom('C', x + 40, y)); return c; },
+  tBu: (b, x, y) => { const c = b.atom('C', x, y); for (const [dx, dy] of [[40, 0], [0, -40], [20, 35]]) b.bond(c, b.atom('C', x + dx, y + dy)); return c; },
+  COMe: (b, x, y) => { const c = b.atom('C', x, y); b.bond(c, b.atom('O', x, y - 40, 0, 2), 2); b.bond(c, b.atom('C', x + 40, y)); return c; },
+};
 
 /**
  * A benzene ring in Kekulé, centred on (cx, cy), C0 on the right: its double bonds (pairs of ring indices), the
- * carbon that carries the + (−1: none), the sp³ C0 with Br up right and H down right when bonded (sub).
- * @param {ReturnType<typeof builder>} b @param {number} cx @param {number} cy @param {[number, number][]} doubles
- * @param {number} plus @param {'sp3' | 'Br' | ''} sub
+ * carbon that carries the + (−1: none), and on C0 the group (none on benzene): up right with an H down right on a
+ * resonance form (sp3), straight right on the product.
+ * @param {B} b @param {number} cx @param {number} cy @param {[number, number][]} doubles @param {number} plus
+ * @param {string} group @param {boolean} [sp3]
  */
-function ring(b, cx, cy, doubles, plus, sub) {
+function ring(b, cx, cy, doubles, plus, group, sp3 = false) {
   // Vertex k at 60k degrees on a circle of one bond length (GR-3.2.1): C0 right, C1 down right, then clockwise.
   const c = [0, 1, 2, 3, 4, 5].map((k) => b.atom('C', M.r2(cx + 40 * Math.cos((k * Math.PI) / 3)), M.r2(cy + 40 * Math.sin((k * Math.PI) / 3)), k === plus ? 1 : 0));
   const bonds = [0, 1, 2, 3, 4, 5].map((k) => b.bond(c[k], c[(k + 1) % 6], doubles.some(([p, q]) => (p === k && q === (k + 1) % 6) || (q === k && p === (k + 1) % 6)) ? 2 : 1));
-  /** @type {{id: string, lp: string[]} | null} */ let br = null, h = null;
-  /** @type {string} */ let ch = '';
-  if (sub === 'sp3') {
-    // Two bonds 30° each side of the ring's radius.
-    br = b.atom('Br', M.r2(cx + 74.64), cy - 20, 0, 3);
-    h = b.atom('H', M.r2(cx + 74.64), cy + 20);
-    b.bond(c[0], br); ch = b.bond(c[0], h);
-  } else if (sub === 'Br') {
-    br = b.atom('Br', cx + 80, cy, 0, 3);
-    b.bond(c[0], br);
+  /** @type {Atom | null} */ let h = null;
+  let ch = '';
+  if (group) {
+    // Two bonds 30° each side of the ring's radius, or one along it.
+    b.bond(c[0], GROUP[group](b, M.r2(cx + (sp3 ? 74.64 : 80)), cy - (sp3 ? 20 : 0)));
+    if (sp3) { h = b.atom('H', M.r2(cx + 74.64), cy + 20); ch = b.bond(c[0], h); }
   }
   /** The bond between ring carbons k and k + 1. @param {number} k */
   const bond = (k) => bonds[k % 6];
-  return { c, bond, br, h, ch };
+  return { c, bond, h, ch };
 }
 
 /**
- * FeBr₃ (or AlBr₃), its Br up, right and down; FeBr₄⁻ with a fourth Br on its left, the one given (the Br⁺ of the
- * complex) or a new one. @param {ReturnType<typeof builder>} b @param {number} x @param {number} y
- * @param {{id: string, lp: string[]} | 'new' | null} left @param {string} [metal]
+ * MX₃ (FeBr₃, AlCl₃), its X up, right and down; MX₄⁻ with a fourth X on its left, the one given (the X⁺ of a complex)
+ * or a new one. @param {B} b @param {number} x @param {number} y @param {Atom | 'new' | null} left @param {string} m @param {string} hal
  */
-function metal(b, x, y, left, metal = 'Fe') {
-  const m = b.atom(metal, x, y, left ? -1 : 0);
-  for (const [dx, dy] of [[0, -40], [40, 0], [0, 40]]) b.bond(m, b.atom('Br', x + dx, y + dy, 0, 3));
-  if (!left) return { m, on: m, bond: '' };
-  const on = left === 'new' ? b.atom('Br', x - 40, y, 0, 3) : left;
-  return { m, on, bond: b.bond(on, m) };
+function metal(b, x, y, left, m, hal) {
+  const at = b.atom(m, x, y, left ? -1 : 0);
+  for (const [dx, dy] of [[0, -40], [40, 0], [0, 40]]) b.bond(at, b.atom(hal, x + dx, y + dy, 0, 3));
+  if (!left) return { m: at, on: at, bond: '' };
+  const on = left === 'new' ? b.atom(hal, x - 40, y, 0, 3) : left;
+  return { m: at, on, bond: b.bond(on, at) };
 }
+
+/**
+ * What each figure adds to step 2: the group on C0; what benzene attacks, drawn from x (to: its atom; breaks, gets:
+ * the bond that breaks toward an atom, and its role); the base, from x (its electrons and their atom); what it gives.
+ * @typedef {{group: string, e: (b: B, x: number) => {to: Atom, breaks?: string, gets?: Atom, role?: string},
+ *   base: (b: B, x: number) => {from: Anchor, atom: Atom}, by: (b: B, x: number) => void}} Figure
+ */
+/** H₂O, the base of the nitration and the sulfonation (the teacher's table), and the H₃O⁺ it gives. */
+const WATER = {
+  base: (/** @type {B} */ b, /** @type {number} */ x) => { const o = b.atom('O', x, 0, 0, 2); return { from: { mark: o.lp[0] }, atom: o }; },
+  by: (/** @type {B} */ b, /** @type {number} */ x) => { const o = b.atom('O', x + 40, 0, 1, 1); for (const [dx, dy] of [[0, 0], [80, 0], [40, 40]]) b.bond(o, b.atom('H', x + dx, dy)); },
+};
+/** AlCl₄⁻ beside what AlCl₃ made, the base of Friedel-Crafts, and the HCl + AlCl₃ it gives (figures 8.14, 8.15). */
+const ALUMINIUM = {
+  base: (/** @type {B} */ b, /** @type {number} */ x) => { const m = metal(b, x + 40, 0, 'new', 'Al', 'Cl'); return { from: { bond: m.bond }, atom: m.on }; },
+  by: (/** @type {B} */ b, /** @type {number} */ x) => { b.bond(b.atom('H', x, 0), b.atom('Cl', x + 40, 0, 0, 3)); b.plus(x + 75); metal(b, x + 120, 0, null, 'Al', 'Cl'); },
+};
+/** @type {Record<string, Figure>} */
+const FIGURES = {
+  // Figure 8.11: Br–Br⁺–FeBr₃⁻, its Br⁺ leaving with FeBr₃ as FeBr₄⁻, the base.
+  '8.11': {
+    group: 'Br',
+    e: (b, x) => { const to = b.atom('Br', x, 0, 0, 3), gets = b.atom('Br', x + 40, 0, 1, 2); metal(b, x + 80, 0, gets, 'Fe', 'Br'); return { to, breaks: b.bond(to, gets), gets, role: 'leaving' }; },
+    base: (b, x) => { const m = metal(b, x + 40, 0, 'new', 'Fe', 'Br'); return { from: { bond: m.bond }, atom: m.on }; },
+    by: (b, x) => { b.bond(b.atom('H', x, 0), b.atom('Br', x + 40, 0, 0, 3)); b.plus(x + 75); metal(b, x + 120, 0, null, 'Fe', 'Br'); },
+  },
+  // Figure 8.12: NO₂⁺, a π bond of N=O toward its O.
+  '8.12': {
+    group: 'NO2', ...WATER,
+    e: (b, x) => { const o = b.atom('O', x, 0, 0, 2), to = b.atom('N', x + 40, 0, 1), gets = b.atom('O', x + 80, 0, 0, 2); b.bond(o, to, 2); return { to, breaks: b.bond(to, gets, 2), gets, role: 'nitronium' }; },
+  },
+  // Figure 8.13: HSO₃⁺, HO–S⁺(=O)₂.
+  '8.13': {
+    group: 'SO3H', ...WATER,
+    e: (b, x) => { const to = b.atom('S', x, 0, 1); b.bond(to, b.atom('O', x, -40, 0, 2), 2); b.bond(to, b.atom('O', x, 40, 0, 2), 2); b.bond(to, b.atom('O', x + 40, 0, 0, 2)); return { to }; },
+  },
+  // Figure 8.14, a primary halide: CH₃CH₂–Cl⁺–AlCl₃⁻, its Cl⁺ leaving with AlCl₃ as AlCl₄⁻.
+  '8.14 primaire': {
+    group: 'Et', ...ALUMINIUM,
+    e: (b, x) => { const to = b.atom('C', x, 0), gets = b.atom('Cl', x + 40, 0, 1, 2); b.bond(to, b.atom('C', x - 20, -35)); metal(b, x + 80, 0, gets, 'Al', 'Cl'); return { to, breaks: b.bond(to, gets), gets, role: 'leaving' }; },
+  },
+  // Figure 8.14, a tertiary halide: (CH₃)₃C⁺ and AlCl₄⁻.
+  '8.14 tertiaire': {
+    group: 'tBu', ...ALUMINIUM,
+    e: (b, x) => { const to = b.atom('C', x, 0, 1); for (const [dx, dy] of [[40, 0], [-20, -35], [-20, 35]]) b.bond(to, b.atom('C', x + dx, dy)); b.plus(x + 70); metal(b, x + 140, 0, 'new', 'Al', 'Cl'); return { to }; },
+  },
+  // Figure 8.15: the acylium ion CH₃–C⁺=O, as the teacher's table writes it, and AlCl₄⁻.
+  '8.15': {
+    group: 'COMe', ...ALUMINIUM,
+    e: (b, x) => { const to = b.atom('C', x, 0, 1); b.bond(to, b.atom('O', x + 20, -35, 0, 2), 2); b.bond(to, b.atom('C', x + 20, 35)); b.plus(x + 70); metal(b, x + 140, 0, 'new', 'Al', 'Cl'); return { to }; },
+  },
+};
 
 const Y2 = 220; // the second line, far enough below the first for model.js regions
 
 /**
- * Figure 8.11, step 2, as the teacher wants it (SPEC):
- * - line 1: benzene + Br–Br⁺–FeBr₃⁻ → (a π bond to the end Br; Br–Br⁺ to Br⁺) form 1 + FeBr₄⁻ → (Fe–Br to the H;
- *   C–H to C–C⁺) bromobenzene + HBr + FeBr₃;
+ * Step 2 of a substitution by hand, as the teacher wants it (SPEC):
+ * - line 1: benzene + E → (a π bond to E's atom; the bond that breaks, if any) form 1 + the base → (the base to the H;
+ *   C–H to C–C⁺) the product + what the base gives;
  * - line 2: form 1 ↔ form 2 ↔ form 3, the double bond next to C⁺ toward the bond it makes with it.
+ * @param {Figure} fig
  */
-function figure811() {
+function byHand(fig) {
   const b = builder();
-  const A = fr.mechanism.aromatic;
+  const A = fr.mechanism.aromatic, g = fig.group;
   b.text(60, -70, A.lines[0], 14);
-  // Line 1.
+  // Line 1: each state in its own room, 380 wide.
   const benzene = ring(b, 40, 0, [[0, 1], [2, 3], [4, 5]], -1, '');
   b.plus(115);
-  const end = b.atom('Br', 150, 0, 0, 3), cation = b.atom('Br', 190, 0, 1, 2);
-  const complex = b.bond(end, cation);
-  metal(b, 230, 0, cation);
-  b.step(300, 380, fr.mechanism.slow);
-  const form = ring(b, 440, 0, [[2, 3], [4, 5]], 1, 'sp3');
-  b.plus(550);
-  const base = metal(b, 630, 0, 'new');
-  b.step(710, 790, fr.mechanism.fast);
-  ring(b, 850, 0, [[0, 1], [2, 3], [4, 5]], -1, 'Br');
-  b.plus(965);
-  b.bond(b.atom('H', 990, 0), b.atom('Br', 1030, 0, 0, 3));
-  b.plus(1065);
-  metal(b, 1110, 0, null);
+  const e = fig.e(b, 150);
+  b.step(400, 480, fr.mechanism.slow);
+  const form = ring(b, 540, 0, [[2, 3], [4, 5]], 1, g, true);
+  b.plus(660);
+  const base = fig.base(b, 700);
+  b.step(880, 960, fr.mechanism.fast);
+  ring(b, 1020, 0, [[0, 1], [2, 3], [4, 5]], -1, g);
+  b.plus(1150);
+  fig.by(b, 1190);
   // Line 2.
   b.text(115, Y2 - 70, A.lines[1], 14);
-  const f1 = ring(b, 40, Y2, [[2, 3], [4, 5]], 1, 'sp3');
-  b.step(150, 230, '', '', Y2);
-  const f2 = ring(b, 300, Y2, [[1, 2], [4, 5]], 3, 'sp3');
-  b.step(410, 490, '', '', Y2);
-  const f3 = ring(b, 560, Y2, [[1, 2], [3, 4]], 5, 'sp3');
-  b.arrow({ bond: benzene.bond(0) }, { atom: end.id });
-  b.arrow({ bond: complex }, { atom: cation.id });
-  b.arrow({ bond: base.bond }, { atom: /** @type {{id: string}} */ (form.h).id });
-  b.arrow({ bond: form.ch }, { bond: form.bond(0) });
-  b.arrow({ bond: f1.bond(2) }, { bond: f1.bond(1) });
-  b.arrow({ bond: f2.bond(4) }, { bond: f2.bond(3) });
+  const f1 = ring(b, 40, Y2, [[2, 3], [4, 5]], 1, g, true);
+  b.step(170, 250, '', '', Y2);
+  const f2 = ring(b, 320, Y2, [[1, 2], [4, 5]], 3, g, true);
+  b.step(450, 530, '', '', Y2);
+  const f3 = ring(b, 600, Y2, [[1, 2], [3, 4]], 5, g, true);
+  const h = /** @type {Atom} */ (form.h);
+  /** @type {[string, Anchor, Anchor, [string, string] | null][]} */
+  const moves = [
+    ['ring', { bond: benzene.bond(0) }, { atom: e.to.id }, [benzene.c[0].id, e.to.id]],
+    ...(e.breaks && e.gets ? [/** @type {typeof moves[number]} */ ([e.role ?? '', { bond: e.breaks }, { atom: e.gets.id }, null])] : []),
+    ['proton', base.from, { atom: h.id }, [base.atom.id, h.id]],
+    ['aromatic', { bond: form.ch }, { bond: form.bond(0) }, [form.c[0].id, form.c[1].id]],
+    ['shift', { bond: f1.bond(2) }, { bond: f1.bond(1) }, [f1.c[1].id, f1.c[2].id]],
+    ['shift', { bond: f2.bond(4) }, { bond: f2.bond(3) }, [f2.c[3].id, f2.c[4].id]],
+  ];
+  for (const [, from, to] of moves) b.arrow(from, to);
   const doc = b.done();
   doc.reactionArrows[2].kind = 'resonance';
   doc.reactionArrows[3].kind = 'resonance';
-  const [ring1, leaving, proton, aromatic, shift1, shift2] = doc.curvedArrows.map((c) => c.id);
   /** @type {import('../src/mechanism/check.js').Mechanism} */
   const answer = {
     doc,
-    roles: { [ring1]: 'ring', [leaving]: 'leaving', [proton]: 'proton', [aromatic]: 'aromatic', [shift1]: 'shift', [shift2]: 'shift' },
-    // The bonds these arrows make: C0–Br, H–Br, C0=C1, C1=C2, C3=C4.
-    forms: {
-      [ring1]: [benzene.c[0].id, end.id], [proton]: [base.on.id, /** @type {{id: string}} */ (form.h).id],
-      [aromatic]: [form.c[0].id, form.c[1].id], [shift1]: [f1.c[1].id, f1.c[2].id], [shift2]: [f2.c[3].id, f2.c[4].id],
-    },
-    titles: A.steps, names: A.states,
+    roles: Object.fromEntries(doc.curvedArrows.map((c, i) => [c.id, moves[i][0]])),
+    forms: Object.fromEntries(doc.curvedArrows.flatMap((c, i) => { const p = moves[i][3]; return p ? [[c.id, p]] : []; })),
+    titles: A.steps, names: A.states, product: 2,
   };
   return { answer, form, f1, f2, f3 };
 }
+
+/** Figure 8.11, the bromation. */
+const figure811 = () => byHand(FIGURES['8.11']);
 
 /** An item of the bromation, its arrows asked (Flèches). @param {import('../src/mechanism/check.js').Mechanism} answer */
 const itemOf = (answer) => /** @type {import('../src/mechanism/generate.js').Item} */ (/** @type {unknown} */ ({ reaction: 'aromatichalogenation', style: 'arrows', x: 'Br', answer, steps: [1, 2, 3, 4] }));
@@ -186,4 +255,111 @@ test('A form with its + on the wrong carbon, or a double bond missing, is said, 
   const single = structuredClone(answer.doc);
   /** @type {M.Bond} */ (M.findBond(single, f2.bond(4))).order = 1;
   assert.equal(told(single), 'Forme limite 2 : Vérifiez les doubles liaisons du cycle : le carbone sp³ et le C⁺ n’en ont aucune, les quatre autres carbones en forment deux.');
+});
+
+// ---------- Phase 40: the generator ----------
+
+const AROMATIC = ['aromatichalogenation', 'nitration', 'sulfonation', 'alkylation', 'acylation'];
+/** @typedef {import('../src/mechanism/generate.js').Item} Item */
+/** The first item of a level whose variant is x. @param {string} level @param {string} x */
+const itemWith = (level, x) => /** @type {Item} */ (series(level, 1).items.find((i) => i.x === x));
+
+test('Five reactions under « Composés aromatiques », each in the five styles of a mechanism', () => {
+  for (const r of AROMATIC) {
+    assert.deepEqual(LEVELS.filter((l) => l.startsWith(`${r}-`)).map((l) => l.split('-')[1]), ['progressive', 'arrows', 'structures', 'complete', 'product']);
+    assert.ok(fr.mechanism.reactions[/** @type {'nitration'} */ (r)]);
+  }
+  assert.equal(fr.mechanism.families.aromatic, 'Composés aromatiques');
+});
+
+test('The generator draws figures 8.11 to 8.15 as they are built by hand, each right against the other', () => {
+  for (const [level, x, figure] of [['aromatichalogenation', 'BrFe', '8.11'], ['nitration', '', '8.12'], ['sulfonation', '', '8.13'],
+    ['alkylation', 'Et', '8.14 primaire'], ['alkylation', 'tBu', '8.14 tertiaire'], ['acylation', 'Me', '8.15']]) {
+    const { answer } = byHand(FIGURES[figure]);
+    const it = itemWith(`${level}-arrows`, x);
+    assert.deepEqual(checkMechanism(it.answer.doc, answer), [], figure);
+    assert.deepEqual(checkMechanism(answer.doc, it.answer), [], figure);
+    assert.deepEqual(checkDoc(it.answer.doc), [], figure);
+  }
+});
+
+test('Each variant names its product; the series take turns among the variants', () => {
+  const products = (/** @type {string} */ r) => [...new Set(series(`${r}-product`, 1).items.map((i) => i.product))].sort();
+  assert.deepEqual(products('aromatichalogenation'), ['bromobenzène', 'chlorobenzène']);
+  assert.deepEqual(products('nitration'), ['nitrobenzène']);
+  assert.deepEqual(products('sulfonation'), ['acide benzènesulfonique']);
+  assert.deepEqual(products('alkylation'), ['isopropylbenzène', 'tert-butylbenzène', 'toluène', 'éthylbenzène'].sort());
+  assert.deepEqual(products('acylation'), ['1-phénylpropan-1-one', 'acétophénone']);
+  assert.deepEqual([...new Set(series('aromatichalogenation-arrows', 1).items.map((i) => i.reagent))].sort(), ['Br₂ + FeBr₃', 'Cl₂ + AlCl₃', 'Cl₂ + FeCl₃']);
+});
+
+test('Seeds 1 to 40 of each Progressif, which goes through the five styles: drawn, each item right by its own correction', () => {
+  // The seed turns the variants only: each style's own levels draw the same items (a script ran them all for the PR).
+  for (const r of AROMATIC) for (let s = 1; s <= 40; s++) {
+    const { items } = series(`${r}-progressive`, s);
+    assert.deepEqual(items.map((i) => i.style), ['arrows', 'arrows', 'arrows', 'structures', 'structures', 'structures', 'complete', 'complete', 'product', 'product'], `${r} ${s}`);
+    for (const it of items) assert.equal(answerMechanism(it, it.answer.doc).verdict, 'right', `${r} ${s}`);
+  }
+});
+
+test('Each style takes away what it asks for; Structures and Complet, form 1 of the second line too', () => {
+  const kept = (/** @type {M.Doc} */ d) => M.regions(d).states.map((s) => s.length > 0);
+  const bromation = (/** @type {string} */ style) => series(`aromatichalogenation-${style}`, 1).items[0];
+  const arrows = bromation('arrows');
+  assert.deepEqual(kept(arrows.given), [true, true, true, true, true, true]);
+  assert.equal(arrows.given.curvedArrows.length, 0);
+  assert.deepEqual(arrows.steps, [1, 2, 3, 4]);
+  const structures = bromation('structures');
+  assert.deepEqual(kept(structures.given), [true, false, false, false, false, false]);
+  assert.equal(structures.given.curvedArrows.length, 2); // step 2a's: the π bond, and Cl–Cl⁺ or Br–Br⁺
+  const complete = bromation('complete');
+  assert.deepEqual(kept(complete.given), [true, false, false, false, false, false]);
+  assert.equal(complete.given.curvedArrows.length, 0);
+  // The titles of both lines stay.
+  for (const it of [structures, complete]) assert.deepEqual(it.given.texts.filter((t) => t.size).map((t) => t.text), fr.mechanism.aromatic.lines);
+});
+
+test('Produit: the conditions over the arrow as the exam scheme writes them; an acyl chloride drawn there', () => {
+  const alkyl = itemWith('alkylation-product', 'Et');
+  assert.equal(alkyl.given.reactionArrows[0].above, 'CH₃CH₂Cl + AlCl₃');
+  const acyl = itemWith('acylation-product', 'Me');
+  const [arrow] = acyl.given.reactionArrows;
+  assert.deepEqual([arrow.above, arrow.below], ['', '+ AlCl₃']);
+  // CH₃COCl over the arrow, in no state: C, O, Cl and C.
+  const over = acyl.given.atoms.filter((t) => !M.regions(acyl.given).states.some((s) => s.includes(t.id)));
+  assert.deepEqual(over.map((t) => t.element).sort(), ['C', 'C', 'Cl', 'O']);
+  // HCl may be drawn beside the product, or not.
+  const bare = structuredClone(acyl.answer.doc);
+  for (const id of acyl.answer.optional ?? []) M.removeAtom(bare, id);
+  assert.equal(answerMechanism(acyl, bare).verdict, 'right');
+});
+
+test('Sulfonation: HSO₄⁻ as the base is right too (the teacher); the nitration takes H₂O alone (the table)', () => {
+  const it = series('sulfonation-complete', 1).items[0];
+  assert.equal(it.also?.length, 1);
+  const other = /** @type {import('../src/mechanism/check.js').Mechanism} */ (it.also?.[0]);
+  assert.deepEqual(parts(other.doc, M.regions(other.doc).states[1]).map((p) => label(p.g)).slice(1), ['HSO₄⁻']);
+  assert.equal(answerMechanism(it, other.doc).verdict, 'right');
+  assert.ok(series('nitration-complete', 1).items.every((i) => !i.also));
+  assert.ok(series('sulfonation-product', 1).items.every((i) => !i.also));
+});
+
+test('A product of another substitution is named', () => {
+  const it = itemWith('aromatichalogenation-product', 'BrFe');
+  const doc = structuredClone(it.given);
+  const nitro = /** @type {M.Doc} */ (outcome(/** @type {M.Doc} */ (arene('', 0)?.doc), 'nitration'));
+  M.paste(doc, M.extract(nitro, new Set(nitro.atoms.map((t) => t.id))), 400, 0);
+  assert.equal(answerMechanism(it, doc).lines[0], 'Produit : Votre produit : nitrobenzène. C’est le produit de la nitration, pas celui de l’halogénation du benzène.');
+});
+
+test('The solution says step 1, given done, then step 2, the forms and why H leaves', () => {
+  const steps = (/** @type {string} */ level, /** @type {string} */ x) => solution(itemWith(level, x)).steps;
+  const tert = steps('alkylation-complete', 'tBu');
+  assert.match(tert[0], /^Étape 1 \(donnée\) : AlCl₃, un acide de Lewis, arrache le Cl du 2-chloro-2-méthylpropane : il se forme le carbocation tertiaire/);
+  assert.match(tert[1], /^Étape 2a, lente : une double liaison du benzène \(nucléophile\) attaque l’électrophile, le carbocation\./);
+  assert.match(tert[2], /AlCl₄⁻, la base, arrache le H.*Produit : tert-butylbenzène\.$/);
+  assert.equal(tert[3], 'Le catalyseur AlCl₃ est régénéré.');
+  assert.ok(tert[4].includes('ortho') && tert[5].includes('figure 8.10'));
+  assert.match(steps('nitration-arrows', '')[2], /^Étape 2b, rapide : H₂O, la base/);
+  assert.match(steps('acylation-product', 'Et')[0], /^Avec CH₃CH₂COCl \+ AlCl₃, .*Produit : 1-phénylpropan-1-one\.$/);
 });
