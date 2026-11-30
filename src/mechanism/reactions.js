@@ -501,19 +501,27 @@ function turn(e, at, from, deg) {
 }
 
 /**
- * The C=C of an alkyne added to once, at 120° (GR-3.2.1): h's group turned to 120° from the bond, on the side it was
- * drawn (the first, in line); c's to 120° too, on the same side for cis, the other for trans. Straight or bent, the
- * alkyne gives the same: u the direction h → c, h's group at u ± 120°, c's at u ± 60°.
+ * The two carbons of an alkyne's triple bond, once it is gone, at 120° (GR-3.2.1): h's group turned to 120° from the
+ * bond, on the side it was drawn (the first, in line); c's to 120° too, on the same side for cis (the C=C of a syn
+ * addition), the other for trans (an anti addition's, or a zigzag). Straight or bent, the alkyne gives the same: u
+ * the direction h → c, h's group at u ± 120°, c's at u ± 60°.
  * @param {M.Doc} e @param {M.Atom} h @param {M.Atom} c @param {boolean} cis
  */
 function bend(e, h, c, cis) {
   const p = beside(e, h, c), q = beside(e, c, h);
-  if (!p || !q) return;
   const u = angleOf(sub(c, h));
-  const side = Math.sign(Math.sin(((angleOf(sub(/** @type {M.Atom} */ (M.findAtom(e, p)), h)) - u) * Math.PI) / 180)) || 1;
-  turn(e, h, p, u + 120 * side);
-  turn(e, c, q, u + 60 * (cis ? side : -side));
+  if (p && q) {
+    const side = Math.sign(off(e, p, h, u)) || 1;
+    turn(e, h, p, u + 120 * side);
+    turn(e, c, q, u + 60 * (cis ? side : -side));
+  // A terminal alkyne has one group: turned when drawn in line; in zigzag, it stands at 120° already.
+  } else if (p && inLine(e, p, h, u)) turn(e, h, p, u + 120);
+  else if (q && inLine(e, q, c, u)) turn(e, c, q, u + 60);
 }
+/** How far off the line of a bond (its direction u) a group of one of its atoms is drawn: the sine of their angle. @param {M.Doc} e @param {string} group @param {M.Atom} at @param {number} u */
+const off = (e, group, at, u) => Math.sin(((angleOf(sub(/** @type {M.Atom} */ (M.findAtom(e, group)), at)) - u) * Math.PI) / 180);
+/** Whether that group is drawn in line with the bond, as on an sp carbon. @param {M.Doc} e @param {string} group @param {M.Atom} at @param {number} u */
+const inLine = (e, group, at, u) => Math.abs(off(e, group, at, u)) < 1e-6;
 
 /**
  * The wedges of an addition that fixes two centres on a ring: on each carbon the group added, on the face of the
@@ -553,6 +561,10 @@ export function apex(d, h, c) {
 function made(d, net, h, c, x = 'Br') {
   const e = structuredClone(d);
   const pi = /** @type {M.Bond} */ (M.bondBetween(e, h.id, c.id));
+  // Once its triple bond is gone, an alkyne drawn straight leaves its line (GR-3.2.1): its carbons at 120°, in
+  // zigzag. Drawn in zigzag already, it stays as it is; added to once, its alkene is bent below, cis or trans.
+  const half = 'add' in net && net.family === 'alkyne' && !net.twice, u = angleOf(sub(c, h));
+  if (pi.order === 3 && !half && !('cut' in net) && [[h, c], [c, h]].some(([t, o]) => { const g = beside(e, t, o); return g && inLine(e, g, t, u); })) bend(e, h, c, false);
   if ('reduce' in net) {
     M.setBondOrder(e, pi.id, 1);
   } else if ('carbonyl' in net) {
@@ -560,7 +572,6 @@ function made(d, net, h, c, x = 'Br') {
     hang(e, (net.carbonyl === 'h' ? h : c).id, 'O', 2);
   } else if ('add' in net) {
     // Once on an alkyne (Lindlar, Na in NH₃): a double bond left, cis or trans.
-    const half = net.family === 'alkyne' && !net.twice;
     M.setBondOrder(e, pi.id, half ? 2 : 1);
     if (half && net.stereo) bend(e, h, c, net.stereo === 'syn');
     /** @type {(string | undefined)[]} */
