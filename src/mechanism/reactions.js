@@ -11,7 +11,7 @@ import { side } from './stereo.js';
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2} | {pathway: true} | {unsaturate: true} | {grignard: true} | {oxidize: 'mild' | 'strong'}) & {family?: 'alkyne' | 'alkane' | 'halide' | 'alcohol'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2} | {pathway: true} | {unsaturate: true} | {grignard: true} | {oxidize: 'mild' | 'strong'} | {sear: 'X' | 'NO2' | 'SO3H' | 'R' | 'COR'}) & {family?: 'alkyne' | 'alkane' | 'halide' | 'alcohol' | 'aromatic'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
  *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring, or as the cis or
  *   trans C=C of an alkyne added to once (fixes);
@@ -26,7 +26,8 @@ import { side } from './stereo.js';
  *   pathway: one of those four, which the conditions decide (pathOf), no product of its own; unsaturate: a dihalide's
  *   two X and two H away, the alkyne of dehydrohalogenation(); grignard: R–MgX on the item's electrophile (x), grignard().
  *   On an alcohol (chapter 10), displace and eliminate are the same with its OH leaving, protonated (10.3.1);
- *   oxidize: its C–OH to C=O, a primary on to the acid when strong, oxidation().
+ *   oxidize: its C–OH to C=O, a primary on to the acid when strong, oxidation(). sear: on benzene (chapter 8), the
+ *   group in place of an H.
  */
 export const NET = /** @type {Record<string, Net>} */ ({
   alkanehalogenation: { family: 'alkane', substitute: true }, // figures 6.14, 6.15: Cl₂ or Br₂, hν ou Δ
@@ -62,9 +63,15 @@ export const NET = /** @type {Record<string, Net>} */ ({
   alcohole2: { family: 'alcohol', eliminate: 2 }, // figure 10.14: concentrated H₂SO₄, heated, in one step, on a 1°
   alcoholmild: { family: 'alcohol', oxidize: 'mild' }, // figure 10.19: PCC or Swern, a 1° to its aldehyde, a 2° to its ketone
   alcoholstrong: { family: 'alcohol', oxidize: 'strong' }, // figure 10.18: Jones, KMnO₄ or K₂Cr₂O₇, a 1° on to its acid
+  // The electrophilic substitutions of benzene (chapter 8, the teacher's table « Types de SE+ »), mechanisms only.
+  aromatichalogenation: { family: 'aromatic', sear: 'X' }, // figure 8.11: X₂ + FeX₃ or AlX₃
+  nitration: { family: 'aromatic', sear: 'NO2' }, // figure 8.12: HNO₃ + H₂SO₄
+  sulfonation: { family: 'aromatic', sear: 'SO3H' }, // figure 8.13: H₂SO₄ + H₂SO₄
+  alkylation: { family: 'aromatic', sear: 'R' }, // figure 8.14: R–X + AlX₃
+  acylation: { family: 'aromatic', sear: 'COR' }, // figure 8.15: R–CO–X + AlX₃
 });
 
-/** Whether a reaction is an alkane's, an alkene's, an alkyne's, a halide's or an alcohol's. @param {string} reaction a key of NET */
+/** Whether a reaction is an alkane's, an alkene's, an alkyne's, a halide's, an alcohol's or benzene's. @param {string} reaction a key of NET */
 export const familyOf = (reaction) => NET[reaction]?.family ?? 'alkene';
 
 const L = 40;
@@ -113,6 +120,7 @@ export function outcome(d, reaction, x = 'Br') {
   if ('unsaturate' in net) return dehydrohalogenation(d)?.doc ?? null;
   if ('grignard' in net) return grignard(d, x)?.doc ?? null;
   if ('oxidize' in net) return oxidation(d, net.oxidize === 'strong')?.doc ?? null;
+  if ('sear' in net) return null;
   const a = addition(d, reaction);
   return a && !('extend' in NET[reaction]) ? made(d, NET[reaction], a.h, a.c, x) : null;
 }

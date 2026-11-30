@@ -13,10 +13,11 @@ import { stereoWrong } from './stereo.js';
  * @typedef {import('../model.js').Doc} Doc
  * @typedef {import('../model.js').CurvedArrow} CurvedArrow
  * @typedef {import('../naming/graph.js').Graph} Graph
- * @typedef {{doc: Doc, roles: Record<string, string>, forms?: Record<string, [string, string]>, titles?: string[], stereo?: string[], optional?: string[]}} Mechanism
+ * @typedef {{doc: Doc, roles: Record<string, string>, forms?: Record<string, [string, string]>, titles?: string[], names?: string[], stereo?: string[], optional?: string[]}} Mechanism
  *   roles: what each expected curved arrow does (pi, leaving, attack); forms: the bond an arrow drawn to an atom
  *   forms, where it matters (π drawn to the H, as in the textbooks, forms the C–H bond on the carbon with more H);
- *   titles: how the textbook names each step, one per reaction arrow (Amorçage, Propagation, étape 1…);
+ *   titles: how the textbook names each step, one per reaction arrow (Amorçage, Propagation, étape 1…); names: each
+ *   state's, where neither its steps nor their titles say it (the resonance forms of a benzenium ion);
  *   stereo: the centres and the C=C whose stereo the reaction fixes (syn, anti), by their ids (stereo.js);
  *   optional: the atoms of species that may be left out (the H–X beside a halogenation's product, figure 6.4)
  * @typedef {{code: string, at: 'state' | 'step', step: number, role?: string, ids: string[], params: Record<string, string | number>}} Finding
@@ -42,8 +43,11 @@ export function checkMechanism(doc, answer, steps) {
   want.states.forEach((wanted, k) => {
     const { found, maps } = species(doc, got.states[k], answer.doc, wanted, k, answer.stereo, answer.optional);
     out.push(...found);
-    // The arrows of the step that leaves this state, on its line.
+    // The reaction arrow that leaves this state: ↔ between two forms, never → (and ⇌ or → stay free); then its
+    // curved arrows, on its line.
     const s = want.steps.findIndex((st) => st.from === k);
+    const resonance = s >= 0 && want.arrows[s].kind === 'resonance';
+    if (s >= 0 && resonance !== (got.arrows[s].kind === 'resonance')) out.push({ code: 'kind', at: 'step', step: s + 1, ids: [got.arrows[s].id], params: { resonance: resonance ? 1 : 0 } });
     if (s >= 0 && (!steps || steps.includes(s + 1))) out.push(...arrows(doc, got.states[k], answer, wanted, maps, s + 1));
   });
   return out;
@@ -153,7 +157,12 @@ const FORMULAS = /** @type {Record<string, string>} */ ({ COO0: 'CO₂', OORR0: 
   // ZnCl₂ and what it leaves with (figure 10.9).
   ClClZn0: 'ZnCl₂', 'ClClOZn-1': '[Zn(OH)Cl₂]⁻',
   // The acid of an alcohol's dehydration, and its anion (figure 10.14).
-  OOOOS0: 'H₂SO₄', 'OOOOS-1': 'HSO₄⁻' });
+  OOOOS0: 'H₂SO₄', 'OOOOS-1': 'HSO₄⁻',
+  // The Lewis acids of the aromatic substitutions, the complex X–X⁺–MX₃⁻ and MX₄⁻ (figures 8.11 to 8.15).
+  ...Object.fromEntries(['Br', 'Cl'].flatMap((x) => ['Fe', 'Al'].flatMap((m) => {
+    const key = (/** @type {number} */ n, /** @type {number} */ c) => `${[...Array(n).fill(x), m].sort().join('')}${c}`;
+    return [[key(3, 0), `${m}${x}₃`], [key(4, -1), `${m}${x}₄⁻`], [key(5, 0), `${x}–${x}–${m}${x}₃`]];
+  }))) });
 
 /**
  * How a species is called in a message: HBr, Br⁻, Br•, H₂O, H₃O⁺, CO₂, RO•, or its name; what it is when the namer
@@ -272,6 +281,8 @@ const same = (/** @type {End} */ p, /** @type {End} */ q) => p.kind === q.kind &
  */
 function fits(to, e) {
   if (same(to, e.to)) return true;
+  // A bond already there, toward which electrons go to make it double (C–H to C–C⁺, a form's π to the next C–C⁺).
+  if (to.kind === 'bond' && e.to.kind === 'new' && to.atoms.join() === e.to.atoms.join()) return true;
   const formed = to.kind === 'new' ? to : e.to.kind === 'new' ? e.to : null;
   const atom = to.kind === 'atom' ? to : e.to.kind === 'atom' ? e.to : null;
   if (!formed || !atom) return false;

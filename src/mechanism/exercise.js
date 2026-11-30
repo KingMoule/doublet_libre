@@ -82,8 +82,8 @@ export function answerMechanism(item, doc) {
     ...(f.code === 'isomer' && 'eliminate' in NET[item.reaction] ? { major: item.product } : {}) };
   const say = /** @type {Record<string, any>} */ (X.findings)[other ? 'otherReaction' : f.code];
   const text = other ? say({ ...params, other }) : typeof say === 'function' ? say(params) : say[/** @type {string} */ (f.role)](params);
-  const { titles } = item.answer;
-  const where = f.code === 'steps' ? '' : f.at === 'step' ? X.step(f.step, titles) : X.state(f.step, steps, titles);
+  const { titles, names } = item.answer;
+  const where = f.code === 'steps' ? '' : f.at === 'step' ? X.step(f.step, titles) : names?.[f.step] ?? X.state(f.step, steps, titles);
   return { verdict: 'wrong', title: X.wrong, lines: [where ? `${where} : ${text}` : text], ids: f.ids };
 }
 
