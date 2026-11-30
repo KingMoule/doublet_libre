@@ -251,11 +251,13 @@ L'OH est un mauvais groupe partant (10.3.1) : un acide le protone d'abord en ion
 
 **SN1 des alcools** (figure 10.8) :
 - Substrats : un alcool secondaire ou tertiaire dont le carbocation ne se réarrange pas.
-- Réactifs : HCl, HBr ou HI ; l'état de départ est l'alcool + H₃O⁺ + X⁻ (« ce sont les ions X⁻ et H₃O⁺ qui sont présents »).
-- Trois étapes :
-  - un doublet de l'O vers un H de H₃O⁺, et la liaison O–H vers O → l'ion alkyloxonium + H₂O ;
-  - la liaison C–O vers O (étape lente) → le carbocation + H₂O ;
-  - un doublet de X⁻ vers C⁺ → R–X.
+- Réactifs : HCl, HBr ou HI, qui changent d'un numéro à l'autre.
+- Trois étapes, de H₃O⁺, que HX a donné dans l'eau (« ce sont les ions X⁻ et H₃O⁺ qui sont présents ») :
+  - un doublet de l'O vers un H de H₃O⁺, et la liaison O–H vers O (étape rapide) → l'ion alkyloxonium, ses deux H dessinés, + H₂O ;
+  - la liaison C–O vers O (étape lente) → le carbocation + H₂O + X⁻ ;
+  - un doublet de X⁻ vers C⁺ (étape rapide) → R–X + H₂O, que l'on peut omettre.
+- La figure 10.8 commence par une ligne de plus, HCl + H₂O → Cl⁻ + H₃O⁺ : comme pour l'hydratation des alcènes, l'exercice part de H₃O⁺.
+- Produit : l'alcool + H–X → R–X + H₂O, H₂O facultatif.
 
 **SN2 des alcools** (figure 10.9) :
 - Substrats : un alcool primaire ou le méthanol.
@@ -412,7 +414,7 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 23 | E2 et E1 : règle de Zaïtsev, l'isomère E (règles CIP), leur Progressif 2/2/2/4 | Les figures 9.17, 9.21, 9.23 et 9.24 construites à la main ; chaque numéro Produit offre deux alcènes ou E et Z ; le minoritaire et l'isomère Z avec leur retour (tests) ; dans l'app, une E2 et une E1 faites aux flèches, chaque flèche oubliée avec son retour, et la solution d'un numéro Produit | faite |
 | 24 | Substitution ou élimination ? : la voie à choisir (tableau 9.11, `pathOf`), puis le produit à dessiner, style Voie et produit | Le tableau éprouvé sur les figures 9.26 à 9.28 et l'exercice 9.27 ; chaque numéro a ses quatre choix, dont le bon selon le tableau ; dans l'app, un mauvais choix avec sa raison, puis le bon choix et le produit qui manque, et les boutons sur un téléphone | faite |
 | 25 | Réactions globales des composés halogénés : déshydrohalogénation double, réactifs de Grignard | Chaque produit construit d'après sa figure (9.29, 9.35, tableau 9.12, exercice 9.30) ; dans l'app, des conditions fausses avec leur retour, les bonnes, et la solution d'un Grignard | faite |
-| 26 | Alcools, SN1 (HCl, HBr, HI) : famille et en-tête du menu Réaction, recette d'alcools, l'OH comme groupe partant | La figure 10.8 construite à la main, chaque oubli avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, une SN1 faite aux flèches | à faire |
+| 26 | Alcools, SN1 (HCl, HBr, HI) : famille et en-tête du menu Réaction, recette d'alcools, l'OH comme groupe partant | La figure 10.8 construite à la main, chaque oubli avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, une SN1 faite aux flèches | faite |
 | 27 | Alcools, SN2 (HBr, HI ; HCl avec ZnCl₂) | La figure 10.9 construite à la main, Zn dessiné et accepté par les avertissements ; dans l'app, la flèche vers Zn | à faire |
 | 28 | Alcools, E1 (H₂SO₄ dilué) et E2 (H₂SO₄ conc.) | Les figures 10.13 et 10.14 construites à la main, H₂SO₄ dessiné ; Zaïtsev et l'isomère E ; dans l'app, la flèche de l'eau vers le H β et la flèche concertée | à faire |
 | 29 | Alcools, oxydation douce et forte | Les produits des figures 10.18 et 10.19 ; chaque numéro Produit d'un primaire offre le choix ; dans l'app, PCC et Jones sur un primaire, chacun avec le retour de l'autre | à faire |
