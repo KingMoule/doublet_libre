@@ -578,8 +578,8 @@ function reactionShape(ra) {
  * @param {Doc} doc
  * @param {{selection?: {kind: string, id: string, ids?: string[]} | null, hover?: {kind: string, id: string} | null,
  *   preview?: {points: Vec[]} | null, marquee?: {l: number, t: number, r: number, b: number} | null,
- *   plain?: boolean, warnings?: string[]}} [opts] plain: drawing only, without the invisible click areas (for export);
- *   warnings: ids of objects to outline
+ *   plain?: boolean, warnings?: string[], good?: string[]}} [opts] plain: drawing only, without the invisible click areas (for export);
+ *   warnings: ids of objects to outline (red); good: ids an exercise found right, outlined green
  */
 export function renderDoc(doc, opts = {}) {
   const L = layout(doc);
@@ -656,13 +656,14 @@ export function renderDoc(doc, opts = {}) {
       });
     }
   }
-  for (const id of opts.warnings ?? []) {
+  // Outlined: what is wrong or warned (red), what an exercise found right (green, good).
+  for (const [ids, cls] of /** @type {[string[], string][]} */ ([[opts.warnings ?? [], 'warn'], [opts.good ?? [], 'good']])) for (const id of ids) {
     const info = L.atoms.get(id);
     const g = L.curved.get(id);
     const ra = doc.reactionArrows.find((r) => r.id === id);
-    if (info) out += info.label ? rectEl(info.label.box, 4, 'warn') : circleEl(info.atom, 11, 'warn');
-    else if (g) out += `<path class="warn" d="${curveParts(g).full}"/>`;
-    else if (ra) out += rectEl(reactionShape(ra).box, 4, 'warn');
+    if (info) out += info.label ? rectEl(info.label.box, 4, cls) : circleEl(info.atom, 11, cls);
+    else if (g) out += `<path class="${cls}" d="${curveParts(g).full}"/>`;
+    else if (ra) out += rectEl(reactionShape(ra).box, 4, cls);
   }
   const ghost = opts.preview?.points;
   if (ghost && ghost.length > 1) out += `<polyline class="ghost" points="${pts(ghost)}"/>${circleEl(ghost[ghost.length - 1], 3, 'ghost-dot')}`;

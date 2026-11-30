@@ -305,6 +305,9 @@ test('warned objects get an outline, never in an export', () => {
   const d = sampleSN2();
   assert.equal(count(renderDoc(d, { warnings: ['a3', 'a4', 'ca1', 'ra1'] }).markup, /class="warn"/g), 4);
   assert.equal(count(renderDoc(d, { plain: true }).markup, /class="warn"/g), 0);
+  // What an exercise found right, outlined green (a map's right letters, SPEC): its own class, apart from the red.
+  const both = renderDoc(d, { warnings: ['a4'], good: ['a1', 'a3'] }).markup;
+  assert.deepEqual([count(both, /class="good"/g), count(both, /class="warn"/g)], [2, 1]);
 });
 
 test('selecting a curved arrow shows its two handles', () => {

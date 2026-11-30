@@ -90,6 +90,20 @@ test('each letter replaced, as on paper: erased, its molecule drawn at its place
   assert.deepEqual(answerMap(item, doc).verdict, 'right');
 });
 
+test('a map checked with a few letters drawn: the right ones lit green (good), the wrong ones red; the missing told', () => {
+  // Reported 2026-11-30: a right D among letters not yet drawn read « Pas tout à fait », nothing said of D.
+  const item = teacher();
+  const some = answerMap(item, filled(item, { D: RIGHT.D, C: ['CCC(O)C'] }));
+  assert.equal(some.verdict, 'wrong');
+  const atomsOf = (/** @type {string[]} */ ids) => ids.map((id) => /** @type {M.Atom} */ (M.findAtom(filled(item, { D: RIGHT.D, C: ['CCC(O)C'] }), id))?.element).sort().join('');
+  // D, 1,1,2,2-tétrabromopropane: its seven atoms lit green; C, butan-2-ol, its five lit red.
+  assert.deepEqual([atomsOf(some.good ?? []), some.ids.length], ['BrBrBrBrCCC', 5]);
+  assert.ok(some.lines.includes(S.missing('A')) && !some.lines.some((l) => l.startsWith('D')));
+  // All right: all lit green.
+  const right = answerMap(item, filled(item, RIGHT));
+  assert.equal(right.good?.length, filled(item, RIGHT).atoms.length - item.start.atoms.length);
+});
+
 test('a map with mistakes: a wrong letter named and lit, a missing one, one molecule where two are expected', () => {
   const item = teacher();
   const wrong = answerMap(item, filled(item, { ...RIGHT, C: ['CCC(O)C'] }));
