@@ -5,7 +5,7 @@ import { fromSmiles, toGraph } from '../src/naming/graph.js';
 import { label } from '../src/mechanism/check.js';
 import { fr } from '../src/i18n/fr.js';
 import { STEPS, kindOf, route } from '../src/synthesis/steps.js';
-import { cellAt, drawGiven, inCells, resize, routeOf, series, topAt } from '../src/synthesis/generate.js';
+import { cellAt, drawGiven, inCells, resize, routeOf, series, topAt, zonesOf } from '../src/synthesis/generate.js';
 import { answerRoute, solution } from '../src/synthesis/exercise.js';
 
 // Phases 31 and 35: routes of synthesis (SPEC, Voies de synthèse et casse-têtes): a start, a target, and the route
@@ -133,6 +133,25 @@ test('a partner drawn over its arrow (SPEC, Le partenaire dessiné): any the cou
   assert.deepEqual([grignard('C1CO1').verdict, grignard('CC(C)=O').lines], ['right', [S.notTarget(1)]]);
 });
 
+test('a longer route snakes (SPEC): right on the first line, down, left on the second, down; a dashed zone by each cell to fill', () => {
+  // The teacher, 2026-11-30: a step added should not leave the student wondering where its molecule goes.
+  const it = item('C#C', 'CCCC'), doc = drawGiven(it, 6);
+  const way = (/** @type {M.ReactionArrow} */ r) => (r.x2 > r.x1 + 1 ? 'right' : r.x2 < r.x1 - 1 ? 'left' : 'down');
+  assert.deepEqual(doc.reactionArrows.map(way), ['right', 'right', 'down', 'left', 'left', 'down']);
+  // Each arrow from its cell to the next, the cells three a line: 0 1 2 / 5 4 3 / 6.
+  const at = Array.from({ length: 7 }, (_, k) => cellAt(k));
+  assert.deepEqual([at[3].x, at[5].x, at[6].x], [at[2].x, at[0].x, at[0].x]);
+  assert.ok(at[3].y > at[2].y && at[3].y === at[5].y && at[6].y > at[5].y);
+  doc.reactionArrows.forEach((r, k) => {
+    const [p, q] = [at[k], at[k + 1]];
+    assert.ok(Math.hypot(r.x1 - p.x, r.y1 - p.y) < Math.hypot(r.x1 - q.x, r.y1 - q.y) && Math.hypot(r.x2 - q.x, r.y2 - q.y) < Math.hypot(r.x2 - p.x, r.y2 - p.y), `arrow ${k + 1}`);
+  });
+  // The target in the last cell; a zone round each cell to fill, 1 to 5.
+  const target = doc.atoms.filter((t) => Math.hypot(t.x - at[6].x, t.y - at[6].y) < 130);
+  assert.equal(target.length, it.target.atoms.length);
+  assert.deepEqual(zonesOf(6).map((z) => [z.x + z.w / 2, z.y + z.h / 2]), at.slice(1, 6).map((c) => [c.x, c.y]));
+});
+
 test('a step that gives two molecules ends a route: right when one is the target, wrong when the route goes on', () => {
   // Two éthanal are one molecule: the route goes on from it.
   assert.equal(answerRoute(item('CC#CC', 'CC=O'), answered(item('CC#CC', 'CC=O'), ['H₂, catalyseur de Lindlar', '1) O₃ 2) Zn, H₃O⁺'], ['CC=CC'])).verdict, 'right');
@@ -246,9 +265,10 @@ test('a route drawn: what is given, a step added or taken off with what is drawn
   assert.deepEqual(read(three), { arrows: ['NaNH₂ / NH₃(l)', 'NH₃(l)', '?'], molecules: 4 });
   const mine = (/** @type {M.Doc} */ d) => d.atoms.filter((t) => !given.atoms.some((g) => g.id === t.id)).map((t) => [Math.round(t.x), Math.round(t.y)]);
   assert.deepEqual(mine(three), mine(two));
-  // The target moves to the new last cell; taken off, the step's cell and what is drawn in it go too.
-  const targetX = (/** @type {M.Doc} */ d) => Math.max(...d.atoms.filter((t) => given.atoms.some((g) => g.id === t.id)).map((t) => t.x));
-  assert.ok(Math.abs(targetX(three) - targetX(two)) > 100);
+  // The target moves to the new last cell, down the snake from the end of the first line; taken off, the step's cell
+  // and what is drawn in it go too.
+  const targetY = (/** @type {M.Doc} */ d) => Math.max(...d.atoms.filter((t) => given.atoms.some((g) => g.id === t.id)).map((t) => t.y));
+  assert.ok(targetY(three) - targetY(two) > 100);
   assert.deepEqual(read(resize(it, three, 2)), read(two));
   assert.deepEqual(read(resize(it, two, 1)), { arrows: ['NaNH₂ / NH₃(l)'], molecules: 2 });
   // The solution: the whole route on the same grid, three arrows on two lines, the ion with its lone pair; its

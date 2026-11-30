@@ -311,6 +311,9 @@ test('warned objects get an outline, never in an export', () => {
   // The ✓ beside the C–C–Br molecule: right of its Br (x 240), over its top.
   const [, x, y] = /** @type {RegExpMatchArray} */ (marked.match(/class="tick" d="M([\d.]+) ([\d.]+)/));
   assert.ok(Number(x) > 240 && Number(y) < 100, `${x}, ${y}`);
+  // A route's zones to draw in (SPEC): dashed frames under everything, before the first molecule.
+  const zoned = renderDoc(d, { zones: [{ x: 0, y: 0, w: 230, h: 150 }] }).markup;
+  assert.ok(count(zoned, /class="zone"/g) === 1 && zoned.indexOf('class="zone"') < zoned.indexOf('data-kind="atom"'));
   // An arrow marked (an arrow to find of a map): its ✗ at the top right of the arrow and its conditions.
   assert.equal(count(renderDoc(d, { marks: [{ ids: ['ra1'], ok: false }] }).markup, /class="cross"/g), 1);
 });

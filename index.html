@@ -157,6 +157,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #canvas .ghost, #canvas .ghost-dot, #canvas .marquee, #canvas .warn { pointer-events: none; }
 #canvas .warn { fill: none; stroke: var(--warn); stroke-width: 1.6; stroke-dasharray: 3 2; }
 #canvas path.warn { stroke-width: 7; stroke-dasharray: none; opacity: 0.35; stroke-linecap: round; }
+/* Where a route's student draws a molecule: a dashed frame, faintly tinted, under the drawing. */
+#canvas .zone { fill: var(--accent); fill-opacity: 0.06; stroke: var(--accent); stroke-opacity: 0.7; stroke-width: 1.4; stroke-dasharray: 6 5; pointer-events: none; }
 /* A map's molecule marked as on paper: a ✓ in the colour of a right answer, a ✗ in that of a wrong one. */
 #canvas .tick, #canvas .cross { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 #canvas .tick { stroke: var(--ok); }
