@@ -26,7 +26,7 @@ import { fr } from '../i18n/fr.js';
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate' | 'pathway'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'methyl' | 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
- *   choices?: {reaction: Reaction, text: string}[], once?: boolean}} Item
+ *   choices?: {reaction: Reaction, text: string, x?: string}[], once?: boolean}} Item
  *   reagent: as the title writes it (HBr, H₂O (H₂SO₄), 1) O₃ 2) Zn, H₃O⁺); x: the halogen of HX; substrate: the
  *   alkene as the nomenclature drew it; given: the drawing the student starts from; steps: the steps whose arrows are asked; choices: the conditions to
  *   choose from (Réactifs); once: one equivalent of HX or Br₂ on an alkyne, the first addition only
@@ -81,13 +81,14 @@ const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
   alkynecarbonyl: { prey: 'carbonyl', skip: acetylide, draw: drawAcetylide, reagent: grown },
   // The nucleophile takes turns (tables 9.2 and 9.9), its solvent written with it; an SN1's is the solvent itself
   // (solvolysis, figure 9.11). Each reaction keeps its own carbons (reactions.js displacement).
-  sn2: { x: (k) => ['OH', 'OCH3', 'I', 'OCH2CH3'][k % 4], draw: drawSN2, reagent: ({ x }) => { const [reagent, solvent] = fr.mechanism.halide.sn2[x]; return `${reagent} (${solvent})`; } },
-  sn1: { x: (k) => ['OH', 'OCH3', 'OH', 'OCH2CH3'][k % 4], draw: drawSN1, reagent: ({ x }) => fr.mechanism.halide.sn1[x] },
+  // Their conditions, written with what they take, are what a Réactifs item offers among its decoys (choose).
+  sn2: { x: (k) => ['OH', 'OCH3', 'I', 'OCH2CH3'][k % 4], draw: drawSN2, reagent: ({ x }) => { const [reagent, solvent] = fr.mechanism.halide.sn2[x]; return `${reagent} (${solvent})`; }, conditions: (x) => fr.mechanism.halide.sn2[x] },
+  sn1: { x: (k) => ['OH', 'OCH3', 'OH', 'OCH2CH3'][k % 4], draw: drawSN1, conditions: (x) => [fr.mechanism.halide.sn1[x]] },
   // A strong base that is not crowded (Zaïtsev; Hofmann is told in the solution), heated; an E1's solvent, heated.
-  e2: { x: (k) => ['OH', 'OCH2CH3'][k % 2], draw: drawE2, reagent: ({ x }) => { const [reagent, over] = fr.mechanism.halide.e2[x]; return `${reagent} (${over})`; }, progressive: CHOOSING },
+  e2: { x: (k) => ['OH', 'OCH2CH3'][k % 2], draw: drawE2, reagent: ({ x }) => { const [reagent, over] = fr.mechanism.halide.e2[x]; return `${reagent} (${over})`; }, conditions: (x) => fr.mechanism.halide.e2[x], progressive: CHOOSING },
   // The electrophile takes turns (table 9.12), written in the conditions.
   grignard: { x: (k) => ELECTROPHILES[k % ELECTROPHILES.length], conditions: (x) => fr.mechanism.grignard.conditions(x) },
-  e1: { x: (k) => ['OH', 'OCH3'][k % 2], draw: drawE1, reagent: ({ x }) => `${fr.mechanism.halide.sn1[x]} (${fr.mechanism.heat})`, progressive: CHOOSING },
+  e1: { x: (k) => ['OH', 'OCH3'][k % 2], draw: drawE1, reagent: ({ x }) => `${fr.mechanism.halide.sn1[x]} (${fr.mechanism.heat})`, conditions: (x) => [fr.mechanism.halide.sn1[x], fr.mechanism.heat], progressive: CHOOSING },
   // Figure 7.28 cuts alkenes with an R (not éthène); figure 7.38 oxidizes R–C≡C–R only, no H on the triple bond.
   cleavage: { skip: (d, a) => M.hydrogenCount(d, a.c) === 2 },
   alkyneoxidation: { skip: (d, a) => M.hydrogenCount(d, a.h) > 0 },
@@ -1033,18 +1034,25 @@ const written = (conditions) => conditions.filter(Boolean).join(conditions[0].st
  * The four conditions of a Réactifs item: the reaction's, and those of three other reactions of its family that do
  * not give these products on this substrate, stereo included (never two ways to the same products; Na in NH₃
  * against Lindlar), even those the table leaves undecided (two products, a rearrangement); the right one in a place
- * that changes with k.
+ * that changes with k. Each with what it takes (x), as its text writes it.
  * @param {M.Doc} d @param {Reaction} reaction @param {string} text its conditions @param {number} k
  * @param {string} [x] what the item's own reaction takes (a Grignard reagent's electrophile)
+ * @returns {NonNullable<Item['choices']>}
  */
 function choose(d, reaction, text, k, x) {
   const mine = /** @type {M.Doc} */ (outcome(d, reaction, x || undefined));
-  // Only reactions with conditions to write (not the Voie, which has none of its own).
-  const others = REACTIONS.filter((r) => { if (r === reaction || familyOf(r) !== familyOf(reaction) || !(r in fr.mechanism.conditions)) return false; const out = outcome(d, r); return !out || !sameProducts(mine, out, fixes(d, reaction)); });
+  // Only reactions with conditions to write (not the Voie, which has none of its own); a way whose conditions change
+  // with what it takes at its own, so that they say what it gives (NaI, acétone: the iodoalkane).
+  const others = REACTIONS.flatMap((r) => {
+    const way = WAYS[r] ?? {}, y = way.conditions && way.x?.(k);
+    if (r === reaction || familyOf(r) !== familyOf(reaction) || !(way.conditions || r in fr.mechanism.conditions)) return [];
+    const out = outcome(d, r, y || undefined);
+    if (out && sameProducts(mine, out, fixes(d, reaction))) return [];
+    return [{ reaction: r, text: written(way.conditions?.(y || '') ?? /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[r][0]), x: y }];
+  });
   const start = k % others.length;
-  const list = [...others.slice(start), ...others.slice(0, start)].slice(0, 3)
-    .map((r) => ({ reaction: r, text: written(/** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[r][0]) }));
-  list.splice(k % 4, 0, { reaction, text });
+  const list = [...others.slice(start), ...others.slice(0, start)].slice(0, 3);
+  list.splice(k % 4, 0, { reaction, text, x });
   return list;
 }
 

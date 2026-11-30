@@ -430,9 +430,9 @@ export const fr = {
       alkynealkylation: [['1) NaNH₂, NH₃(l)', '2) bromométhane']], alkynecarbonyl: [['1) NaNH₂, NH₃(l)', '2) éthanal 3) H₃O⁺']], alkynehydrogenation: [['H₂ (excès)', 'Pt']], alkynehydroboration: [['1) BH₃', '2) H₂O₂, OH⁻']], alkyneoxidation: [['KMnO₄ conc.', 'H₃O⁺'], ['1) O₃', '2) H₂O']],
       // The controlled reductions (figure 7.37 b and c).
       alkynelindlar: [['H₂', 'catalyseur de Lindlar']], alkynesodium: [['Na(s)', 'NH₃(l)']],
-      // The halides: the double dehydrohalogenation (figure 9.29); the four paths, as choices of the Réactifs style.
-      dehydrohalogenation: [['NaNH₂ (excès)', 'NH₃(l)']], grignard: [['1) Mg, (CH₃CH₂)₂O anhydre', '2) propanone 3) H₂O, H₃O⁺']],
-      sn2: [['NaOH', 'DMSO']], sn1: [['H₂O', '']], e2: [['CH₃CH₂ONa', 'CH₃CH₂OH, Δ']], e1: [['H₂O', 'Δ']],
+      // The double dehydrohalogenation (figure 9.29); the other halide reactions write theirs with what they take
+      // (generate.js WAYS).
+      dehydrohalogenation: [['NaNH₂ (excès)', 'NH₃(l)']],
     },
     // A product the namer leaves out (SPEC, Exercices de nomenclature, Hors programme), said by what it is.
     kinds: { acid: 'un acide carboxylique', bridged: 'l’ion ponté', radical: 'un radical', acetylide: 'l’ion acétylure' },

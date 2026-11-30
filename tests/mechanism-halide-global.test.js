@@ -92,3 +92,13 @@ test('a Grignard series: the electrophile takes turns, written in the conditions
   assert.equal(answerReagents(r, 'grignard').verdict, 'right', r.reagent);
   assert.ok(r.choices?.some((c) => c.reaction === 'grignard' && c.text === r.reagent));
 });
+
+test('a decoy of the Réactifs style says what its own conditions would give: its nucleophile in the product named', () => {
+  // What each SN2 or SN1 reagent puts in place of the halogen, as the product's name says it.
+  const says = { NaOH: /ol\.$/, 'H₂O': /ol\.$/, 'CH₃ONa': /méthoxy/, 'CH₃OH': /méthoxy/, 'CH₃CH₂ONa': /(?<!m)éthoxy/, 'CH₃CH₂OH': /(?<!m)éthoxy/, NaI: /iodo/ };
+  const decoys = [1, 2, 3, 4, 5].flatMap((seed) => series('grignard-reagents', seed).items).flatMap((item) => (item.choices ?? [])
+    .filter((c) => c.reaction === 'sn2' || c.reaction === 'sn1').map((c) => ({ c, line: answerReagents(item, c.reaction).lines[0] })));
+  const named = decoys.filter(({ line }) => line.startsWith('Avec ces conditions, on obtiendrait'));
+  assert.ok(named.some(({ c }) => c.reaction === 'sn2') && named.some(({ c }) => c.reaction === 'sn1'), decoys.map(({ c, line }) => `${c.text} : ${line}`).join('\n'));
+  for (const { c, line } of named) assert.match(line, /** @type {Record<string, RegExp>} */ (says)[c.text.split(',')[0]], `${c.text} : ${line}`);
+});
