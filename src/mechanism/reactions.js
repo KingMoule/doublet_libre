@@ -56,6 +56,7 @@ export const NET = /** @type {Record<string, Net>} */ ({
   dehydrohalogenation: { family: 'halide', unsaturate: true }, // figure 9.29: NaNH₂ in excess, a dihalide to the alkyne
   grignard: { family: 'halide', grignard: true }, // table 9.12: R–MgX, then an electrophile and H₃O⁺ (grignard())
   alcoholsn1: { family: 'alcohol', displace: 1 }, // figure 10.8: HX, the OH protonated, then a carbocation, on a 2° or 3°
+  alcoholsn2: { family: 'alcohol', displace: 2 }, // figure 10.9: HBr or HI, or HCl with ZnCl₂, on a 1° or methanol
 });
 
 /** Whether a reaction is an alkane's, an alkene's, an alkyne's, a halide's or an alcohol's. @param {string} reaction a key of NET */

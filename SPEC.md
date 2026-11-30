@@ -262,7 +262,9 @@ L'OH est un mauvais groupe partant (10.3.1) : un acide le protone d'abord en ion
 **SN2 des alcools** (figure 10.9) :
 - Substrats : un alcool primaire ou le méthanol.
 - Avec HBr ou HI, deux étapes : la protonation, puis X⁻ attaque le carbone pendant que la liaison C–O part vers O → R–X + H₂O.
-- Avec HCl, il faut ZnCl₂ (test de Lucas) : un doublet de l'O vers Zn, puis Cl⁻ attaque le carbone. Les étapes exactes suivent la figure 10.9 ; Zn s'ajoute aux éléments de l'app.
+- Avec HCl, il faut ZnCl₂ (test de Lucas), en deux étapes comme la figure 10.9 : un doublet de l'O vers Zn → le complexe, O⁺ et son H, Zn⁻ et ses deux Cl, + Cl⁻ ; puis Cl⁻ attaque le carbone pendant que C–O part vers O → R–Cl + [Zn(OH)Cl₂]⁻. La figure commence par HCl + H₂O → Cl⁻ + H₃O⁺ et finit par la régénération de ZnCl₂ ([Zn(OH)Cl₂]⁻ + H₃O⁺ → ZnCl₂ + 2 H₂O) : l'exercice part de ZnCl₂ et dit la régénération dans la solution.
+- Les réactifs tournent : HBr, HI, « HCl, ZnCl₂ ». Au style Produit, ZnCl₂ s'écrit sur la flèche.
+- Zn est un élément de l'app (valence 2 ; Zn⁻ fait trois liaisons) et un bouton de l'outil Atome, pour dessiner le complexe aux styles Structures et Complet.
 
 **E1 des alcools** (figure 10.13) :
 - Substrats : ceux de la SN1, avec un H β.
@@ -415,6 +417,6 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 24 | Substitution ou élimination ? : la voie à choisir (tableau 9.11, `pathOf`), puis le produit à dessiner, style Voie et produit | Le tableau éprouvé sur les figures 9.26 à 9.28 et l'exercice 9.27 ; chaque numéro a ses quatre choix, dont le bon selon le tableau ; dans l'app, un mauvais choix avec sa raison, puis le bon choix et le produit qui manque, et les boutons sur un téléphone | faite |
 | 25 | Réactions globales des composés halogénés : déshydrohalogénation double, réactifs de Grignard | Chaque produit construit d'après sa figure (9.29, 9.35, tableau 9.12, exercice 9.30) ; dans l'app, des conditions fausses avec leur retour, les bonnes, et la solution d'un Grignard | faite |
 | 26 | Alcools, SN1 (HCl, HBr, HI) : famille et en-tête du menu Réaction, recette d'alcools, l'OH comme groupe partant | La figure 10.8 construite à la main, chaque oubli avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, une SN1 faite aux flèches | faite |
-| 27 | Alcools, SN2 (HBr, HI ; HCl avec ZnCl₂) | La figure 10.9 construite à la main, Zn dessiné et accepté par les avertissements ; dans l'app, la flèche vers Zn | à faire |
+| 27 | Alcools, SN2 (HBr, HI ; HCl avec ZnCl₂) | La figure 10.9 construite à la main, Zn dessiné et accepté par les avertissements ; dans l'app, la flèche vers Zn | faite |
 | 28 | Alcools, E1 (H₂SO₄ dilué) et E2 (H₂SO₄ conc.) | Les figures 10.13 et 10.14 construites à la main, H₂SO₄ dessiné ; Zaïtsev et l'isomère E ; dans l'app, la flèche de l'eau vers le H β et la flèche concertée | à faire |
 | 29 | Alcools, oxydation douce et forte | Les produits des figures 10.18 et 10.19 ; chaque numéro Produit d'un primaire offre le choix ; dans l'app, PCC et Jones sur un primaire, chacun avec le retour de l'autre | à faire |
