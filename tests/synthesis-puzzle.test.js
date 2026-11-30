@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
 import { fromSmiles, sameMolecule, toGraph } from '../src/naming/graph.js';
-import { label } from '../src/mechanism/check.js';
+import { label, parts } from '../src/mechanism/check.js';
 import { fr } from '../src/i18n/fr.js';
 import { anchorOf, drawMap, mapOf, nameOf, series } from '../src/synthesis/generate.js';
 import { answerMap, solution } from '../src/synthesis/exercise.js';
@@ -148,6 +148,24 @@ test('a series of maps: five, of 5 to 8 letters, each with a branch, no molecule
       assert.deepEqual(M.validateDoc(drawMap(item)), [], where);
     }
   }
+});
+
+test('a Grignard’s oxirane or ester is drawn on its arrow, at 3/4, the rest of its conditions under it; the map stays right', async () => {
+  const { DRAWN } = await import('../src/mechanism/generate.js');
+  const drawnOver = (/** @type {NonNullable<ReturnType<typeof mapOf>>} */ it) => it.spots.find((s) => s.move.way.reaction === 'grignard' && DRAWN.includes(s.move.way.x));
+  const item = [...Array(40).keys()].flatMap((k) => series('puzzle', k + 1).items).find(drawnOver);
+  assert.ok(item);
+  const spot = /** @type {NonNullable<ReturnType<typeof drawnOver>>} */ (drawnOver(item)), doc = drawMap(item);
+  // Its arrow: nothing over it, the Grignard's two lines under it.
+  const under = fr.synthesis.partners.grignard.over[1];
+  assert.equal(doc.reactionArrows.filter((r) => r.above === '' && r.below === under).length, item.spots.filter((s) => drawnOver({ ...item, spots: [s] })).length);
+  // The start and the partners drawn: the partner's bonds of 30.
+  const pieces = parts(doc, doc.atoms.map((t) => t.id)).map((m) => M.extract(doc, new Set(m.ids)));
+  const partner = /** @type {M.Doc} */ (pieces.find((p) => !sameMolecule(toGraph(p), toGraph(item.start))));
+  const [a, b] = [partner.bonds[0].a, partner.bonds[0].b].map((id) => /** @type {M.Atom} */ (M.findAtom(partner, id)));
+  assert.ok(Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - 30) < 0.5, `${spot.move.way.x}`);
+  // Its solution right, the partners left out as given.
+  assert.equal(answerMap(item, solution(item).doc).verdict, 'right');
 });
 
 /** Whether a drawing has an atom nearer than 16 to an arrow's line. @param {M.Doc} doc */

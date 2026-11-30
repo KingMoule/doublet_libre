@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
 import { checkMechanism } from '../src/mechanism/check.js';
-import { fromSmiles, toGraph } from '../src/naming/graph.js';
+import { fromSmiles, sameMolecule, toGraph } from '../src/naming/graph.js';
 import { nameOf } from '../src/naming/namer.js';
 import { angleOf, sub } from '../src/geometry.js';
 import { familyOf, outcome } from '../src/mechanism/reactions.js';
 import { answerReagents } from '../src/mechanism/exercise.js';
-import { LEVELS, series, stylesOf } from '../src/mechanism/generate.js';
+import { DRAWN, LEVELS, partnerDrawing, series, stylesOf } from '../src/mechanism/generate.js';
+import { fr } from '../src/i18n/fr.js';
 
 /** A molecule written in SMILES as a drawing, its atoms one bond apart (where they are does not matter here). @param {string} smiles */
 function drawn(smiles) {
@@ -96,6 +97,27 @@ test('a Grignard series: the electrophile takes turns, written in the conditions
   const r = /** @type {import('../src/mechanism/generate.js').Item} */ (grignards.find((i) => i.style === 'reagents'));
   assert.equal(answerReagents(r, 'grignard').verdict, 'right', r.reagent);
   assert.ok(r.choices?.some((c) => c.reaction === 'grignard' && c.text === r.reagent));
+});
+
+test('oxirane and the esters are drawn over the arrow, at 3/4 of a bond, the rest under it; the other electrophiles named (SPEC)', () => {
+  // The teacher, 2026-11-30: the students know these molecules by their drawings.
+  const under = fr.synthesis.partners.grignard.over[1];
+  let drawnOver = 0;
+  for (const i of grignards) {
+    const doc = i.answer.doc, [r] = doc.reactionArrows;
+    if (!DRAWN.includes(/** @type {string} */ (i.x))) { assert.match(r.above, /^1\) Mg, Et₂O anhydre$/, i.x); continue; }
+    assert.deepEqual([r.above, r.below], ['', under], i.x);
+    // Over the arrow, within its length: the partner, its bonds of 30.
+    const over = doc.atoms.filter((t) => t.x > Math.min(r.x1, r.x2) && t.x < Math.max(r.x1, r.x2) && t.y < r.y1);
+    const partner = M.extract(doc, new Set(over.map((t) => t.id)));
+    assert.ok(over.length && sameMolecule(toGraph(partner), toGraph(/** @type {M.Doc} */ (partnerDrawing(/** @type {string} */ (i.x))))), i.x);
+    for (const b of partner.bonds) {
+      const [p, q] = [b.a, b.b].map((id) => /** @type {M.Atom} */ (M.findAtom(partner, id)));
+      assert.ok(Math.abs(Math.hypot(p.x - q.x, p.y - q.y) - 30) < 0.5, `${i.x}: a bond of ${Math.hypot(p.x - q.x, p.y - q.y)}`);
+    }
+    drawnOver++;
+  }
+  assert.ok(drawnOver >= 3, `${drawnOver}`);
 });
 
 test('a decoy of the Réactifs style says what its own conditions would give: its nucleophile in the product named', () => {
