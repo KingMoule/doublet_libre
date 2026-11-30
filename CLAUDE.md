@@ -32,6 +32,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - Une famille qui réutilise une règle existante relit son message dans le test, avec un exemple de la nouvelle famille.
 - Un nouveau mécanisme se construit d'abord à la main dans un test, d'après la figure du manuel, avant d'écrire son générateur.
 - Une PR qui touche un générateur (`src/*/generate.js`, `src/mechanism/reactions.js`) le fait tourner sur les graines 1 à 40 de chaque réaction (niveau Progressif) ou de chaque niveau de nomenclature, pas seulement sur les premières que prennent les tests, et montre qu'aucune ne plante : une graine qui plante ne se voit que si un lien tombe dessus.
+- Un nouveau générateur se lit avant de se valider : imprimer deux ou trois séries et les relire en chimiste. Les tests ne voient pas une réaction juste selon la règle mais absurde (un cyclohexyne, une chloration à 53 % prise pour une étape de synthèse).
 - Un style qui exerce un choix (le produit majoritaire, les conditions, le substrat) a un test du générateur qui vérifie que chaque numéro de ce style offre bien ce choix : un numéro sans choix (un alcane à un seul produit) ne se voit sinon qu'en parcourant la série.
 - Un tracé calculé (pièce penchée, coudée) garde son calcul en commentaire à côté, pour qu'on puisse le refaire.
 - Travailler sur une branche, puis ouvrir une PR vers `main`. Messages de commit courts, en français.
