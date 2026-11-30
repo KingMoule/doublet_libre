@@ -57,6 +57,8 @@ export const NET = /** @type {Record<string, Net>} */ ({
   grignard: { family: 'halide', grignard: true }, // table 9.12: R–MgX, then an electrophile and H₃O⁺ (grignard())
   alcoholsn1: { family: 'alcohol', displace: 1 }, // figure 10.8: HX, the OH protonated, then a carbocation, on a 2° or 3°
   alcoholsn2: { family: 'alcohol', displace: 2 }, // figure 10.9: HBr or HI, or HCl with ZnCl₂, on a 1° or methanol
+  alcohole1: { family: 'alcohol', eliminate: 1 }, // figure 10.13: dilute H₂SO₄, heated, through a carbocation, on a 2° or 3°
+  alcohole2: { family: 'alcohol', eliminate: 2 }, // figure 10.14: concentrated H₂SO₄, heated, in one step, on a 1°
 });
 
 /** Whether a reaction is an alkane's, an alkene's, an alkyne's, a halide's or an alcohol's. @param {string} reaction a key of NET */
@@ -104,7 +106,7 @@ export function outcome(d, reaction, x = 'Br') {
   const net = NET[reaction];
   if ('substitute' in net) return substitution(d, x)?.[0].doc ?? null;
   if ('displace' in net) return displacement(d, net.displace, x, net.family === 'alcohol')?.doc ?? null;
-  if ('eliminate' in net) return elimination(d, net.eliminate)?.[0].doc ?? null;
+  if ('eliminate' in net) return elimination(d, net.eliminate, net.family === 'alcohol')?.[0].doc ?? null;
   if ('unsaturate' in net) return dehydrohalogenation(d)?.doc ?? null;
   if ('grignard' in net) return grignard(d, x)?.doc ?? null;
   const a = addition(d, reaction);
@@ -198,12 +200,13 @@ export function displacement(d, order, nu, alcohol = false) {
  * carbon for an E2 (order 2: a primary heated too, as the course's table has it, Compétition SN/E), a carbocation that
  * stays for an E1; and when two different alkenes are as substituted (hex-2-ène and hex-3-ène).
  * Each alkene: its drawing (doc, g), the β carbon whose H leaves, the H left on its C=C; the major's C=C drawn E when
- * it has two isomers (figure 9.21), its id then in bond.
- * @param {M.Doc} d @param {1 | 2} order
+ * it has two isomers (figure 9.21), its id then in bond. An alcohol's dehydration (10.3.4) the same, its OH leaving:
+ * E1 through a carbocation that stays (dilute H₂SO₄), E2 on a primary alone (concentrated H₂SO₄, figure 10.14).
+ * @param {M.Doc} d @param {1 | 2} order @param {boolean} [alcohol]
  * @returns {{doc: M.Doc, g: import('../naming/graph.js').Graph, beta: M.Atom, c: M.Atom, x: M.Atom, cation: 'primary' | 'secondary' | 'tertiary', hs: number, bond: string | null}[] | null}
  */
-export function elimination(d, order) {
-  const s = site(d, (n, at) => (order === 2 ? n >= 1 : cationic(d, n, at)));
+export function elimination(d, order, alcohol = false) {
+  const s = site(d, (n, at) => (order === 2 ? (alcohol ? n === 1 : n >= 1) : cationic(d, n, at)), alcohol);
   if (!s) return null;
   /** @type {NonNullable<ReturnType<typeof elimination>>} */
   const out = [];

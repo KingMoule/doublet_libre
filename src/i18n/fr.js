@@ -9,6 +9,8 @@ const signed = (q) => (q > 0 ? `+${q}` : q < 0 ? `−${-q}` : '0');
 const count = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 /** In mechanism messages: an atom with its article, and the group a product carries (Markovnikov). @type {Record<string, string>} */
 const ELEMENTS = { Cl: 'le chlore', Br: 'le brome', I: 'l’iode', O: 'l’oxygène', C: 'le carbone', N: 'l’azote' };
+/** What a β carbon is next to: the carbocation of an E1 (figures 9.23, 10.13), else the carbon of X or of the OH. @param {string} [reaction] */
+const BETA = (reaction) => (reaction === 'e1' || reaction === 'alcohole1' ? 'du carbocation' : reaction === 'alcohole2' ? 'du carbone lié à l’oxygène' : 'du carbone lié à l’halogène');
 /** The ion a base takes an H from: an SN1's oxonium (figure 9.11), the ammonium ion of NH₃ (exemple 9.2). @param {string} [reaction] */
 const ONIUM = (reaction) => (reaction === 'sn2' ? 'l’ion alkylammonium' : 'l’ion oxonium');
 /** @type {Record<string, string>} */
@@ -222,7 +224,7 @@ export const fr = {
       'Mécanismes, alcynes réduits à moitié : le catalyseur de Lindlar donne l’alcène cis, Na dans NH₃ l’alcène trans (figure 7.37), nommés (Z) ou (E) ; la géométrie de l’alcène est corrigée, comme celle du dibromoalcène de Br₂ à 1 éq.',
       'Mécanismes, alcanes : l’halogénation radicalaire (chapitre 6), Cl₂ et Br₂ en alternance, en demi-flèches sur trois lignes (amorçage, propagation). Dessinez le produit majoritaire : la chloration compte chaque sorte de H (nombre × vitesse 1,0 ; 3,8 ; 5,0), la bromation passe par le radical le plus stable ; un produit minoritaire a son retour, et la solution donne les pourcentages.',
       'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻, I⁻, CN⁻ ou HS⁻ ; NH₃ en excès en deux, par l’ion alkylammonium) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (le tableau Compétition SN/E de l’examen), puis dessiner le produit. La déshydrohalogénation double donne l’alcyne (NaNH₂ en excès), et les réactifs de Grignard l’alcane, l’alcool ou l’acide (H₂O, un aldéhyde, une cétone, l’oxirane, CO₂, un ester), en réactions globales.',
-      'Mécanismes, alcools (chapitre 10), sous leur propre en-tête du menu Réaction : un alcool secondaire ou tertiaire + HCl, HBr ou HI, en trois étapes (SN1) : H₃O⁺ protone l’OH, l’eau part, puis X⁻ attaque le carbocation ; un alcool primaire + HBr ou HI (SN2), ou + HCl avec ZnCl₂ (test de Lucas), Zn étant un nouvel élément de l’outil Atome.',
+      'Mécanismes, alcools (chapitre 10), sous leur propre en-tête du menu Réaction : un alcool secondaire ou tertiaire + HCl, HBr ou HI, en trois étapes (SN1) : H₃O⁺ protone l’OH, l’eau part, puis X⁻ attaque le carbocation ; un alcool primaire + HBr ou HI (SN2), ou + HCl avec ZnCl₂ (test de Lucas), Zn étant un nouvel élément de l’outil Atome ; la déshydratation, E1 par H₂SO₄ dilué (règle de Zaïtsev) ou E2 d’un alcool primaire par H₂SO₄ concentré, dessiné en entier.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -414,7 +416,7 @@ export const fr = {
       alkynealkylation: 'Élongation par un halogénure', alkynecarbonyl: 'Élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
       alkynelindlar: 'Hydrogénation partielle (Lindlar)', alkynesodium: 'Réduction par Na dans NH₃',
       sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)', competition: 'Substitution ou élimination ?', dehydrohalogenation: 'Déshydrohalogénation double', grignard: 'Réactifs de Grignard',
-      alcoholsn1: 'Alcool + HX (SN1)', alcoholsn2: 'Alcool + HX (SN2)',
+      alcoholsn1: 'Alcool + HX (SN1)', alcoholsn2: 'Alcool + HX (SN2)', alcohole1: 'Déshydratation (E1)', alcohole2: 'Déshydratation (E2)',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
@@ -426,6 +428,7 @@ export const fr = {
       alkynelindlar: 'de l’hydrogénation partielle (catalyseur de Lindlar)', alkynesodium: 'de la réduction par Na dans NH₃',
       sn2: 'de la substitution nucléophile (SN2)', sn1: 'de la substitution nucléophile (SN1)', e2: 'de l’élimination (E2)', e1: 'de l’élimination (E1)', competition: 'de la voie majoritaire', dehydrohalogenation: 'de la déshydrohalogénation double', grignard: 'du réactif de Grignard',
       alcoholsn1: 'de la substitution (SN1) de l’alcool', alcoholsn2: 'de la substitution (SN2) de l’alcool',
+      alcohole1: 'de la déshydratation (E1)', alcohole2: 'de la déshydratation (E2)',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
@@ -493,7 +496,8 @@ export const fr = {
           : ['sn1', 'e1'].includes(picked) && ['methyl', 'primary'].includes(cation) ? 'Un composé primaire ne forme pas de carbocation : ni SN1 ni E1.' : ROW(right, cation, heated)}`,
     },
     // An alcohol's reactions (chapter 10): HCl with ZnCl₂ for a primary (figure 10.9, the test de Lucas), ZnCl₂ over the arrow.
-    alcohol: { lucas: 'HCl, ZnCl₂', zinc: 'ZnCl₂' },
+    // The dehydration (figures 10.13 and 10.14): as a title writes it, and over the arrow of its global reaction.
+    alcohol: { lucas: 'HCl, ZnCl₂', zinc: 'ZnCl₂', dilute: 'H₂SO₄ dilué (Δ)', concentrated: 'H₂SO₄ conc. (Δ)', diluteOver: 'H₂SO₄ dilué' },
     // The substitutions of a halide (chapter 9), by nucleophile: an SN2's reagent, Na⁺ left out of the drawing, and its
     // polar aprotic solvent (tables 9.2 and 9.9); an SN1's polar protic solvent, its nucleophile (figure 9.11).
     halide: {
@@ -665,6 +669,15 @@ export const fr = {
         lucas: 'Sans ZnCl₂, Cl⁻ est un nucléophile trop faible pour un alcool primaire ; Br⁻ et I⁻ n’en ont pas besoin. C’est le test de Lucas : un alcool tertiaire réagit tout de suite, un primaire très lentement. ZnCl₂ se régénère : [Zn(OH)Cl₂]⁻ + H₃O⁺ → ZnCl₂ + 2 H₂O (figure 10.9).',
         /** @param {string} x @param {string} product */
         sn2Product: (x, product) => `${x === 'Cl' ? 'HCl, avec ZnCl₂,' : `H${x}`} remplace l’OH de l’alcool primaire en une seule étape (SN2). Produit : ${product}.`,
+        // The dehydration (10.3.4): E1 (figure 10.13), E2 (figure 10.14), and the ether beside it (figure 10.15).
+        /** @param {string} product */
+        e1: (product) => `Étape rapide : une molécule d’eau, comme base, arrache un H d’un carbone β, voisin du carbocation ; la liaison C–H devient la liaison π de l’alcène, et H₃O⁺ est régénéré. Produit majoritaire : ${product}.`,
+        /** @param {string} product */
+        e1Product: (product) => `L’acide protone l’OH, l’eau part en laissant un carbocation, puis un H β s’en va (E1). Produit majoritaire : ${product}.`,
+        e2Protonation: 'Étape 1 : un doublet de l’oxygène de l’alcool capte le H de H₂SO₄ ; la liaison H–O se rompt vers l’oxygène. Il se forme l’ion alkyloxonium et HSO₄⁻ : l’eau sera un bon groupe partant.',
+        /** @param {string} product */
+        e2: (product) => `Étape 2, en une seule étape (E2) : une molécule d’eau (ou d’alcool), une base faible, arrache un H du carbone β ; en même temps, la liaison C–H devient la liaison π et la liaison C–O se rompt vers l’oxygène : l’eau part. Aucun carbocation ne se forme : il serait primaire. Produit : ${product}.`,
+        ether: 'Une partie de l’alcool, comme nucléophile, attaque aussi l’ion alkyloxonium (SN2) : l’éther symétrique se forme à côté, un produit secondaire (figure 10.15).',
       },
       alkane: {
         /** @param {string} x */
@@ -800,6 +813,9 @@ export const fr = {
         alcoholsn2: 'L’halogène prend la place de l’OH, sur le même carbone : le squelette ne change pas.',
         e2: `La double liaison se forme entre le carbone qui portait l’halogène et un de ses voisins (β) ; règle de Zaïtsev : l’alcène le plus substitué, qui a le moins de H sur sa double liaison, est majoritaire : ${major}.`,
         e1: `La double liaison se forme entre le carbone qui portait l’halogène et un de ses voisins (β) ; règle de Zaïtsev : l’alcène le plus substitué, qui a le moins de H sur sa double liaison, est majoritaire : ${major}.`,
+        // The dehydration of an alcohol (figure 10.16): the same, from the carbon of the OH.
+        alcohole1: `La double liaison se forme entre le carbone qui portait l’OH et un de ses voisins (β) ; règle de Zaïtsev : l’alcène le plus substitué, qui a le moins de H sur sa double liaison, est majoritaire : ${major}.`,
+        alcohole2: `La double liaison se forme entre le carbone qui portait l’OH et son voisin (β) : ${major}.`,
       })[reaction] ?? `${GROUPS[group] ?? group} se lie au carbone le plus substitué, celui du carbocation (Markovnikov).`}`),
       // The stereo a reaction fixes (stereo.js): on a ring, two centres by their wedges; from an alkyne, the C=C.
       /** @param {{reaction: string, group: string}} p */
@@ -813,6 +829,7 @@ export const fr = {
         alkynesodium: 'Na dans NH₃ additionne les deux H de part et d’autre de la triple liaison (addition anti) : l’alcène trans.',
         e2: 'L’isomère E est majoritaire : les groupes de plus haute priorité de part et d’autre de la double liaison, avec moins d’interactions gauches entre les plus volumineux (figure 9.21).',
         e1: 'L’isomère E est majoritaire : les groupes de plus haute priorité de part et d’autre de la double liaison, avec moins d’interactions gauches entre les plus volumineux (figure 9.21).',
+        alcohole1: 'L’isomère E est majoritaire : les groupes de plus haute priorité de part et d’autre de la double liaison, avec moins d’interactions gauches entre les plus volumineux (figure 9.21).',
       })[reaction] ?? 'Vérifiez de quel côté va chaque groupe ajouté.',
       stereoMissing: () => 'Deux centres stéréogènes se forment sur le cycle : montrez avec les coins de l’outil Liaison de quel côté du cycle va chaque groupe.',
       wedgeBackwards: () => 'Le bout étroit d’un coin va sur le centre stéréogène, le carbone du cycle (ST-0.3) : touchez le coin avec ce même coin de l’outil Liaison pour le retourner.',
@@ -861,13 +878,14 @@ export const fr = {
         // An elimination (figures 9.17 and 9.23): the base takes an H of a β carbon, whose C–H bond becomes the π bond.
         // In an E1 the halogen has left: the β carbon is the carbocation's neighbour.
         /** @param {{source: string, reaction?: string}} p */
-        beta: ({ source, reaction }) => `Il manque la flèche d’un doublet ${de(source)} (la base) vers un H d’un carbone β, voisin ${reaction === 'e1' ? 'du carbocation' : 'du carbone lié à l’halogène'}.`,
+        beta: ({ source, reaction }) => `Il manque la flèche d’un doublet ${de(source)} (la base) vers un H d’un carbone β, voisin ${BETA(reaction)}.`,
         double: () => 'Il manque la flèche de la liaison C–H vers la liaison C–C : ses électrons forment la double liaison.',
         addition: () => 'Il manque la flèche du doublet de l’ion acétylure vers le carbone du C=O, pauvre en électrons (δ+).',
         oxygen: () => 'Il manque la flèche du doublet π du C=O vers l’oxygène : il devient un ion alcoolate, et le carbone garde quatre liaisons.',
         // The acetylide ion's alkoxide (figure 7.40), or an alcohol's OH, a poor leaving group until protonated (10.3.1).
-        /** @param {{family?: string}} p */
-        protonation: ({ family }) => (family === 'alcohol' ? 'Il manque la flèche d’un doublet de l’oxygène de l’alcool vers un H de H₃O⁺ : l’OH se protone, et l’eau sera un bon groupe partant.'
+        // The acid it takes an H from: H₃O⁺, or H₂SO₄ for an E2 (figure 10.14).
+        /** @param {{family?: string, target?: string}} p */
+        protonation: ({ family, target }) => (family === 'alcohol' ? `Il manque la flèche d’un doublet de l’oxygène de l’alcool vers un H de ${target || 'H₃O⁺'} : l’OH se protone, et l’eau sera un bon groupe partant.`
           : 'Il manque la flèche d’un doublet de l’ion alcoolate (O⁻) vers un H de H₃O⁺.'),
         bridge: () => 'Il manque la flèche d’un doublet de l’halogène vers le carbone qui porte la charge + : elle ferme le pont de l’ion ponté (figure 7.23).',
         /** @param {{source: string}} p */ open: ({ source }) => `Il manque la flèche d’un doublet ${de(source)} vers le carbone le plus substitué de l’ion ponté.`,
@@ -900,12 +918,12 @@ export const fr = {
         coordination: () => 'Le doublet de l’oxygène va vers Zn, l’acide de Lewis : sa flèche pointe vers Zn.',
         /** @param {{el: string, bond: string}} p */ ionization: ({ el, bond }) => `Les électrons de la liaison ${bond} partent avec ${ELEMENTS[el] ?? el}, plus électronégatif.`,
         /** @param {{source: string, reaction?: string}} p */
-        beta: ({ source, reaction }) => `${cap(source)}, la base, arrache le H d’un carbone β, voisin ${reaction === 'e1' ? 'du carbocation' : 'du carbone lié à l’halogène'} (figure 9.14) : celui qui mène à l’alcène le plus substitué (règle de Zaïtsev).`,
+        beta: ({ source, reaction }) => `${cap(source)}, la base, arrache le H d’un carbone β, voisin ${BETA(reaction)} (figure 9.14) : celui qui mène à l’alcène le plus substitué (règle de Zaïtsev).`,
         double: () => 'Les électrons de la liaison C–H forment la double liaison avec le carbone qui portait l’halogène : la flèche pointe vers la liaison C–C.',
         addition: () => 'L’ion acétylure attaque le carbone du C=O, pauvre en électrons (δ+), pas l’oxygène.',
         oxygen: () => 'Le doublet π du C=O va vers l’oxygène, plus électronégatif.',
-        /** @param {{family?: string}} p */
-        protonation: ({ family }) => (family === 'alcohol' ? 'L’oxygène de l’alcool capte un H de H₃O⁺ : sa flèche pointe vers ce H.' : 'L’ion alcoolate (O⁻) arrache un H de H₃O⁺ : sa flèche pointe vers ce H.'),
+        /** @param {{family?: string, target?: string}} p */
+        protonation: ({ family, target }) => (family === 'alcohol' ? `L’oxygène de l’alcool capte un H de ${target || 'H₃O⁺'} : sa flèche pointe vers ce H.` : 'L’ion alcoolate (O⁻) arrache un H de H₃O⁺ : sa flèche pointe vers ce H.'),
         bridge: () => 'Un doublet de l’halogène se lie au carbone qui porte la charge +, pour fermer le pont.',
         /** @param {{source: string}} p */ open: ({ source }) => `${cap(source)} attaque le carbone le plus substitué de l’ion ponté, du côté opposé au pont (figure 7.24).`,
       },
