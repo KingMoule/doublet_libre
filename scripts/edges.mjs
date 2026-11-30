@@ -1,8 +1,8 @@
 // Checks, on tablet and short screens and in each mode, that every tool's option window and every top-bar menu
 // stays inside the screen without hiding its button, that every tool and the zoom buttons stay reachable,
 // that every help text fits in the one line of the status bar, that no selection's panel squashes a field,
-// that the nomenclature exercise's answer field has room for a name, and that a mechanism exercise has its
-// curved arrow and its Recommencer button.
+// that the nomenclature exercise's answer field has room for a name, that a mechanism exercise has its
+// curved arrow and its Recommencer button, and that a route of synthesis has room for its steps.
 // Usage: node scripts/edges.mjs   (needs Edge or Chrome, see browser.mjs; exits 1 on a problem)
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -21,11 +21,27 @@ const CHECK = `(async () => {
   const inScreen = (r) => r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
   const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   const problems = [];
-  // Each mode: drawing a mechanism, a lab set-up, then the two exercises of the Exercice menu, each with its own tools.
-  for (const mode of ['mécanisme', 'montage', 'mécanismes', 'nomenclature']) {
+  // Each mode: drawing a mechanism, a lab set-up, then the three exercises of the Exercice menu, each with its own tools.
+  for (const mode of ['mécanisme', 'montage', 'mécanismes', 'synthèses', 'nomenclature']) {
     if (mode === 'montage') document.querySelector('[data-mode="setup"]').click();
     if (mode === 'mécanismes') document.querySelector('[data-exercise="mechanism"]').click();
+    if (mode === 'synthèses') document.querySelector('[data-exercise="synthesis"]').click();
     if (mode === 'nomenclature') document.querySelector('[data-exercise="naming"]').click();
+    // A route of four steps: each step's menu in view with room for its conditions, the two step buttons side by
+    // side, and Vérifier within reach.
+    if (mode === 'synthèses') {
+      for (let k = 0; k < 2; k++) { document.querySelector('[data-ex="add-step"]').click(); await wait(20); }
+      const menus = [...document.querySelectorAll('.panel select[data-step]')];
+      if (menus.length !== 4) problems.push('menus des étapes d’une voie absents');
+      for (const s of menus) {
+        s.scrollIntoView({ block: 'nearest' });
+        if (!inScreen(s.getBoundingClientRect()) || s.getBoundingClientRect().width < 140) problems.push('menu d’une étape hors écran ou trop étroit');
+      }
+      const [add, drop, check] = ['add-step', 'drop-step', 'check'].map((act) => document.querySelector('[data-ex="' + act + '"]'));
+      check.scrollIntoView({ block: 'nearest' });
+      if (!inScreen(check.getBoundingClientRect())) problems.push('bouton Vérifier d’une voie inaccessible');
+      if (Math.abs(add.getBoundingClientRect().top - drop.getBoundingClientRect().top) > 1) problems.push('boutons des étapes sur deux lignes');
+    }
     // A mechanism to complete needs the curved arrow, and a way back to what was given.
     if (mode === 'mécanismes') {
       if (!document.querySelector('.tool[data-tool="curved"]:not([hidden])')) problems.push('flèche courbe absente des exercices de mécanisme');

@@ -4,7 +4,7 @@ import * as M from '../src/model.js';
 import { fromSmiles } from '../src/naming/graph.js';
 import { fr } from '../src/i18n/fr.js';
 import { kindOf, route } from '../src/synthesis/steps.js';
-import { routeOf, series } from '../src/synthesis/generate.js';
+import { drawRoute, routeOf, series } from '../src/synthesis/generate.js';
 import { answerRoute, solution } from '../src/synthesis/exercise.js';
 
 // Phase 31: routes of synthesis (SPEC, Voies de synthèse et casse-têtes): a start, a target, the steps to find.
@@ -92,10 +92,11 @@ test('a step that gives two molecules ends a route: right when one is the target
 test('the solution: the shortest route, one line per step with its conditions, its reaction and what it gives', () => {
   const steps = solution(item('C#C', 'CCCC')).steps;
   assert.deepEqual(steps, [
-    S.step(1, 'NaNH₂, NH₃(l)', fr.mechanism.reactions.acetylide, 'l’ion acétylure'),
-    S.step(2, 'bromoéthane', fr.mechanism.reactions.alkynealkylation, 'but-1-yne'),
-    S.step(3, 'H₂ (excès), Pt', fr.mechanism.reactions.alkynehydrogenation, 'butane'),
+    S.step('NaNH₂, NH₃(l)', fr.mechanism.reactions.acetylide, 'l’ion acétylure'),
+    S.step('bromoéthane', fr.mechanism.reactions.alkynealkylation, 'but-1-yne'),
+    S.step('H₂ (excès), Pt', fr.mechanism.reactions.alkynehydrogenation, 'butane'),
   ]);
+  assert.equal(steps[0], 'Formation de l’ion acétylure : NaNH₂, NH₃(l) → l’ion acétylure.');
   // No item without a route, nor for a molecule to itself.
   assert.equal(routeOf(drawn('CCCO'), drawn('CC(C)(C)C')), null);
 });
@@ -105,4 +106,45 @@ test('seeds 1 to 40: no series crashes, and a series comes fast', () => {
   for (let seed = 1; seed <= 40; seed++) assert.equal(series('route', seed).items.length, 10, `seed ${seed}`);
   const each = (Date.now() - t0) / 40;
   assert.ok(each < 1500, `${Math.round(each)} ms a series`);
+});
+
+test('every molecule of a route is drawn as its bonds want: an sp carbon in line, any other at an angle (GR-3.2.1)', async () => {
+  const { angleOf, sub } = await import('../src/geometry.js');
+  const { nameOf } = await import('../src/synthesis/generate.js');
+  let reduced = 0;
+  for (const it of [1, 2, 3, 4, 5].flatMap((seed) => series('route', seed).items)) {
+    if (kindOf(it.start) === 'alkyne' && it.route.some((m) => m.way.reaction === 'alkynehydrogenation')) reduced++;
+    for (const d of [it.start, ...it.route.flatMap((m) => m.docs)]) for (const t of d.atoms) {
+      const ns = M.neighbors(d, t.id).map((id) => /** @type {M.Atom} */ (M.findAtom(d, id)));
+      if (ns.length !== 2) continue;
+      const by = Math.abs(angleOf(sub(ns[0], t)) - angleOf(sub(ns[1], t))), straight = Math.abs(Math.min(by, 360 - by) - 180) < 1;
+      const sp = d.bonds.some((b) => b.order === 3 && (b.a === t.id || b.b === t.id));
+      assert.equal(straight, sp, `${it.from} → ${it.to}: ${nameOf(d)}, ${t.id}`);
+    }
+  }
+  // Among them, alkynes drawn straight then reduced: their alkanes in zigzag.
+  assert.ok(reduced > 0);
+});
+
+test('a route drawn: what is given, the replay with what is left to find, the solution; a valid drawing each time', () => {
+  const it = item('C#C', 'CCCC');
+  /** The conditions over each arrow, and the molecules. @param {M.Doc} d */
+  const read = (d) => ({ arrows: d.reactionArrows.map((r) => [r.above, r.below].filter(Boolean).join(' / ')), molecules: new Set(d.atoms.map((t) => [...M.component(d, t.id)].sort()[0])).size });
+  // Given: the start, a « ? », the target.
+  assert.deepEqual(read(drawRoute(it.start, [], it.target)), { arrows: ['?'], molecules: 2 });
+  // Wrong: as far as it went, then the « ? » and the target.
+  const wrong = answerRoute(it, ['NaNH₂, NH₃(l)', 'bromométhane']);
+  assert.deepEqual(read(/** @type {M.Doc} */ (wrong.doc)), { arrows: ['NaNH₂ / NH₃(l)', 'bromométhane', '?'], molecules: 4 });
+  // The ion with the lone pair of its C⁻, as a mechanism draws it.
+  assert.equal(/** @type {M.Doc} */ (wrong.doc).marks.filter((m) => m.kind === 'lonePair').length, 1);
+  // Right, and the solution: the whole route, three arrows on two lines.
+  const right = /** @type {M.Doc} */ (answerRoute(it, it.route.map((m) => m.step.text)).doc);
+  assert.deepEqual(read(right).arrows, ['NaNH₂ / NH₃(l)', 'bromoéthane', 'H₂ (excès) / Pt']);
+  assert.deepEqual(solution(it).doc, right);
+  assert.equal(new Set(right.reactionArrows.map((r) => r.y1)).size, 2);
+  assert.equal(answerRoute(it, []).doc, undefined);
+  // Two molecules after a cut: a + between them.
+  const cut = /** @type {M.Doc} */ (answerRoute(item('CCC#CC', 'CCC=O'), ['Na(s), NH₃(l)', '1) O₃ 2) Zn, H₃O⁺']).doc);
+  assert.deepEqual(cut.texts.map((t) => t.text), ['+']);
+  for (const d of [wrong.doc, right, cut]) assert.deepEqual(M.validateDoc(/** @type {M.Doc} */ (d)), []);
 });

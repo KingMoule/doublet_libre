@@ -88,10 +88,7 @@ function molecules(d) {
     if (p.g.atoms.length <= 3 && ['CO₂', 'H₂O'].includes(label(p.g))) continue;
     if (!kept.some((k) => sameMolecule(k.g, p.g))) kept.push(p);
   }
-  return kept.map(({ ids }) => {
-    const own = new Set(ids);
-    return { ...M.emptyDoc(), atoms: d.atoms.filter((t) => own.has(t.id)), bonds: d.bonds.filter((b) => own.has(b.a)), marks: d.marks.filter((m) => own.has(m.atom)) };
-  });
+  return kept.map(({ ids }) => M.extract(d, new Set(ids)));
 }
 
 /** What tells molecules apart at a glance: their atoms and bonds counted. @param {import('../naming/graph.js').Graph} g */

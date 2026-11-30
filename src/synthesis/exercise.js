@@ -2,14 +2,15 @@
 import { fr } from '../i18n/fr.js';
 import { sameMolecule, toGraph } from '../naming/graph.js';
 import { STEPS, act } from './steps.js';
-import { nameOf } from './generate.js';
+import { drawRoute, nameOf } from './generate.js';
 
 /**
  * The syntheses corrected (SPEC, Voies de synthèse et casse-têtes): the engine replays what the student chose.
  * @typedef {import('./generate.js').RouteItem} RouteItem
  * @typedef {import('./steps.js').Move} Move
- * @typedef {import('../mechanism/exercise.js').Answer & {replay: Move[]}} RouteAnswer replay: the steps that acted,
- *   each with what it gave, as far as the route went
+ * @typedef {import('../mechanism/exercise.js').Answer & {replay: Move[], doc?: import('../model.js').Doc}} RouteAnswer
+ *   replay: the steps that acted, each with what it gave, as far as the route went; doc: that replay drawn, the
+ *   target still to reach after a « ? » when it is not right
  */
 const S = fr.synthesis;
 /** The molecules a step gave, as a line names them. @param {Move} move */
@@ -30,7 +31,7 @@ export function answerRoute(item, picked) {
   const goal = toGraph(item.target), last = picked.length - 1;
   /** @type {string[]} */
   const lines = [];
-  const wrong = (/** @type {string} */ line) => /** @type {RouteAnswer} */ ({ verdict: 'wrong', title: fr.mechanism.wrong, lines: [...lines, line], ids: [], replay });
+  const wrong = (/** @type {string} */ line) => /** @type {RouteAnswer} */ ({ verdict: 'wrong', title: fr.mechanism.wrong, lines: [...lines, line], ids: [], replay, doc: drawRoute(item.start, replay, item.target) });
   let d = item.start;
   for (const [k, text] of picked.entries()) {
     const step = STEPS.find((s) => s.text === text), move = step ? act(d, step) : null;
@@ -40,7 +41,7 @@ export function answerRoute(item, picked) {
     if (move.docs.some((m) => sameMolecule(toGraph(m), goal))) {
       if (k < last) return wrong(S.past(k + 1));
       const longer = picked.length > item.route.length;
-      return { verdict: 'right', title: longer ? fr.exercise.remark : fr.exercise.right, lines: longer ? [...lines, S.shorter(item.route.length)] : lines, ids: [], replay };
+      return { verdict: 'right', title: longer ? fr.exercise.remark : fr.exercise.right, lines: longer ? [...lines, S.shorter(item.route.length)] : lines, ids: [], replay, doc: drawRoute(item.start, replay) };
     }
     if (k === last) return wrong(S.elsewhere(names(move), item.to));
     if (move.docs.length > 1) return wrong(S.split(k + 1));
@@ -50,8 +51,8 @@ export function answerRoute(item, picked) {
   return wrong(S.pick);
 }
 
-/** A route's solution: its shortest route, a line per step: its conditions, its reaction, what it gives. @param {RouteItem} item */
+/** A route's solution: its shortest route, drawn, and a line per step: its conditions, its reaction, what it gives. @param {RouteItem} item */
 export function solution(item) {
   const R = /** @type {Record<string, string>} */ (fr.mechanism.reactions);
-  return { steps: item.route.map((move, k) => S.step(k + 1, move.step.text, R[move.way.reaction], names(move))) };
+  return { doc: drawRoute(item.start, item.route), steps: item.route.map((move) => S.step(move.step.text, R[move.way.reaction], names(move))) };
 }

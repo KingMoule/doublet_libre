@@ -20,6 +20,8 @@ import { STEPS, act, route } from './steps.js';
 /** A molecule as a message calls it. @param {M.Doc} d */
 export const nameOf = (d) => label(toGraph(d));
 
+/** The types of synthesis: a route so far. */
+export const LEVELS = ['route'];
 // How many steps each route of a series takes at least, and what its substrates are, in turn.
 const LENGTHS = [2, 2, 2, 2, 3, 3, 3, 3, 4, 4];
 const FAMILIES = ['alkynes', 'alkenes', 'simpleAlcohols', 'haloalkanes', 'simpleAlkanes'];
@@ -86,4 +88,41 @@ export function series(level, seed, count = 10) {
     items.push(item);
   }
   return { level, seed, items };
+}
+
+const GAP = 30; // between a molecule and an arrow, as in a mechanism
+const PER_LINE = 2; // arrows a line: conditions stay readable once the drawing is fitted to the screen
+
+/**
+ * A route drawn: the start, then for each step an arrow with its conditions and what it gave, a + between two
+ * molecules; two steps a line. With a target, what is left to find too: an arrow marked « ? », then the target. An
+ * acetylide ion with the lone pair of its C⁻, as a mechanism draws it. An arrow as long as its conditions (6.2 a
+ * letter at their size, 70 at least).
+ * @param {M.Doc} start @param {Move[]} moves @param {M.Doc} [target]
+ */
+export function drawRoute(start, moves, target) {
+  const doc = M.emptyDoc();
+  let x = 0, y = 0, tall = 0, arrows = 0;
+  const place = (/** @type {M.Doc} */ mol) => {
+    const xs = mol.atoms.map((t) => t.x), ys = mol.atoms.map((t) => t.y), ids = new Set(mol.atoms.map((t) => t.id));
+    const pasted = new Set(M.paste(doc, M.extract(mol, ids), x - Math.min(...xs) + 14, y - (Math.min(...ys) + Math.max(...ys)) / 2));
+    for (const t of doc.atoms) if (pasted.has(t.id) && t.element === 'C' && t.charge === -1) M.addMark(doc, t.id, 'lonePair');
+    x += Math.max(...xs) - Math.min(...xs) + 28 + GAP;
+    tall = Math.max(tall, Math.max(...ys) - Math.min(...ys));
+  };
+  const arrow = (/** @type {string} */ above, /** @type {string} */ below) => {
+    // A new line under the tallest molecule of this one, room left for the conditions.
+    if (arrows && arrows % PER_LINE === 0) { y += tall + 110; x = tall = 0; }
+    arrows++;
+    const length = Math.max(70, 6.2 * Math.max(above.length, below.length) + 24);
+    M.addReactionArrow(doc, { x1: x, y1: y, x2: x + length, y2: y, kind: 'forward', above, below });
+    x += length + GAP;
+  };
+  place(start);
+  for (const { step, docs } of moves) {
+    arrow(step.over[0], step.over[1]);
+    docs.forEach((mol, k) => { if (k) M.addText(doc, { x: x - GAP / 2, y, text: '+' }); place(mol); });
+  }
+  if (target) { arrow('?', ''); place(target); }
+  return doc;
 }
