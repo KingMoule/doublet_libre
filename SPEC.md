@@ -117,7 +117,7 @@ Les réactions dont le cours ne demande pas le mécanisme se font en **réaction
 - **hydrogénation catalytique**, « H₂, Pt » (figure 7.19) ;
 - **oxydation douce**, « KMnO₄, H₂O, OH⁻ », qui donne un diol vicinal (figure 7.26) ;
 - **ozonolyse réductrice**, « 1) O₃ 2) Zn, H₃O⁺ » (figure 7.30) ;
-- **oxydation forte**, « KMnO₄ conc., H₃O⁺ », ou ozonolyse oxydante « 1) O₃ 2) H₂O₂, H₃O⁺ » : les acides, et CO₂ et H₂O pour un CH₂ (figures 7.28 et 7.30) ; pas sur l'éthène.
+- **oxydation forte**, « KMnO₄ conc., H₃O⁺, Δ » (écrit comme l'aide-mémoire de l'enseignant, et comme l'oxydation forte des alcools : une seule étape au menu des voies, 2026-11-30), ou ozonolyse oxydante « 1) O₃ 2) H₂O₂, H₃O⁺ » : les acides, et CO₂ et H₂O pour un CH₂ (figures 7.28 et 7.30) ; pas sur l'éthène.
 
 Les **alcynes** ont un mécanisme à compléter. HX et Br₂ y viennent à 1 ou 2 équivalents, un numéro sur deux, que le titre écrit comme le manuel : « propyne + HBr (1 éq.) » (figure 7.34, exercice 7.33). Avec 1 éq., seule la première addition se fait, sur une ligne sans titre.
 - **Addition de HX** (figure 7.35), sur deux lignes titrées « Première addition » et « Deuxième addition ». Chacune s'écrit comme HX sur un alcène : π vers le H (sur le carbone qui porte le plus de H), H–X vers X, X⁻ vers C⁺.
@@ -143,7 +143,7 @@ Et pour les **alcynes** (section 7.6), sous leur propre en-tête du menu Réacti
 - **hydrogénation partielle**, « H₂, catalyseur de Lindlar » : l'alcène cis, addition syn (figure 7.37 b) ;
 - **réduction par le sodium**, « Na(s), NH₃(l) » : l'alcène trans, addition anti (figure 7.37 c). Dessiné à 120°, chaque groupe tourné d'un bloc autour de son carbone. Sa géométrie est corrigée, et son nom porte (Z) ou (E), donnés par la règle de la réaction sans règles CIP (un R l'emporte sur un H). En Réactifs, chacune de ces deux réductions est un leurre pour l'autre : deux produits ne valent le même que s'ils ont la même géométrie ;
 - **hydroboration-oxydation**, l'énol anti-Markovnikov puis son aldéhyde (figure 7.36 b) ;
-- **oxydation**, « KMnO₄ conc., H₃O⁺ » ou « 1) O₃ 2) H₂O », les acides de R–C≡C–R (figure 7.38).
+- **oxydation**, « KMnO₄ conc., H₃O⁺, Δ » (l'aide-mémoire de l'enseignant) ou « 1) O₃ 2) H₂O », les acides de R–C≡C–R (figure 7.38).
 
 Un alcyne vient d'une petite recette (`src/mechanism/alkynes.js`) : une chaîne de 2 à 7 carbones, une triple liaison, au plus deux méthyles ou éthyles, jamais sur un carbone de la triple liaison ; 8 carbones au plus. Il est dessiné deux fois avec les mêmes atomes : droit à la triple liaison (ses carbones sp) pour l'alcyne, en zigzag pour ses produits. Le style Réactifs attend qu'une famille ait quatre réactions au moins. Ses leurres sont des réactions de la même famille qui ne donnent pas ce produit, y compris celles que la table laisse indécises (deux produits) ; un tel choix reçoit « Ces conditions ne donneraient pas ce produit ».
 
