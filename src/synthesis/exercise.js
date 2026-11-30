@@ -83,8 +83,8 @@ export function answerRoute(item, doc) {
 /**
  * A map filled, each letter corrected at its place. A molecule drawn goes to the nearest place, its letter erased or not; a letter is right
  * when it has the molecules its arrow gives, two in any order. A wrong letter is named with what is drawn there, its
- * atoms lit; a missing one is told. A wrong letter that is what its arrow gives from the student's own letter before
- * it, itself wrong, says so, unlit: a mistake carried forward, as on paper. Empty with nothing drawn.
+ * molecules marked ✗ (a right one's ✓); a missing one is told. A wrong letter that is what its arrow gives from the student's own letter before
+ * it, itself wrong, says so, unmarked: a mistake carried forward, as on paper. Empty with nothing drawn.
  * @param {MapItem} item @param {M.Doc} doc @returns {import('../mechanism/exercise.js').Answer}
  */
 export function answerMap(item, doc) {
@@ -101,23 +101,27 @@ export function answerMap(item, doc) {
     by[far.indexOf(Math.min(...far))].push(m);
   }
   /** @type {string[]} */ const lines = [];
-  /** @type {string[]} */ const ids = [];
-  /** The atoms of the right letters, lit green: a right letter among others not yet drawn says so. @type {string[]} */
-  const good = [];
+  /**
+   * A ✓ by each molecule of a right letter, a ✗ by each of a wrong one, as a teacher marks on paper (the teacher,
+   * 2026-11-30): a right letter among others not yet drawn says so. None by a mistake carried forward.
+   * @type {{ids: string[], ok: boolean}[]}
+   */
+  const marks = [];
   /** The letters drawn but not right, a mistake carried forward among them. @type {Set<number>} */
   const off = new Set();
   item.spots.forEach((spot, i) => {
     const mine = by[i], gs = mine.map((m) => m.g);
     if (!mine.length) { lines.push(S.missing(spot.letters)); return; }
-    if (sameSet(gs, spot.move.docs.map((d) => toGraph(d)))) { good.push(...mine.flatMap((m) => m.ids)); return; }
+    const right = sameSet(gs, spot.move.docs.map((d) => toGraph(d)));
+    if (right) { marks.push(...mine.map((m) => ({ ids: m.ids, ok: true }))); return; }
     off.add(i);
     // From the letter before as the student drew it: what this arrow gives.
     const follows = off.has(spot.parent) && by[spot.parent].length === 1 ? act(own(doc, by[spot.parent][0].ids), spot.move.step) : null;
     if (follows && sameSet(gs, follows.docs.map((d) => toGraph(d)))) { lines.push(S.carried(spot.letters, item.spots[spot.parent].letters)); return; }
     lines.push(S.wrongLetter(spot.letters, gs.map(label).filter(Boolean).join(' + ')));
-    ids.push(...mine.flatMap((m) => m.ids));
+    marks.push(...mine.map((m) => ({ ids: m.ids, ok: false })));
   });
-  return lines.length ? { verdict: 'wrong', title: fr.mechanism.wrong, lines, ids, good } : { verdict: 'right', title: fr.exercise.right, lines, ids, good };
+  return { verdict: lines.length ? 'wrong' : 'right', title: lines.length ? fr.mechanism.wrong : fr.exercise.right, lines, ids: [], marks };
 }
 
 /**

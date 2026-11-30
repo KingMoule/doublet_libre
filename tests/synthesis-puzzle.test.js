@@ -90,26 +90,28 @@ test('each letter replaced, as on paper: erased, its molecule drawn at its place
   assert.deepEqual(answerMap(item, doc).verdict, 'right');
 });
 
-test('a map checked with a few letters drawn: the right ones lit green (good), the wrong ones red; the missing told', () => {
-  // Reported 2026-11-30: a right D among letters not yet drawn read « Pas tout à fait », nothing said of D.
-  const item = teacher();
-  const some = answerMap(item, filled(item, { D: RIGHT.D, C: ['CCC(O)C'] }));
+/** What a map's answer marks, as its molecules' elements: ✓ for each right one, ✗ for each wrong one. @param {M.Doc} doc @param {import('../src/mechanism/exercise.js').Answer} answer */
+const marked = (doc, answer) => (answer.marks ?? []).map((m) => `${m.ok ? '✓' : '✗'} ${m.ids.map((id) => /** @type {M.Atom} */ (M.findAtom(doc, id)).element).sort().join('')}`).sort();
+
+test('a map checked: a ✓ by each right molecule, a ✗ by each wrong one, as a teacher marks on paper; the missing told', () => {
+  // Reported 2026-11-30: a right D among letters not yet drawn read « Pas tout à fait », nothing said of D; then, the
+  // teacher's choice: a green ✓ or a red ✗ beside each molecule, no atom circled.
+  const item = teacher(), doc = filled(item, { D: RIGHT.D, C: ['CCC(O)C'] }), some = answerMap(item, doc);
   assert.equal(some.verdict, 'wrong');
-  const atomsOf = (/** @type {string[]} */ ids) => ids.map((id) => /** @type {M.Atom} */ (M.findAtom(filled(item, { D: RIGHT.D, C: ['CCC(O)C'] }), id))?.element).sort().join('');
-  // D, 1,1,2,2-tétrabromopropane: its seven atoms lit green; C, butan-2-ol, its five lit red.
-  assert.deepEqual([atomsOf(some.good ?? []), some.ids.length], ['BrBrBrBrCCC', 5]);
+  // D, 1,1,2,2-tétrabromopropane, right; C, butan-2-ol, wrong. Nothing circled.
+  assert.deepEqual([marked(doc, some), some.ids], [['✓ BrBrBrBrCCC', '✗ CCCCO'], []]);
   assert.ok(some.lines.includes(S.missing('A')) && !some.lines.some((l) => l.startsWith('D')));
-  // All right: all lit green.
-  const right = answerMap(item, filled(item, RIGHT));
-  assert.equal(right.good?.length, filled(item, RIGHT).atoms.length - item.start.atoms.length);
+  // All right: a ✓ by each molecule, G + H's two among them.
+  const all = filled(item, RIGHT), right = answerMap(item, all);
+  assert.deepEqual([right.marks?.length, right.marks?.every((m) => m.ok)], [8, true]);
 });
 
-test('a map with mistakes: a wrong letter named and lit, a missing one, one molecule where two are expected', () => {
+test('a map with mistakes: a wrong letter named and marked, a missing one, one molecule where two are expected', () => {
   const item = teacher();
-  const wrong = answerMap(item, filled(item, { ...RIGHT, C: ['CCC(O)C'] }));
+  const doc = filled(item, { ...RIGHT, C: ['CCC(O)C'] }), wrong = answerMap(item, doc);
   assert.deepEqual([wrong.verdict, wrong.lines], ['wrong', [S.wrongLetter('C', 'butan-2-ol')]]);
-  // Its atoms lit: the five of butan-2-ol.
-  assert.equal(wrong.ids.length, 5);
+  // A ✗ by butan-2-ol, its five atoms.
+  assert.deepEqual(marked(doc, wrong).filter((m) => m.startsWith('✗')), ['✗ CCCCO']);
   const missing = answerMap(item, filled(item, { ...RIGHT, D: [] }));
   assert.deepEqual([missing.verdict, missing.lines, missing.ids], ['wrong', [S.missing('D')], []]);
   const one = answerMap(item, filled(item, { ...RIGHT, 'G + H': ['CC=O'] }));
@@ -121,8 +123,10 @@ test('a map with mistakes: a wrong letter named and lit, a missing one, one mole
 test('a mistake carried forward: a letter that follows from the student’s own wrong letter says so (as on paper)', () => {
   const item = teacher();
   // But-1-ène for E: then 2-bromobutane for F, and propanal + méthanal for G + H, follow from it.
-  const carried = answerMap(item, filled(item, { ...RIGHT, E: ['CCC=C'], F: ['CCC(Br)C'], 'G + H': ['CCC=O', 'C=O'] }));
+  const chain = filled(item, { ...RIGHT, E: ['CCC=C'], F: ['CCC(Br)C'], 'G + H': ['CCC=O', 'C=O'] }), carried = answerMap(item, chain);
   assert.deepEqual([carried.verdict, carried.lines], ['wrong', [S.wrongLetter('E', 'but-1-ène'), S.carried('F', 'E'), S.carried('G + H', 'E')]]);
+  // A ✗ by E alone: F and G + H, which follow from it, are neither right nor wrong on their own.
+  assert.deepEqual(marked(chain, carried).filter((m) => !m.startsWith('✓')), ['✗ CCCC']);
   // Wrong on its own: 1-bromobutane does not follow from but-1-ène and HBr. G + H, as the map has them, stay right.
   const both = answerMap(item, filled(item, { ...RIGHT, E: ['CCC=C'], F: ['CCCCBr'] }));
   assert.deepEqual(both.lines, [S.wrongLetter('E', 'but-1-ène'), S.wrongLetter('F', '1-bromobutane')]);
