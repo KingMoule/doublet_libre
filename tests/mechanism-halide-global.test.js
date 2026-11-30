@@ -28,6 +28,10 @@ test('a double dehydrohalogenation gives the alkyne, the triple bond inside the 
   // 3,3-dibromohexane: hex-2-yne or hex-3-yne, the textbook would not decide.
   assert.equal(made('CCC(Br)(Br)CCC'), null);
   for (const s of ['CCBr', 'BrCC(Br)CBr', 'C=C(Br)CBr', 'CC(Br)C(C)(C)Br']) assert.equal(made(s), null, s);
+  // No triple bond in a ring: its two sp carbons want their neighbours in line (7.2), which a small ring cannot give.
+  for (const s of ['BrC1CCCCC1Br', 'BrC1(Br)CCCCC1', 'BrC1CCCC1Br']) assert.equal(made(s), null, s);
+  // Beside a ring, the chain takes it.
+  assert.equal(made('BrC(Br)(C)C1CCCCC1'), 'cyclohexyléthyne');
   // Drawn straight: each carbon of the C≡C in line with its neighbours (its sp carbons).
   const out = /** @type {M.Doc} */ (outcome(drawn('CCC(Br)(Br)CC'), 'dehydrohalogenation'));
   const pi = /** @type {M.Bond} */ (out.bonds.find((b) => b.order === 3));

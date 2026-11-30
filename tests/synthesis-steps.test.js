@@ -43,6 +43,14 @@ test('the table of steps: every reaction with written conditions, each condition
   for (const r of REACTIONS) assert.ok(r in NET, r);
 });
 
+test('a step gives a product to go on with: a chlorination only when all the H are alike; a bromination is selective (example 6.2, figure 6.15)', () => {
+  // Pentane and Cl₂: 2-chloropentane leads, at 53 %, among three: a mixture, not a step.
+  assert.equal(made(drawn('CCCCC'), 'Cl₂, hν ou Δ'), null);
+  assert.deepEqual(made(drawn('C1CCCCC1'), 'Cl₂, hν ou Δ'), ['chlorocyclohexane']);
+  assert.deepEqual(made(drawn('CC(C)(C)C'), 'Cl₂, hν ou Δ'), ['1-chloro-2,2-diméthylpropane']);
+  assert.deepEqual(made(drawn('CC(C)C'), 'Br₂, hν ou Δ'), ['2-bromo-2-méthylpropane']);
+});
+
 test('the teacher’s map: each letter comes out of the engine (SPEC, Carte de l’enseignant)', () => {
   const propyne = drawn('CC#C');
   const [a] = /** @type {M.Doc[]} */ (apply(propyne, step('NaNH₂, NH₃(l)')));

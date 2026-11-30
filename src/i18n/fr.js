@@ -421,6 +421,8 @@ export const fr = {
       sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)', competition: 'Substitution ou élimination ?', dehydrohalogenation: 'Déshydrohalogénation double', grignard: 'Réactifs de Grignard',
       alcoholsn1: 'Alcool + HX (SN1)', alcoholsn2: 'Alcool + HX (SN2)', alcohole1: 'Déshydratation (E1)', alcohole2: 'Déshydratation (E2)',
       alcoholmild: 'Oxydation douce', alcoholstrong: 'Oxydation forte',
+      // A step of a synthesis, not a reaction of the menu: the ion alone, before what it attacks.
+      acetylide: 'Formation de l’ion acétylure',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
@@ -952,6 +954,25 @@ export const fr = {
       halfArrow: ({ electrons }) => (electrons === 1 ? 'Un seul électron se déplace : une demi-flèche (une seule barbe), pas une flèche à pointe complète.' : 'Deux électrons se déplacent : une flèche à pointe complète, pas une demi-flèche.'),
       extraArrow: () => 'Une flèche de trop à cette étape.',
     },
+  },
+  // The syntheses (synthesis/exercise.js): a route replayed step by step, each step saying what it gives. A molecule
+  // goes by its name alone, after a colon or in parentheses: no article to agree with it.
+  synthesis: {
+    pick: 'Choisissez les conditions de chaque étape.',
+    /** @param {number} n @param {string} names */
+    gives: (n, names) => `Étape ${n} : ${names}.`,
+    /** @param {number} n @param {string} name the molecule the step was tried on */
+    nothing: (n, name) => `Étape ${n} : ces conditions ne donnent rien de prévisible ici (${name}) : aucune réaction, ou un mélange que le cours ne départage pas.`,
+    /** @param {string} names @param {string} target */
+    elsewhere: (names, target) => `Votre voie mène à : ${names}. Le produit demandé : ${target}.`,
+    /** @param {number} n */
+    past: (n) => `L’étape ${n} donne déjà le produit demandé : les étapes suivantes sont de trop.`,
+    /** @param {number} n */
+    split: (n) => `L’étape ${n} donne deux molécules différentes : une voie ne se poursuit pas après elle.`,
+    /** @param {number} n */
+    shorter: (n) => `Votre voie est juste. Une voie en ${n} étapes existe aussi.`,
+    /** @param {number} n @param {string} text its conditions @param {string} reaction @param {string} names */
+    step: (n, text, reaction, names) => `Étape ${n} : ${text} (${reaction}) → ${names}.`,
   },
   // The Exercice mode: a series of molecules to name or to draw (naming/exercise.js).
   exercise: {

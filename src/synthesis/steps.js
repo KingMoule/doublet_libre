@@ -3,7 +3,7 @@ import * as M from '../model.js';
 import { fr } from '../i18n/fr.js';
 import { sameMolecule, toGraph } from '../naming/graph.js';
 import { label, parts } from '../mechanism/check.js';
-import { NET, acetylide, extension, familyOf, outcome } from '../mechanism/reactions.js';
+import { NET, acetylide, extension, familyOf, outcome, substitution } from '../mechanism/reactions.js';
 import { REACTIONS, electrophile, waysOf, written } from '../mechanism/generate.js';
 
 /**
@@ -36,9 +36,12 @@ export function kindOf(d) {
 /** Every way to act and its conditions: each reaction's, then the acetylide ion's forming and what it attacks. */
 function ways() {
   const A = fr.mechanism.acetylide;
+  // A step gives a product to go on with. An alkane's chlorination gives its major product among the others (53 % of
+  // 2-chloropentane, example 6.2): a mixture, unless all its H are alike (cyclohexane). A bromination is selective.
+  const mixture = (/** @type {M.Doc} */ d, /** @type {string} */ r, /** @type {string} */ x) => r === 'alkanehalogenation' && x === 'Cl' && (substitution(d, x)?.length ?? 0) > 1;
   /** @type {{over: string[], way: Way}[]} */
   const out = REACTIONS.filter((r) => !('extend' in NET[r])).flatMap((r) => waysOf(r).map(({ x, over }) => (
-    { over, way: { reaction: r, x, family: familyOf(r), make: (/** @type {M.Doc} */ d) => outcome(d, r, x || undefined) } })));
+    { over, way: { reaction: r, x, family: familyOf(r), make: (/** @type {M.Doc} */ d) => (mixture(d, r, x) ? null : outcome(d, r, x || undefined)) } })));
   out.push({ over: A.alone, way: { reaction: 'acetylide', x: '', family: 'alkyne', make: acetylide } });
   for (const by of /** @type {const} */ (['halide', 'carbonyl'])) for (const n of [1, 2, 3]) {
     const { name } = electrophile(by, n, 'Br');
@@ -60,19 +63,22 @@ export const STEPS = (() => {
 })();
 
 /**
- * What a step makes of a molecule: its different organic molecules, each a drawing of its own (CO₂ and H₂O left out;
- * two molecules alike are one: but-2-ène's two éthanal). Null when no way of the step acts on it: no reaction, or
- * products the course would not decide.
- * @param {M.Doc} d @param {Step} step @returns {M.Doc[] | null}
+ * A step taken on a molecule: the way that acted, and what it made: its different organic molecules, each a drawing
+ * of its own (CO₂ and H₂O left out; two molecules alike are one: but-2-ène's two éthanal). Null when no way of the
+ * step acts on it: no reaction, or products the course would not decide.
+ * @typedef {{step: Step, way: Way, docs: M.Doc[]}} Move
+ * @param {M.Doc} d @param {Step} step @returns {Move | null}
  */
-export function apply(d, step) {
+export function act(d, step) {
   const kind = kindOf(d);
   for (const way of step.ways) {
     const out = way.family === kind ? way.make(d) : null;
-    if (out) return molecules(out);
+    if (out) return { step, way, docs: molecules(out) };
   }
   return null;
 }
+/** What a step makes of a molecule, or null. @param {M.Doc} d @param {Step} step */
+export const apply = (d, step) => act(d, step)?.docs ?? null;
 
 /** The different organic molecules of a drawing, each alone in its own. @param {M.Doc} d */
 function molecules(d) {
@@ -96,21 +102,21 @@ const sketch = (g) => `${g.atoms.map((a) => a.el + a.charge).sort().join('')}|${
  * level, a molecule seen once. A step that gives two different molecules can end a route, not carry it on. Null
  * when no route of max steps or fewer gets there.
  * @param {M.Doc} start @param {M.Doc} target @param {number} [max]
- * @returns {{step: Step, docs: M.Doc[]}[] | null} each step with what it gives
+ * @returns {Move[] | null} each step with what it gives
  */
 export function route(start, target, max = 4) {
   const goal = toGraph(target);
   /** @type {Map<string, import('../naming/graph.js').Graph[]>} */
   const seen = new Map([[sketch(toGraph(start)), [toGraph(start)]]]);
-  /** @type {{doc: M.Doc, path: {step: Step, docs: M.Doc[]}[]}[]} */
+  /** @type {{doc: M.Doc, path: Move[]}[]} */
   let level = [{ doc: start, path: [] }];
   for (let depth = 1; depth <= max && level.length; depth++) {
     /** @type {typeof level} */
     const next = [];
     for (const { doc, path } of level) for (const step of STEPS) {
-      const docs = apply(doc, step);
-      if (!docs) continue;
-      const here = [...path, { step, docs }];
+      const move = act(doc, step);
+      if (!move) continue;
+      const here = [...path, move], { docs } = move;
       const gs = docs.map((m) => toGraph(m));
       if (gs.some((g) => sameMolecule(g, goal))) return here;
       if (gs.length !== 1) continue;
