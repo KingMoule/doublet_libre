@@ -65,15 +65,16 @@ export const STEPS = (() => {
 /**
  * A step taken on a molecule: the way that acted, and what it made: its different organic molecules, each a drawing
  * of its own (CO₂ and H₂O left out; two molecules alike are one: but-2-ène's two éthanal). Null when no way of the
- * step acts on it: no reaction, or products the course would not decide.
+ * step acts on it: no reaction, products the course would not decide, or nothing organic left (éthyne oxidized to
+ * CO₂ and H₂O).
  * @typedef {{step: Step, way: Way, docs: M.Doc[]}} Move
  * @param {M.Doc} d @param {Step} step @returns {Move | null}
  */
 export function act(d, step) {
   const kind = kindOf(d);
   for (const way of step.ways) {
-    const out = way.family === kind ? way.make(d) : null;
-    if (out) return { step, way, docs: molecules(out) };
+    const out = way.family === kind ? way.make(d) : null, docs = out ? molecules(out) : [];
+    if (docs.length) return { step, way, docs };
   }
   return null;
 }

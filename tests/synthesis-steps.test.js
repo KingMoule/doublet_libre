@@ -49,6 +49,10 @@ test('a step gives a product to go on with: a chlorination only when all the H a
   assert.deepEqual(made(drawn('C1CCCCC1'), 'Cl₂, hν ou Δ'), ['chlorocyclohexane']);
   assert.deepEqual(made(drawn('CC(C)(C)C'), 'Cl₂, hν ou Δ'), ['1-chloro-2,2-diméthylpropane']);
   assert.deepEqual(made(drawn('CC(C)C'), 'Br₂, hν ou Δ'), ['2-bromo-2-méthylpropane']);
+  // Éthyne or éthène burnt down to CO₂ and H₂O leaves no molecule to name: no step. Propène keeps its acid.
+  assert.equal(made(drawn('C#C'), 'KMnO₄ conc., H₃O⁺'), null);
+  assert.equal(made(drawn('C=C'), 'KMnO₄ conc., H₃O⁺'), null);
+  assert.deepEqual(made(drawn('CC=C'), 'KMnO₄ conc., H₃O⁺'), ['acide éthanoïque']);
 });
 
 test('the teacher’s map: each letter comes out of the engine (SPEC, Carte de l’enseignant)', () => {
