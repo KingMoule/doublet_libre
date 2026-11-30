@@ -99,8 +99,8 @@ test('the textbook’s syntheses, step by step (exemples 7.4 and 7.5): the chain
   assert.deepEqual(chain('C#C', ['NaNH₂, NH₃(l)', 'bromoéthane', 'H₂ (excès), Pt']).slice(1), ['but-1-yne', 'butane']);
   // The halide of exemple 7.5, made from éthyne.
   assert.deepEqual(chain('C#C', ['H₂, catalyseur de Lindlar', 'HBr']), ['éthène', 'bromoéthane']);
-  // Exemple 7.4, with a propyl in place of its isobutyl: Lindlar, then the acid hydration (Markovnikov).
-  assert.deepEqual(chain('C#C', ['NaNH₂, NH₃(l)', '1-bromopropane', 'H₂, catalyseur de Lindlar', 'H₂O, H₂SO₄']).slice(1), ['pent-1-yne', 'pent-1-ène', 'pentan-2-ol']);
+  // Exemple 7.4 as the textbook writes it: its isobutyl, then Lindlar and the acid hydration (Markovnikov).
+  assert.deepEqual(chain('C#C', ['NaNH₂, NH₃(l)', '1-bromo-2-méthylpropane', 'H₂, catalyseur de Lindlar', 'H₂O, H₂SO₄']).slice(1), ['4-méthylpent-1-yne', '4-méthylpent-1-ène', '4-méthylpentan-2-ol']);
   // Its dead end: the alkyne hydrated at once gives the ketone, which reacts with nothing here.
   const [ketone] = /** @type {M.Doc[]} */ (apply(drawn('CCCC#C'), step('H₂O, H₂SO₄, HgSO₄')));
   assert.equal(label(toGraph(ketone)), 'pentan-2-one');

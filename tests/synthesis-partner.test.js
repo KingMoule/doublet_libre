@@ -81,8 +81,9 @@ test('three steps take a partner drawn over the arrow, the rest of their conditi
 
 test('each partner a step names gives, drawn, the same molecule as that step: the two never part', () => {
   const named = STEPS.flatMap((s) => s.ways.filter((w) => w.partner).map((w) => ({ s, w })));
-  // Three halides and three carbonyls for the ion; seven electrophiles for the Grignard (water is not a partner).
-  assert.equal(named.length, 13);
+  // Four halides (the 1-bromo-2-méthylpropane of exemple 7.4 among them) and three carbonyls for the ion; seven
+  // electrophiles for the Grignard (water is not a partner).
+  assert.equal(named.length, 14);
   for (const { s, w } of named) {
     const from = w.family === 'ion' ? [ion('CC#C'), ion('CCC#C'), ion('C#C')] : [drawn('CCBr'), drawn('CC(Br)C'), drawn('CCCCCl')];
     for (const d of from) {

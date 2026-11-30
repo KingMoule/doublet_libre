@@ -740,17 +740,24 @@ function drawAlkyneHydration({ d, bent, a, short }) {
 /**
  * What an acetylide ion attacks, drawn as it meets it from the left: a primary halide of n carbons, its C–X carbon
  * first, X on its right (the SN2 comes from the other side), the rest of R above; or methanal, ethanal or propanone
- * (n carbons), O above, its R below; with the id of the carbon attacked, and its name.
- * @param {'halide' | 'carbonyl'} by @param {number} n @param {string} x
+ * (n carbons), O above, its R below; with the id of the carbon attacked, and its name. Branched, a methyl on the
+ * halide's second carbon (exemple 7.4), which only the syntheses take.
+ * @param {'halide' | 'carbonyl'} by @param {number} n @param {string} x @param {boolean} [branched]
  * @typedef {ReturnType<typeof electrophile>} Prey
  */
-export function electrophile(by, n, x) {
+export function electrophile(by, n, x, branched = false) {
   const e = M.emptyDoc();
   const c = M.addAtom(e, { x: 0, y: 0 });
   const hang = (/** @type {M.Atom} */ from, /** @type {{x: number, y: number}} */ p, el = 'C', /** @type {M.Bond['order']} */ order = 1) => { const t = M.addAtom(e, { element: el, ...p }); M.addBond(e, from.id, t.id, order); return t; };
   if (by === 'halide') {
     hang(c, { x: L, y: 0 }, x);
-    zigzag(c, 90, n - 1, L).reduce((/** @type {M.Atom} */ prev, p) => hang(prev, p), c);
+    const chain = [c];
+    for (const p of zigzag(c, 90, n - 1, L)) chain.push(hang(/** @type {M.Atom} */ (chain.at(-1)), p));
+    // Its second carbon's methyl (the 1-bromo-2-méthylpropane of exemple 7.4), where its two bonds leave room.
+    if (branched) {
+      const at = chain[1], taken = M.neighbors(e, at.id).map((id) => angleOf(sub(/** @type {M.Atom} */ (M.findAtom(e, id)), at)));
+      hang(at, add(at, fromAngle(nextBondAngle(taken), L)));
+    }
   } else {
     hang(c, fromAngle(90, L), 'O', 2);
     for (const deg of [-30, 210].slice(0, n - 1)) hang(c, fromAngle(deg, L));
