@@ -668,7 +668,11 @@ export function renderDoc(doc, opts = {}) {
   // A molecule marked as a teacher marks on paper (the teacher, 2026-11-30): a ✓ or a ✗ 8 beyond its top right
   // corner, its symbols' boxes included.
   for (const { ids, ok } of opts.marks ?? []) {
-    const boxes = ids.flatMap((id) => { const info = L.atoms.get(id); return !info ? [] : info.label ? [info.label.box] : [{ l: info.atom.x, r: info.atom.x, t: info.atom.y, b: info.atom.y }]; });
+    // A molecule's atoms, or a reaction arrow (an arrow to find, with its conditions).
+    const boxes = ids.flatMap((id) => {
+      const info = L.atoms.get(id), ra = doc.reactionArrows.find((r) => r.id === id);
+      return info ? [info.label ? info.label.box : { l: info.atom.x, r: info.atom.x, t: info.atom.y, b: info.atom.y }] : ra ? [reactionShape(ra).box] : [];
+    });
     if (!boxes.length) continue;
     const x = Math.max(...boxes.map((b) => b.r)) + 14, y = Math.min(...boxes.map((b) => b.t)) - 8;
     out += ok ? `<path class="tick" d="M${n2(x - 6)} ${n2(y)} L${n2(x - 2)} ${n2(y + 5)} L${n2(x + 7)} ${n2(y - 7)}"/>`

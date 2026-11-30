@@ -4,7 +4,8 @@ import * as M from '../src/model.js';
 import { fromSmiles, sameMolecule, toGraph } from '../src/naming/graph.js';
 import { label, parts } from '../src/mechanism/check.js';
 import { fr } from '../src/i18n/fr.js';
-import { anchorOf, drawMap, mapOf, nameOf, series } from '../src/synthesis/generate.js';
+import { anchorOf, drawMap, hide, labelOf, mapOf, nameOf, series } from '../src/synthesis/generate.js';
+import { STEPS } from '../src/synthesis/steps.js';
 import { answerMap, kept, revealLetter, solution } from '../src/synthesis/exercise.js';
 
 // Phase 33: the puzzle (SPEC, Voies de synthèse et casse-têtes): a map of reactions, its letters to find.
@@ -126,6 +127,36 @@ test('one letter at a time (SPEC): Vérifier judges it alone; its answer, shown,
   assert.deepEqual([answerMap(item, both, 'G + H').verdict, both.texts.filter((t) => t.text === '+').length], ['right', 1]);
 });
 
+test('an arrow to find (SPEC): its conditions hidden, the molecule after it drawn; any conditions that give it are right', () => {
+  // The teacher, 2026-11-30: a map hides one or two arrows' conditions, the letters still the most of what to find.
+  const item = hide(teacher(), [4]), E = item.spots[4], label = labelOf(E);
+  // E, propène by Lindlar, hidden: no letter of its own, the others named again in reading order.
+  assert.deepEqual([E.hidden, item.spots.map((s) => s.letters), label], [true, ['A', 'B', 'C', 'D', '', 'E', 'F + G'], 'Flèche → propène']);
+  const given = drawMap(item), id = given.reactionArrows[4].id;
+  assert.deepEqual([given.reactionArrows[4].above, given.reactionArrows[4].below], ['?', '']);
+  assert.deepEqual(given.texts.map((t) => t.text).filter((t) => t !== '+').sort(), ['A', 'B', 'C', 'D', 'E', 'F + G']);
+  // Propène drawn after it: given, nothing for the student to draw there.
+  assert.equal(answerMap(item, given).verdict, 'empty');
+  /** The arrow answered with a step's conditions ('' for none), checked alone. @param {string} text */
+  const one = (text) => {
+    const d = drawMap(item), s = STEPS.find((x) => x.text === text);
+    if (s) Object.assign(d.reactionArrows[4], { above: s.over[0], below: s.over[1] });
+    const a = answerMap(item, d, label);
+    return [a.verdict, a.lines, (a.marks ?? []).map((m) => `${m.ok ? '✓' : '✗'} ${m.ids.join()}`)];
+  };
+  // Lindlar, the generator's, and Na in NH₃ both give propène; HBr does not; none chosen.
+  assert.deepEqual(one('H₂, catalyseur de Lindlar'), ['right', [], [`✓ ${id}`]]);
+  assert.deepEqual(one('Na(s), NH₃(l)'), ['right', [], [`✓ ${id}`]]);
+  assert.deepEqual(one('HBr'), ['wrong', [S.wrongArrow(label)], [`✗ ${id}`]]);
+  assert.deepEqual(one(''), ['wrong', [S.chooseArrow(label)], []]);
+  // Its answer shown: the generator's conditions written on it.
+  assert.equal(answerMap(item, revealLetter(item, drawMap(item), label), label).verdict, 'right');
+  // The solution right, with a line for the arrow.
+  const sol = solution(item);
+  assert.equal(answerMap(item, sol.doc).verdict, 'right');
+  assert.ok(sol.steps.includes(S.arrowLine(label, 'H₂, catalyseur de Lindlar', fr.mechanism.reactions.alkynelindlar)), sol.steps.join('\n'));
+});
+
 test('a letter checked right keeps its ✓ while it stays as it was: it is not to change (SPEC)', () => {
   // The teacher, 2026-11-30: the ✓ of a letter checked alone stays when the next one is checked.
   const item = teacher(), doc = filled(item, { D: RIGHT.D, C: ['CCC(O)C'] });
@@ -233,6 +264,12 @@ test('seeds 1 to 40: no series of maps crashes, and a series comes fast', () => 
     assert.equal(items.length, 5, `seed ${seed}`);
     // Every molecule of a map has a name: a line of the solution, or of a wrong letter, says it.
     for (const item of items) for (const spot of item.spots) assert.ok(spot.move.docs.every((d) => label(toGraph(d))), `seed ${seed}, ${item.from}: ${spot.letters}`);
+    // One or two arrows to find, the letters more than twice as many; each of one molecule, no partner drawn.
+    for (const item of items) {
+      const hidden = item.spots.filter((s) => s.hidden), letters = item.spots.filter((s) => !s.hidden).reduce((n, s) => n + s.move.docs.length, 0);
+      assert.ok(hidden.length >= 1 && hidden.length <= 2 && letters > 2 * hidden.length, `seed ${seed}, ${item.from}: ${hidden.length} arrows, ${letters} letters`);
+      assert.ok(hidden.every((s) => s.move.docs.length === 1 && !s.move.way.partner), `seed ${seed}, ${item.from}`);
+    }
     crowded += items.filter((item) => against(solution(item).doc)).length;
   }
   const each = (Date.now() - t0) / 40;

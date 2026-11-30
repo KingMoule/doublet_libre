@@ -112,9 +112,10 @@ function routes(seed, count) {
  * A map of reactions (a casse-tête, as the teacher's: SPEC, Carte de l'enseignant): a start, arrows that carry their
  * conditions, and at the end of each a letter to find; some letters go on, some molecules have two arrows.
  * @typedef {'right' | 'down' | 'left'} Dir
- * @typedef {{letters: string, parent: number, dir: Dir, move: Move, col: number, row: number}} Spot
+ * @typedef {{letters: string, parent: number, dir: Dir, move: Move, col: number, row: number, hidden?: boolean}} Spot
  *   letters: A, or « G + H » for two molecules; parent: the spot its arrow comes from (−1: the start); dir: which way
- *   that arrow goes; move: the step taken, with what it gives; col, row: its place on the grid, the start at 0, 0
+ *   that arrow goes; move: the step taken, with what it gives; col, row: its place on the grid, the start at 0, 0;
+ *   hidden: its arrow's conditions to find, its molecule given (no letter)
  * @typedef {{start: M.Doc, from: string, spots: Spot[]}} MapItem its spots in reading order, A first
  */
 
@@ -333,8 +334,9 @@ export function roomOf(item) {
  * A map drawn: the start, each arrow with its conditions, each letter at its place; filled (the solution), each
  * molecule at its place, two side by side with a + between, and the letter moved up to its left corner. A Grignard's
  * oxirane or ester is drawn at 3/4 over its arrow, or left of an arrow down, the rest of its conditions written
- * (SPEC, Réactifs de Grignard); the partners come right after the start, so that their atoms are the same in the map
- * and in its solution, what answerMap leaves out as given.
+ * (SPEC, Réactifs de Grignard). An arrow to find carries « ? » (its conditions, filled), its molecule drawn, no
+ * letter. The partners and those molecules come right after the start, so that their atoms are the same in the map
+ * and in its solution, what answerMap leaves out as given. Arrow k is spot k's.
  * @param {MapItem} item @param {boolean} [filled]
  */
 export function drawMap(item, filled = false) {
@@ -347,11 +349,13 @@ export function drawMap(item, filled = false) {
     const w = Math.max(...partner.atoms.map((t) => t.x)) - Math.min(...partner.atoms.map((t) => t.x));
     centred(doc, [partner], spot.dir === 'down' ? { x: from.x - w / 2 - 24, y: (from.y + at.y) / 2 } : { x: (from.x + at.x) / 2, y: from.y - 45 });
   }
+  for (const spot of item.spots.filter((s) => s.hidden)) centred(doc, spot.move.docs, anchorOf(spot));
   for (const spot of item.spots) {
     const at = anchorOf(spot), from = spot.parent < 0 ? { x: 0, y: 0 } : anchorOf(item.spots[spot.parent]);
-    const [above, below] = drawn(spot) ? ['', fr.synthesis.partners.grignard.over[1]] : spot.move.step.over, s = spot.dir === 'left' ? -1 : 1;
+    const [above, below] = drawn(spot) ? ['', fr.synthesis.partners.grignard.over[1]] : spot.hidden && !filled ? ['?', ''] : spot.move.step.over, s = spot.dir === 'left' ? -1 : 1;
     if (spot.dir === 'down') M.addReactionArrow(doc, { x1: from.x, y1: from.y + UNDER, x2: at.x, y2: at.y - UNDER, kind: 'forward', above, below });
     else M.addReactionArrow(doc, { x1: from.x + s * BESIDE, y1: from.y, x2: at.x - s * BESIDE, y2: at.y, kind: 'forward', above, below });
+    if (spot.hidden) continue;
     const size = filled ? centred(doc, spot.move.docs, at) : null;
     M.addText(doc, { x: at.x - (size ? size.w / 2 + 10 : 0), y: at.y - (size ? size.h / 2 + 22 : 0), text: spot.letters });
   }
@@ -407,7 +411,33 @@ function maps(seed, count) {
     if (made.length) add(/** @type {[number, Dir]} */ (free.find((f) => f[0] === 0 && f[1] === 'right') ?? free[0]));
     while (letters < wanted && free.length) add(pick(free));
     const item = letters >= 5 && edges.some((e, i) => edges.some((f, j) => j > i && f[0] === e[0])) ? mapOf(start, edges) : null;
-    if (item) items.push(item);
+    if (!item) continue;
+    // One or two arrows to find (the teacher, 2026-11-30): of one molecule, no partner drawn; the letters left more
+    // than twice as many.
+    const can = item.spots.flatMap((s, i) => (s.move.docs.length === 1 && !s.move.way.partner ? [i] : []));
+    const two = r() < 0.5 && can.length >= 2 && letters - 2 > 4 ? 2 : 1;
+    const chosen = [];
+    while (chosen.length < Math.min(two, can.length)) { const i = pick(can.filter((c) => !chosen.includes(c))); chosen.push(i); }
+    if (chosen.length && letters - chosen.length > 2 * chosen.length) items.push(hide(item, chosen));
   }
   return items;
 }
+
+/**
+ * A map with arrows to find (SPEC, Casse-tête): those spots' conditions hidden, their molecules drawn and given, no
+ * letter of their own; the other letters named again in reading order, A first.
+ * @param {MapItem} item @param {number[]} indices
+ * @returns {MapItem}
+ */
+export function hide(item, indices) {
+  let n = 0;
+  const letter = () => String.fromCharCode(65 + n++);
+  return { ...item, spots: item.spots.map((s, i) => (indices.includes(i) ? { ...s, letters: '', hidden: true } : { ...s, letters: s.move.docs.map(letter).join(' + ') })) };
+}
+
+/**
+ * What a spot is called: its letters, or an arrow to find by the molecule drawn after it, which is given and tells
+ * nothing (« Flèche → propène »).
+ * @param {MapItem['spots'][number]} spot
+ */
+export const labelOf = (spot) => (spot.hidden ? fr.synthesis.hiddenArrow(nameOf(spot.move.docs[0])) : spot.letters);

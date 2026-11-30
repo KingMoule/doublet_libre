@@ -5,7 +5,7 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
 import { label, parts, sameSet } from '../mechanism/check.js';
 import { eliminates } from '../mechanism/reactions.js';
 import { STEPS, act, kindOf } from './steps.js';
-import { anchorOf, centred, drawMap, drawRoute, inCells, nameOf } from './generate.js';
+import { anchorOf, centred, drawMap, drawRoute, inCells, labelOf, nameOf } from './generate.js';
 
 /**
  * The syntheses corrected (SPEC, Voies de synthèse et casse-têtes): the engine takes each step from what the student
@@ -93,10 +93,20 @@ function placed(item, doc) {
   for (const m of drawn) {
     const atoms = m.ids.map((id) => /** @type {M.Atom} */ (M.findAtom(doc, id)));
     const x = atoms.reduce((s, t) => s + t.x, 0) / atoms.length, y = atoms.reduce((s, t) => s + t.y, 0) / atoms.length;
-    const far = item.spots.map((spot) => Math.hypot(anchorOf(spot).x - x, anchorOf(spot).y - y));
+    // Only the places of letters: an arrow to find has its molecule given.
+    const far = item.spots.map((spot) => (spot.hidden ? Infinity : Math.hypot(anchorOf(spot).x - x, anchorOf(spot).y - y)));
     by[far.indexOf(Math.min(...far))].push(m);
   }
   return { drawn, by };
+}
+
+/**
+ * What an arrow to find is answered with: the step written over and under it (arrow k is spot k's, drawMap), or null.
+ * @param {M.Doc} doc @param {number} i
+ */
+function stepOver(doc, i) {
+  const a = doc.reactionArrows[i];
+  return (a && STEPS.find((s) => !s.drawn && s.over[0] === a.above && s.over[1] === a.below)) ?? null;
 }
 
 /**
@@ -105,19 +115,32 @@ function placed(item, doc) {
  * molecules its arrow gives, two in any order. A wrong letter is named with what is drawn there, its molecules marked
  * ✗ (a right one's ✓, as a teacher marks on paper); a missing one is told. A wrong letter that is what its arrow gives
  * from the student's own letter before it, itself wrong, says so, unmarked: a mistake carried forward, as on paper.
- * Empty with nothing drawn, all the letters asked.
- * @param {MapItem} item @param {M.Doc} doc @param {string} [letters] one letter's, « G + H » for two
+ * An arrow to find (SPEC) is right when the conditions written on it give, from the molecule before it as it truly is,
+ * the one drawn after it: any that do, not only the generator's; its ✓ or ✗ by the arrow. Empty with nothing drawn
+ * nor chosen, all the letters asked.
+ * @param {MapItem} item @param {M.Doc} doc @param {string} [letters] one letter's, « G + H » for two, or an arrow's label
  * @returns {import('../mechanism/exercise.js').Answer}
  */
 export function answerMap(item, doc, letters = '') {
   const { drawn, by } = placed(item, doc);
-  if (!drawn.length && !letters) return { verdict: 'empty', title: S.drawLetters, lines: [], ids: [] };
+  const chosen = item.spots.some((s, i) => s.hidden && stepOver(doc, i));
+  if (!drawn.length && !chosen && !letters) return { verdict: 'empty', title: S.drawLetters, lines: [], ids: [] };
   /** @type {string[]} */ const lines = [];
   /** @type {{ids: string[], ok: boolean}[]} */ const marks = [];
   /** The letters drawn but not right, a mistake carried forward among them: every letter is judged, one alone told. @type {Set<number>} */
   const off = new Set();
   item.spots.forEach((spot, i) => {
-    const told = !letters || spot.letters === letters;
+    const told = !letters || labelOf(spot) === letters;
+    if (spot.hidden) {
+      if (!told) return;
+      const step = stepOver(doc, i), name = labelOf(spot), arrow = doc.reactionArrows[i];
+      const before = spot.parent < 0 ? item.start : item.spots[spot.parent].move.docs[0];
+      const gives = step ? act(before, step) : null;
+      if (!step) lines.push(S.chooseArrow(name));
+      else if (gives?.docs.some((d) => sameMolecule(toGraph(d), toGraph(spot.move.docs[0])))) marks.push({ ids: [arrow.id], ok: true });
+      else { lines.push(S.wrongArrow(name)); marks.push({ ids: [arrow.id], ok: false }); }
+      return;
+    }
     const mine = by[i], gs = mine.map((m) => m.g);
     if (!mine.length) { if (told) lines.push(S.missing(spot.letters)); return; }
     if (sameSet(gs, spot.move.docs.map((d) => toGraph(d)))) { if (told) marks.push(...mine.map((m) => ({ ids: m.ids, ok: true }))); return; }
@@ -148,8 +171,14 @@ export function kept(item, doc, letters) {
  * @param {MapItem} item @param {M.Doc} doc @param {string} letters
  */
 export function revealLetter(item, doc, letters) {
-  const i = item.spots.findIndex((s) => s.letters === letters), next = structuredClone(doc);
+  const i = item.spots.findIndex((s) => labelOf(s) === letters), next = structuredClone(doc);
   if (i < 0) return next;
+  // An arrow to find: the generator's conditions written on it.
+  if (item.spots[i].hidden) {
+    const [above, below] = item.spots[i].move.step.over;
+    if (next.reactionArrows[i]) Object.assign(next.reactionArrows[i], { above, below });
+    return next;
+  }
   for (const m of placed(item, doc).by[i]) for (const id of m.ids) M.removeAtom(next, id);
   for (const t of [...next.texts]) if (t.text === letters) M.removeText(next, t.id);
   centred(next, item.spots[i].move.docs, anchorOf(item.spots[i]));
@@ -163,6 +192,6 @@ export function revealLetter(item, doc, letters) {
  */
 export function solution(item) {
   const R = /** @type {Record<string, string>} */ (fr.mechanism.reactions);
-  if ('spots' in item) return { doc: drawMap(item, true), steps: item.spots.map((spot) => S.letter(spot.letters, names(spot.move), R[spot.move.way.reaction])) };
+  if ('spots' in item) return { doc: drawMap(item, true), steps: item.spots.map((spot) => (spot.hidden ? S.arrowLine(labelOf(spot), spot.move.step.text, R[spot.move.way.reaction]) : S.letter(spot.letters, names(spot.move), R[spot.move.way.reaction]))) };
   return { doc: drawRoute(item.start, item.route), steps: item.route.map((move) => S.step(move.step.text, R[move.way.reaction], names(move))) };
 }

@@ -1034,11 +1034,17 @@ export const fr = {
     // A map (a casse-tête): what it starts from, what to do, and how the recap says it.
     /** @param {string} from */ mapTarget: (from) => `Carte de réactions : ${from}`,
     // As on paper: the letter is where its molecule goes (SPEC, Casse-tête).
-    mapPrompt: 'Remplacez chaque lettre par sa molécule : effacez-la avec la Gomme, puis dessinez à sa place. Deux lettres jointes par un + : deux molécules côte à côte.',
+    mapPrompt: 'Remplacez chaque lettre par sa molécule : effacez-la avec la Gomme, puis dessinez à sa place. Deux lettres jointes par un + : deux molécules côte à côte. Une flèche « ? » : touchez-la et choisissez ses conditions.',
     mapHelp: 'Chaque flèche porte ses conditions. Dessinez avec les outils Chaîne, Cycle, Liaison et Atome ; le − d’un ion se pose avec l’outil Charge, réglé sur − dans sa petite fenêtre. Vérifier et Solution valent pour la lettre choisie, ou pour toutes.',
     // One letter at a time (SPEC): the menu over Vérifier and Solution.
     letterLabel: 'Lettre',
     allLetters: 'Toutes',
+    // An arrow to find (SPEC, Casse-tête): called by the molecule drawn after it, given.
+    /** @param {string} name */ hiddenArrow: (name) => `Flèche → ${name}`,
+    /** @param {string} label */ chooseArrow: (label) => `${label} : touchez la flèche et choisissez ses conditions.`,
+    /** @param {string} label */ wrongArrow: (label) => `${label} : ces conditions ne donnent pas cette molécule.`,
+    /** @param {string} label @param {string} text @param {string} reaction a line of the solution */
+    arrowLine: (label, text, reaction) => `${label} : ${text}. Réaction : ${reaction}.`,
     /** @param {number} n */ letters: (n) => `${n} lettres`,
   },
   // The Exercice mode: a series of molecules to name or to draw (naming/exercise.js).
