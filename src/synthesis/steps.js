@@ -47,6 +47,9 @@ function ways() {
   // HCl and HI add to an alkene as HBr does (figure 7.6). The Réactifs style of the mechanisms writes the bromide
   // alone; a route's menu offers HCl and HI for the alcohols, and they must act on an alkene too (reported 2026-11-30).
   for (const x of ['Cl', 'I']) out.push({ over: [`H${x}`, ''], way: { reaction: 'hx', x, family: familyOf('hx'), make: (/** @type {M.Doc} */ d) => outcome(d, 'hx', x) } });
+  // Cl₂ as Br₂ on an alkene (7.4), as the mechanisms take them in turn; not on an alkyne, where it goes through a
+  // carbocation at once (p. 346).
+  out.push({ over: ['Cl₂', 'CH₂Cl₂'], way: { reaction: 'halogenation', x: 'Cl', family: familyOf('halogenation'), make: (/** @type {M.Doc} */ d) => outcome(d, 'halogenation', 'Cl') } });
   out.push({ over: A.alone, way: { reaction: 'acetylide', x: '', family: 'alkyne', make: acetylide } });
   for (const by of /** @type {const} */ (['halide', 'carbonyl'])) for (const n of [1, 2, 3]) {
     const { name, doc } = electrophile(by, n, 'Br');
