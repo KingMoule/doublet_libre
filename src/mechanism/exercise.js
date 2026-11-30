@@ -132,6 +132,8 @@ export function solution(item) {
           : reaction === 'alkynehydration' ? (short ? [S.alkynehydration.product(product)] : [S.alkynehydration.first(cation), S.alkynehydration.second(product)])
           : reaction === 'alkynealkylation' ? (short ? [S.acetylide.halide(product)] : [S.acetylide.ion(), S.acetylide.sn2(product)])
           : reaction === 'alkynecarbonyl' ? (short ? [S.acetylide.carbonyl(product)] : [S.acetylide.ion(), S.acetylide.addition(), S.acetylide.protonation(product)])
+          // NH₃ in excess: the SN2, then the ammonium ion's H to NH₃ again (exemple 9.2).
+          : reaction === 'sn2' && x === 'NH3' ? (short ? [S.halide.ammoniaProduct(product)] : [S.halide.ammonia, S.halide.ammoniaBase(product), S.halide.inversion])
           : reaction === 'sn2' ? (short ? [S.halide.sn2Product(X.halide.ion[x], product)] : [S.halide.sn2(X.halide.ion[x], product), S.halide.inversion])
           : reaction === 'sn1' ? (short ? [S.halide.sn1Product(X.halide.sn1[x], product)]
             : [S.halide.ionization(cation), S.halide.attack(X.halide.sn1[x]), S.halide.base(X.halide.sn1[x], product), S.halide.racemic])

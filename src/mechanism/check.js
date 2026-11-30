@@ -143,12 +143,13 @@ function species(doc, ids, ans, wantIds, k, fixed = [], optional = []) {
 /** A lone halogen, oxygen or nitrogen by what it is with its H: HBr, Br⁻, H₂O, H₃O⁺, HO⁻, NH₂⁻. */
 const ALONE = /** @type {Record<string, Record<number, string>>} */ ({
   O: { [-1]: 'HO⁻', 0: 'H₂O', 1: 'H₃O⁺' },
-  N: { [-1]: 'NH₂⁻', 0: 'NH₃' },
+  N: { [-1]: 'NH₂⁻', 0: 'NH₃', 1: 'NH₄⁺' },
+  S: { [-1]: 'HS⁻', 0: 'H₂S' },
   ...Object.fromEntries(HALOGENS.map((x) => [x, { [-1]: `${x}⁻`, 0: `H${x}` }])),
 });
 
 /** Species by their formula (and • for a radical): CO₂, and those of a generic R (figure 7.12). */
-const FORMULAS = /** @type {Record<string, string>} */ ({ COO0: 'CO₂', OORR0: 'ROOR', OR0: 'ROH', 'OR0•': 'RO•', 'CO-1': 'CH₃O⁻', 'CCO-1': 'CH₃CH₂O⁻' });
+const FORMULAS = /** @type {Record<string, string>} */ ({ COO0: 'CO₂', OORR0: 'ROOR', OR0: 'ROH', 'OR0•': 'RO•', 'CO-1': 'CH₃O⁻', 'CCO-1': 'CH₃CH₂O⁻', 'CN-1': 'CN⁻' });
 
 /**
  * How a species is called in a message: HBr, Br⁻, Br•, H₂O, H₃O⁺, CO₂, RO•, or its name; what it is when the namer

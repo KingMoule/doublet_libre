@@ -8,7 +8,9 @@ const signed = (q) => (q > 0 ? `+${q}` : q < 0 ? `−${-q}` : '0');
 /** French plural: 0 and 1 take the singular. @param {number} n @param {string} one @param {string} [many] */
 const count = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 /** In mechanism messages: an atom with its article, and the group a product carries (Markovnikov). @type {Record<string, string>} */
-const ELEMENTS = { Cl: 'le chlore', Br: 'le brome', I: 'l’iode', O: 'l’oxygène', C: 'le carbone' };
+const ELEMENTS = { Cl: 'le chlore', Br: 'le brome', I: 'l’iode', O: 'l’oxygène', C: 'le carbone', N: 'l’azote' };
+/** The ion a base takes an H from: an SN1's oxonium (figure 9.11), the ammonium ion of NH₃ (exemple 9.2). @param {string} [reaction] */
+const ONIUM = (reaction) => (reaction === 'sn2' ? 'l’ion alkylammonium' : 'l’ion oxonium');
 /** @type {Record<string, string>} */
 const GROUPS = { Cl: 'Le Cl', Br: 'Le Br', I: 'L’I', O: 'Le groupe OH' };
 /** « de Cl• », « du radical », « d’éthanol » (a formula, H₂O, keeps « de »). @param {string} s */
@@ -17,9 +19,11 @@ const de = (s) => (s.startsWith('un ') ? `du ${s.slice(3)}` : /^[aeiouyéèêâ�
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 /** The four paths of a halide (table 9.11). @type {Record<string, string>} */
 const PATHS = { sn2: 'SN2', sn1: 'SN1', e2: 'E2', e1: 'E1' };
+// The strong nucleophiles that are weak bases, which make an SN2 on a secondary halide too (table 9.11).
+const WEAK_BASES = /** @type {Record<string, string>} */ ({ I: 'I⁻', SH: 'HS⁻', CN: 'CN⁻' });
 /** The line of table 9.11 that gives a path, its nucleophile said for an SN2. @param {string} path @param {string} x */
 const ROW = (path, x) => ({
-  sn2: x === 'I' ? 'Nucléophile fort mais peu basique (I⁻), solvant aprotique, basse température : SN2 (tableau 9.11).' : 'Composé primaire, nucléophile fort et peu encombré, solvant aprotique, basse température : SN2 (tableau 9.11).',
+  sn2: WEAK_BASES[x] ? `Nucléophile fort mais peu basique (${WEAK_BASES[x]}), solvant aprotique, basse température : SN2 (tableau 9.11).` : 'Composé primaire, nucléophile fort et peu encombré, solvant aprotique, basse température : SN2 (tableau 9.11).',
   e2: 'Base forte, température élevée : l’élimination en une seule étape, E2 (tableau 9.11).',
   sn1: 'Nucléophile faible, le solvant polaire protique, basse température : le carbocation, puis la substitution, SN1 (tableau 9.11).',
   e1: 'Base faible, le solvant polaire protique, température élevée : le carbocation, puis l’élimination, E1 (tableau 9.11).',
@@ -217,7 +221,7 @@ export const fr = {
       'Mécanismes, stéréo sur un cycle : H₂, l’hydroboration et KMnO₄ dilué s’additionnent du même côté (syn), X₂ de part et d’autre (anti). Montrez-le par des coins pleins et hachés (outil Liaison), le cycle à plat ; un seul énantiomère suffit. Simple sur un coin le rend simple.',
       'Mécanismes, alcynes réduits à moitié : le catalyseur de Lindlar donne l’alcène cis, Na dans NH₃ l’alcène trans (figure 7.37), nommés (Z) ou (E) ; la géométrie de l’alcène est corrigée, comme celle du dibromoalcène de Br₂ à 1 éq.',
       'Mécanismes, alcanes : l’halogénation radicalaire (chapitre 6), Cl₂ et Br₂ en alternance, en demi-flèches sur trois lignes (amorçage, propagation). Dessinez le produit majoritaire : la chloration compte chaque sorte de H (nombre × vitesse 1,0 ; 3,8 ; 5,0), la bromation passe par le radical le plus stable ; un produit minoritaire a son retour, et la solution donne les pourcentages.',
-      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻ ou I⁻) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (tableau 9.11), puis dessiner le produit. La déshydrohalogénation double donne l’alcyne (NaNH₂ en excès), et les réactifs de Grignard l’alcane, l’alcool ou l’acide (H₂O, un aldéhyde, une cétone, l’oxirane, CO₂, un ester), en réactions globales.',
+      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻, I⁻, CN⁻ ou HS⁻ ; NH₃ en excès en deux, par l’ion alkylammonium) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (tableau 9.11), puis dessiner le produit. La déshydrohalogénation double donne l’alcyne (NaNH₂ en excès), et les réactifs de Grignard l’alcane, l’alcool ou l’acide (H₂O, un aldéhyde, une cétone, l’oxirane, CO₂, un ester), en réactions globales.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -487,12 +491,14 @@ export const fr = {
     // The substitutions of a halide (chapter 9), by nucleophile: an SN2's reagent, Na⁺ left out of the drawing, and its
     // polar aprotic solvent (tables 9.2 and 9.9); an SN1's polar protic solvent, its nucleophile (figure 9.11).
     halide: {
-      sn2: /** @type {Record<string, [string, string]>} */ ({ OH: ['NaOH', 'DMSO'], OCH3: ['CH₃ONa', 'DMF'], OCH2CH3: ['CH₃CH₂ONa', 'DMF'], I: ['NaI', 'acétone'] }),
+      // NH₃ in excess has no solvent written (table 12.7).
+      sn2: /** @type {Record<string, [string, string]>} */ ({ OH: ['NaOH', 'DMSO'], OCH3: ['CH₃ONa', 'DMF'], OCH2CH3: ['CH₃CH₂ONa', 'DMF'], I: ['NaI', 'acétone'],
+        CN: ['NaCN', 'DMSO'], SH: ['NaSH', 'DMF'], NH3: ['NH₃ (excès)', ''] }),
       sn1: /** @type {Record<string, string>} */ ({ OH: 'H₂O', OCH3: 'CH₃OH', OCH2CH3: 'CH₃CH₂OH' }),
       // An E2's strong base, not crowded, and what is written over the arrow (figure 9.17, exercise 9.21).
       e2: /** @type {Record<string, [string, string]>} */ ({ OH: ['NaOH', 'Δ'], OCH2CH3: ['CH₃CH₂ONa', 'CH₃CH₂OH, Δ'] }),
       // An SN2's nucleophile or an E2's base, as the solution names it.
-      ion: /** @type {Record<string, string>} */ ({ OH: 'HO⁻', OCH3: 'CH₃O⁻', OCH2CH3: 'CH₃CH₂O⁻', I: 'I⁻' }),
+      ion: /** @type {Record<string, string>} */ ({ OH: 'HO⁻', OCH3: 'CH₃O⁻', OCH2CH3: 'CH₃CH₂O⁻', I: 'I⁻', CN: 'CN⁻', SH: 'HS⁻', NH3: 'NH₃' }),
     },
     // The two lines of two HX or two Br₂ on an alkyne (figure 7.35).
     additions: ['Première addition', 'Deuxième addition'],
@@ -615,6 +621,12 @@ export const fr = {
         sn2Product: (nu, product) => `${nu} remplace l’halogène en une seule étape (SN2). Produit : ${product}.`,
         /** @param {string} solvent @param {string} product */
         sn1Product: (solvent, product) => `${solvent}, le solvant, remplace l’halogène, par un carbocation (SN1). Produit : ${product}.`,
+        // NH₃ in excess (exemple 9.2, table 12.7): an SN2, then NH₃ again, the base, takes an H of the ammonium ion.
+        ammonia: 'Étape 1 (SN2) : NH₃ attaque, par le doublet de son azote, le carbone lié à l’halogène, du côté opposé à l’halogène ; en même temps, la liaison C–X se rompt vers l’halogène. Il se forme un ion alkylammonium, chargé positivement.',
+        /** @param {string} product */
+        ammoniaBase: (product) => `Étape 2 : une autre molécule de NH₃, en excès, comme base, arrache un H de l’ion alkylammonium : il reste l’amine, et NH₄⁺. Produit : ${product}.`,
+        /** @param {string} product */
+        ammoniaProduct: (product) => `NH₃ remplace l’halogène (SN2), puis une autre molécule de NH₃, en excès, arrache un H de l’ion alkylammonium. Produit : ${product}.`,
         // The eliminations (figures 9.17 and 9.23), then Zaïtsev's rule, and Hofmann's, not asked (figure 9.18).
         /** @param {string} base @param {string} product */
         e2: (base, product) => `En une seule étape (E2) : ${base}, une base forte, arrache un H d’un carbone β, voisin du carbone lié à l’halogène ; la liaison C–H devient la liaison π de l’alcène et, en même temps, la liaison C–X se rompt vers l’halogène. Produit majoritaire : ${product}.`,
@@ -799,7 +811,8 @@ export const fr = {
         /** @param {{el: string, bond: string}} p */
         leaving: ({ el, bond }) => { const [first] = bond.split('–'); return `Il manque la flèche de la liaison ${bond} vers ${ELEMENTS[el] ?? el} : sans elle, le ${first} aurait ${first === 'C' ? 'cinq' : 'deux'} liaisons.`; },
         /** @param {{source: string}} p */ attack: ({ source }) => `Il manque la flèche d’un doublet ${de(source)} vers le carbocation.`,
-        /** @param {{source: string}} p */ base: ({ source }) => `Il manque la flèche d’un doublet ${de(source)} (la base, le solvant) vers un H de l’ion oxonium.`,
+        /** @param {{source: string, reaction?: string}} p */
+        base: ({ source, reaction }) => `Il manque la flèche d’un doublet ${de(source)} (la base${reaction === 'sn2' ? '' : ', le solvant'}) vers un H de ${ONIUM(reaction)}.`,
         // The tautomerism, as the course draws it, in one molecule: the π bond takes the H of the OH, the O–H
         // bond forms the C=O.
         enol: () => 'Il manque la flèche du doublet π vers le H du groupe OH : dans la même molécule, ce H passe sur le carbone de la double liaison qui ne porte pas le OH.',
@@ -842,7 +855,7 @@ export const fr = {
         /** @param {{el: string, bond: string}} p */
         leaving: ({ el, bond }) => { const [first, second] = bond.split('–'); return first === second ? `Les électrons de la liaison ${bond} partent avec le ${el} le plus éloigné (δ−).` : `Les électrons de la liaison ${bond} partent avec ${ELEMENTS[el] ?? el}, plus électronégatif.`; },
         /** @param {{source: string}} p */ attack: ({ source }) => `${cap(source)} attaque le carbone qui porte la charge +.`,
-        /** @param {{source: string}} p */ base: ({ source }) => `${cap(source)}, la base, arrache un H de l’ion oxonium : sa flèche pointe vers ce H.`,
+        /** @param {{source: string, reaction?: string}} p */ base: ({ source, reaction }) => `${cap(source)}, la base, arrache un H de ${ONIUM(reaction)} : sa flèche pointe vers ce H.`,
         enol: () => 'Le doublet π attaque le H du groupe OH de la même molécule : ce H se lie au carbone de la double liaison qui ne porte pas le OH.',
         carbonyl: () => 'Les électrons de la liaison O–H forment la double liaison C=O : la flèche pointe vers la liaison C–O.',
         /** @param {{source: string}} p */ deprotonation: ({ source }) => `${cap(source)}, une base forte, arrache le H de la triple liaison, le plus acide : sa flèche pointe vers ce H.`,

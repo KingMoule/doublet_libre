@@ -145,8 +145,9 @@ export function substitution(d, x) {
 }
 
 // What each nucleophile puts in place of X, from the atom bonded to the carbon (tables 9.2 and 9.3): HO⁻ or H₂O an
-// OH, CH₃O⁻ or CH₃OH a methoxy, CH₃CH₂O⁻ or CH₃CH₂OH an ethoxy, I⁻ an iodo.
-const NUCLEOPHILES = /** @type {Record<string, string[]>} */ ({ OH: ['O'], OCH3: ['O', 'C'], OCH2CH3: ['O', 'C', 'C'], I: ['I'] });
+// OH, CH₃O⁻ or CH₃OH a methoxy, CH₃CH₂O⁻ or CH₃CH₂OH an ethoxy, I⁻ an iodo, CN⁻ a nitrile (its N by a triple bond),
+// HS⁻ a thiol's SH, NH₃ an amine's NH₂ once the ammonium ion has lost its H (exemple 9.2).
+const NUCLEOPHILES = /** @type {Record<string, string[]>} */ ({ OH: ['O'], OCH3: ['O', 'C'], OCH2CH3: ['O', 'C', 'C'], I: ['I'], CN: ['C', 'N'], SH: ['S'], NH3: ['N'] });
 
 /**
  * Where a halide reacts: its X and the carbon of X, with that carbon's class (its number of carbons, n). Null unless
@@ -167,16 +168,20 @@ const cationic = (d, n, at) => n === 3 || (n === 2 && !carbons(d, at).some((id) 
 /**
  * A nucleophilic substitution on a halide (9.3): the nucleophile's atoms where X was, then the rest of its chain. Null
  * on another molecule (site), unless its carbon is methyl, primary or secondary for an SN2 (order 2, figure 9.10), a
- * carbocation that stays for an SN1; and for I⁻ on an iodide, which changes nothing.
+ * carbocation that stays for an SN1; for I⁻ on an iodide, which changes nothing; and for NH₃ past a primary carbon
+ * (« préférablement primaires », table 12.7).
  * @param {M.Doc} d @param {1 | 2} order @param {string} nu a key of NUCLEOPHILES
  * @returns {{doc: M.Doc, c: M.Atom, x: M.Atom, cation: 'methyl' | 'primary' | 'secondary' | 'tertiary'} | null}
  */
 export function displacement(d, order, nu) {
-  const group = NUCLEOPHILES[nu], s = site(d, (n, at) => (order === 2 ? n <= 2 : cationic(d, n, at)));
+  const group = NUCLEOPHILES[nu], s = site(d, (n, at) => (order === 2 ? n <= (nu === 'NH3' ? 1 : 2) : cationic(d, n, at)));
   if (!group || !s || (nu === 'I' && s.x.element === 'I')) return null;
   const doc = structuredClone(d);
-  /** @type {M.Atom} */ (M.findAtom(doc, s.x.id)).element = group[0];
-  group.slice(1).reduce((prev, el) => /** @type {M.Bond} */ (M.findBond(doc, hang(doc, prev, el))).b, s.x.id);
+  const head = /** @type {M.Atom} */ (M.findAtom(doc, s.x.id));
+  head.element = group[0];
+  // A nitrile's N straight on from the C–C bond, its carbon sp (ST-2.1, linear): at head + L × the unit vector c → head.
+  if (nu === 'CN') M.addBond(doc, head.id, M.addAtom(doc, { element: 'N', ...add(head, fromAngle(angleOf(sub(head, s.c)), L)) }).id, 3);
+  else group.slice(1).reduce((prev, el) => /** @type {M.Bond} */ (M.findBond(doc, hang(doc, prev, el))).b, s.x.id);
   return { doc, c: s.c, x: s.x, cation: /** @type {const} */ (['methyl', 'primary', 'secondary', 'tertiary'])[s.n] };
 }
 
@@ -278,16 +283,18 @@ export function grignard(d, e) {
  * The path a halide takes, as table 9.11 gives it. With the solvent alone (water or an alcohol, polar protic), a weak
  * nucleophile and base: a carbocation, on a secondary or tertiary carbon, then SN1 at 25 °C, E1 heated. With a strong
  * nucleophile in an aprotic solvent at 25 °C: SN2 on a methyl or primary carbon, and on a secondary one when it is not
- * basic (I⁻). With a strong base heated: E2 on a secondary or tertiary carbon. Null when the table would not decide: a
- * primary with the solvent alone, a secondary with a strong base at 25 °C (SN2 and E2 compete), a tertiary with I⁻.
+ * basic (I⁻, HS⁻, CN⁻). With a strong base heated: E2 on a secondary or tertiary carbon. Null when the table would not
+ * decide: a primary with the solvent alone, a secondary with a strong base at 25 °C (SN2 and E2 compete), a tertiary
+ * with I⁻; and for NH₃, which the table leaves out (table 12.7).
  * @param {string} cation the class of X's carbon @param {string} x the nucleophile, a key of NUCLEOPHILES
  * @param {boolean} solvent whether it is the solvent alone @param {boolean} heated
  * @returns {'sn2' | 'sn1' | 'e2' | 'e1' | null}
  */
 export function pathOf(cation, x, solvent, heated) {
+  if (x === 'NH3') return null;
   if (solvent) return cation === 'secondary' || cation === 'tertiary' ? (heated ? 'e1' : 'sn1') : null;
   if (cation === 'methyl' || cation === 'primary') return heated ? null : 'sn2';
-  if (x === 'I') return cation === 'secondary' && !heated ? 'sn2' : null;
+  if (['I', 'SH', 'CN'].includes(x)) return cation === 'secondary' && !heated ? 'sn2' : null;
   return heated ? 'e2' : null;
 }
 
