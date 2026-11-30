@@ -92,9 +92,10 @@ const KINDS = {
     /** @param {any} it */ solution: (it) => mechanismSolution(it),
     /** @param {any} it */ tool: (it) => (it.style === 'arrows' ? 'curved' : 'chain'),
     /** @param {any} it */
-    // The alkene of a Substrat item is what the student finds: the title keeps it hidden.
-    // An alkyne's or a halide's Réactifs (and an alkyne's Substrat) name what the student starts from.
-    ask: (it) => ({ prompt: /** @type {Record<string, string>} */ (MX.prompts)[`${it.style}${['substrate', 'reagents'].includes(it.style) ? { alkyne: 'Alkyne', halide: 'Halide' }[familyOf(it.reaction)] ?? '' : ''}`], target: it.style === 'reagents' ? MX.reaction(it.alkene, '?') : MX.reaction(it.style === 'substrate' ? '?' : it.alkene, it.reagent),
+    // The alkene of a Substrat item is what the student finds: the title keeps it hidden. Réactifs and Substrat name
+    // what the student starts from, by the reaction's family (cet alcool).
+    ask: (it) => ({ prompt: ['substrate', 'reagents'].includes(it.style) ? MX.prompts[/** @type {'substrate' | 'reagents'} */ (it.style)](familyOf(it.reaction))
+      : /** @type {Record<string, unknown>} */ (MX.prompts)[it.style], target: it.style === 'reagents' ? MX.reaction(it.alkene, '?') : MX.reaction(it.style === 'substrate' ? '?' : it.alkene, it.reagent),
       help: it.style === 'pathway' ? MX.helpPathway : it.choices ? MX.helpPick : it.style === 'product' || it.style === 'substrate' ? MX.helpDraw : MX.help, how: /** @type {Record<string, string>} */ (MX.levels)[it.style] }),
   },
 };
