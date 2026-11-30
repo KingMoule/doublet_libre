@@ -15,6 +15,8 @@ export const ELEMENTS = {
   Cl: { valence: 1, electrons: 7, period: 3 },
   Br: { valence: 1, electrons: 7, period: 4 },
   I: { valence: 1, electrons: 7, period: 5 },
+  // ZnCl₂, the Lewis acid of the test de Lucas (figure 10.9): Zn⁻ makes three bonds once it has taken a lone pair.
+  Zn: { valence: 2, electrons: 2, period: 4 },
 };
 
 /** Keys typed while hovering an atom, as in ChemDraw. */

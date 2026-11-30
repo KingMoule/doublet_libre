@@ -140,6 +140,9 @@ export function solution(item) {
           : reaction === 'e2' || reaction === 'e1' ? eliminated(item)
           // An alcohol + HX (figure 10.8): the OH protonated, the water away, X⁻ on the carbocation.
           : reaction === 'alcoholsn1' ? (short ? [S.alcohol.sn1Product(x, product)] : [S.alcohol.protonation, S.alcohol.water(cation), S.alcohol.attack(x, product), S.halide.racemic])
+          // A primary (figure 10.9): the OH protonated, or bonded to ZnCl₂ for HCl, then X⁻ in one step.
+          : reaction === 'alcoholsn2' ? (short ? [S.alcohol.sn2Product(x, product)]
+            : x === 'Cl' ? [S.alcohol.zinc, S.alcohol.sn2Zinc(product), S.alcohol.lucas, S.halide.inversion] : [S.alcohol.protonation, S.alcohol.sn2(x, product), S.halide.inversion])
           : reaction === 'grignard' ? [S.grignard(x, product)]
           : [/** @type {Record<string, any>} */ (S)[reaction](product),
           ...(style === 'substrate' ? [(/** @type {Record<string, (s: string) => string>} */ (S.back)[reaction] ?? S.back[reaction === 'hydrogenation' ? 'any' : 'cut' in net ? 'cut' : 'add'])(item.alkene)] : [])];

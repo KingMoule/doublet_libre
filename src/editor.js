@@ -99,7 +99,8 @@ const KINDS = {
   },
 };
 // R: any group, as in RO–OR (figure 7.12); it carries no implicit H.
-const ELEMENTS = ['C', 'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'H', 'R'];
+// Zn: ZnCl₂, which an alcohol's O binds to in the test de Lucas (figure 10.9).
+const ELEMENTS = ['C', 'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'H', 'R', 'Zn'];
 /** Text icon, shrunk to fit long labels such as CO₂H. */
 const TEXT_ICON = (/** @type {string} */ t) => `<text x="11" y="15.5" text-anchor="middle" font-family="Arial, sans-serif" font-size="${Math.min(13, 34 / t.length).toFixed(1)}" fill="currentColor">${t}</text>`;
 /** @param {string} g a key of GROUPS */

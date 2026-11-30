@@ -23,7 +23,7 @@ import { fr } from '../i18n/fr.js';
  * @typedef {'alkanehalogenation' | 'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'ozonolysis' | 'cleavage'
  *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynealkylation' | 'alkynecarbonyl' | 'alkynehydrogenation'
  *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation' | 'sn2' | 'sn1' | 'e2' | 'e1' | 'competition' | 'dehydrohalogenation' | 'grignard'
- *   | 'alcoholsn1'} Reaction
+ *   | 'alcoholsn1' | 'alcoholsn2'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate' | 'pathway'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'methyl' | 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
@@ -36,7 +36,7 @@ import { fr } from '../i18n/fr.js';
 
 export const REACTIONS = /** @type {Reaction[]} */ (['alkanehalogenation', 'hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage',
   'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynelindlar', 'alkynesodium', 'alkynehydroboration', 'alkyneoxidation',
-  'sn2', 'sn1', 'e2', 'e1', 'competition', 'dehydrohalogenation', 'grignard', 'alcoholsn1']);
+  'sn2', 'sn1', 'e2', 'e1', 'competition', 'dehydrohalogenation', 'grignard', 'alcoholsn1', 'alcoholsn2']);
 const HALIDES = ['Br', 'Cl', 'Br', 'I'];
 const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ does not add
 
@@ -94,6 +94,8 @@ const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
   grignard: { x: (k) => ELECTROPHILES[k % ELECTROPHILES.length], conditions: (x) => fr.mechanism.grignard.conditions(x) },
   // An alcohol (chapter 10): HCl, HBr or HI take turns (figure 10.8, exercises 10.6 to 10.8).
   alcoholsn1: { x: (k) => ['Cl', 'Br', 'I'][k % 3], draw: drawAlcoholSN1, reagent: ({ x }) => `H${x}` },
+  // HBr or HI; HCl with ZnCl₂, without which Cl⁻ is too weak a nucleophile on a primary (figure 10.9).
+  alcoholsn2: { x: (k) => ['Br', 'I', 'Cl'][k % 3], draw: drawAlcoholSN2, reagent: ({ x }) => (x === 'Cl' ? fr.mechanism.alcohol.lucas : `H${x}`) },
   e1: { x: (k) => ['OH', 'OCH3'][k % 2], draw: drawE1, reagent: ({ x }) => `${fr.mechanism.halide.sn1[x]} (${fr.mechanism.heat})`, conditions: (x) => [fr.mechanism.halide.sn1[x], fr.mechanism.heat], progressive: CHOOSING },
   // Figure 7.28 cuts alkenes with an R (not éthène); figure 7.38 oxidizes R–C≡C–R only, no H on the triple bond.
   cleavage: { skip: (d, a) => M.hydrogenCount(d, a.c) === 2 },
@@ -990,6 +992,88 @@ function drawAlcoholSN1({ d, a, x: hal, short }) {
   p.b.arrow({ bond: ox.bond(/** @type {M.Bond} */ (M.bondBetween(oxonium.doc, a.c.id, o.id)).id) }, { atom: ox.atom(o.id).id });
   p.b.arrow({ mark: ion.lp[0] }, { atom: cp.atom(a.c.id).id });
   return { ...mechanism(p.done(), ['protonation', 'leaving', 'ionization', 'attack'], null), optional: [last] };
+}
+
+/**
+ * Zn and its two Cl at `at`, in a drawing: ZnCl₂ alone (o null), its Cl to the right at ±30° so that Zn faces the O
+ * that attacks it; or Zn⁻ bonded to an O, its Cl away from it.
+ * @param {M.Doc} e @param {M.Atom | null} o @param {{x: number, y: number}} at
+ */
+function zinc(e, o, at) {
+  const zn = M.addAtom(e, { element: 'Zn', ...at, charge: o ? -1 : 0 });
+  if (o) M.addBond(e, o.id, zn.id);
+  for (const side of [-1, 1]) {
+    const near = M.neighbors(e, zn.id).map((n) => /** @type {M.Atom} */ (M.findAtom(e, n)));
+    M.addBond(e, zn.id, M.addAtom(e, { element: 'Cl', ...(o ? beyond(zn, near) : add(zn, fromAngle(30 * side, L))) }).id);
+  }
+  return zn;
+}
+
+/**
+ * An SN2 of a primary alcohol (figure 10.9), flat, its C–O bond pointing right. HBr or HI: the alcohol + H₃O⁺ → (a
+ * lone pair of its O to an H of H₃O⁺, H–O to O⁺) X⁻ + the alkyloxonium ion, its two H drawn, + H₂O → (a lone pair of
+ * X⁻ to the carbon, opposite the O; C–O to O) the halide + H₂O. HCl, ZnCl₂ (the test de Lucas): the alcohol + ZnCl₂ →
+ * (a lone pair of its O to Zn) Cl⁻ + the complex, O⁺ with its H, Zn⁻ with its two Cl → (Cl⁻ to the carbon, C–O to O)
+ * the chloride + [Zn(OH)Cl₂]⁻. The last H₂O may be left out. Short: the alcohol + H–X, ZnCl₂ over the arrow for HCl,
+ * → the halide + H₂O, H₂O optional. Null when crowded.
+ * @param {Draft} draft @returns {Mechanism | null}
+ */
+function drawAlcoholSN2({ d, a, x: hal, short }) {
+  const s = aligned(d, a.c, a.h);
+  const made = s && displacement(s, 2, hal, true)?.doc;
+  if (!s || !made || crowded(made)) return null;
+  const o = /** @type {M.Atom} */ (M.findAtom(s, a.h.id));
+  const lucas = hal === 'Cl';
+  const p = pen(s, { ...a, h: o, c: o });
+  if (short) {
+    p.molecule(s, undefined, true); p.plus(); p.hx(hal); p.step(lucas ? fr.mechanism.alcohol.zinc : '');
+    p.molecule(made, undefined, true); p.plus();
+    return { ...mechanism(p.done(), [], null), optional: [p.water().id] };
+  }
+  // The O⁺ of step 1: the alkyloxonium ion, its two H (H₃O⁺ gave one); or its H and Zn⁻ with its two Cl.
+  let complex = onium(s, o.id, 2)?.doc;
+  if (lucas) {
+    complex = structuredClone(s);
+    const oc = /** @type {M.Atom} */ (M.findAtom(complex, o.id));
+    oc.charge = 1;
+    const near = () => M.neighbors(/** @type {M.Doc} */ (complex), oc.id).map((n) => /** @type {M.Atom} */ (M.findAtom(/** @type {M.Doc} */ (complex), n)));
+    M.addBond(complex, oc.id, M.addAtom(complex, { element: 'H', ...beyond(oc, near()) }).id);
+    zinc(complex, oc, beyond(oc, near()));
+  }
+  if (!complex || crowded(complex)) return null;
+  const r = p.molecule(s, undefined, true);
+  p.plus();
+  /** @type {{id: string}} */
+  let target;
+  /** @type {{bond: string, h: {id: string}, o: {id: string}} | null} */
+  let acid = null;
+  if (lucas) {
+    const e = M.emptyDoc(), zn = zinc(e, null, { x: 0, y: 0 });
+    target = p.molecule(e, undefined, true).atom(zn.id);
+  } else {
+    acid = p.hydronium();
+    target = acid.h;
+  }
+  p.step();
+  const ion = p.halide(hal);
+  p.plus();
+  const cx = p.molecule(complex, undefined, true);
+  if (!lucas) { p.plus(); p.water(); }
+  p.step();
+  p.molecule(made, undefined, true); p.plus();
+  /** @type {string} */
+  let last = '';
+  if (lucas) {
+    const e = M.emptyDoc();
+    const oh = M.addAtom(e, { element: 'O', x: 0, y: 0 });
+    zinc(e, oh, { x: L, y: 0 });
+    p.molecule(e, undefined, true);
+  } else last = p.water().id;
+  p.b.arrow({ mark: r.atom(o.id).lp[0] }, { atom: target.id });
+  if (acid) p.b.arrow({ bond: acid.bond }, { atom: acid.o.id });
+  p.b.arrow({ mark: ion.lp[0] }, { atom: cx.atom(a.c.id).id });
+  p.b.arrow({ bond: cx.bond(/** @type {M.Bond} */ (M.bondBetween(complex, a.c.id, o.id)).id) }, { atom: cx.atom(o.id).id });
+  return { ...mechanism(p.done(), lucas ? ['coordination', 'sn2', 'leaving'] : ['protonation', 'leaving', 'sn2', 'leaving'], null), optional: last ? [last] : [] };
 }
 
 /** A copy of a drawing, an H drawn on an atom in its free direction: the copy, that H and its bond, by their ids. @param {M.Doc} d @param {string} at */
