@@ -4,55 +4,65 @@ import { fr } from '../i18n/fr.js';
 import { sameMolecule, toGraph } from '../naming/graph.js';
 import { label, parts, sameSet } from '../mechanism/check.js';
 import { STEPS, act } from './steps.js';
-import { anchorOf, drawMap, drawRoute, nameOf } from './generate.js';
+import { anchorOf, drawMap, drawRoute, inCells, nameOf } from './generate.js';
 
 /**
- * The syntheses corrected (SPEC, Voies de synthèse et casse-têtes): the engine replays what the student chose, or
- * takes a step from what the student drew.
+ * The syntheses corrected (SPEC, Voies de synthèse et casse-têtes): the engine takes each step from what the student
+ * drew before it.
  * @typedef {import('./generate.js').RouteItem} RouteItem
  * @typedef {import('./generate.js').MapItem} MapItem
  * @typedef {import('./steps.js').Move} Move
- * @typedef {import('../mechanism/exercise.js').Answer & {replay: Move[], doc?: import('../model.js').Doc}} RouteAnswer
- *   replay: the steps that acted, each with what it gave, as far as the route went; doc: that replay drawn, the
- *   target still to reach after a « ? » when it is not right
+ * @typedef {import('../mechanism/exercise.js').Answer} Answer
  */
 const S = fr.synthesis;
 /** The molecules a step gave, as a line names them. @param {Move} move */
 const names = (move) => move.docs.map(nameOf).join(' + ');
 
+/** A molecule the student drew, as a step takes it: alone, its H and its marks left out. @param {M.Doc} doc @param {string[]} ids */
+function own(doc, ids) {
+  const d = M.extract(doc, new Set(ids));
+  for (const h of d.atoms.filter((t) => t.element === 'H')) M.removeAtom(d, h.id);
+  d.marks = [];
+  return d;
+}
+
 /**
- * A route replayed, step by step, each saying what it gives. Any route that ends on the target is right (« plusieurs
- * solutions possibles », p. 352), a longer one than the shortest with a remark. Wrong, with the reason last: a step
- * that does not act on what the one before gave, steps past the target, a route that goes on after a step that
- * gave two molecules, or one that ends elsewhere.
- * @param {RouteItem} item @param {string[]} picked the conditions of each step, as their steps write them
- * @returns {RouteAnswer}
+ * A route the student drew, checked step by step from the molecule before it as the student drew it (the start for
+ * the first): the conditions over arrow k, taken on it, give the molecule of cell k, or the target for the last
+ * arrow (among two, for a cut). A line for each mistake, in the route's order: no conditions, an empty cell or two
+ * molecules in one, conditions that do nothing here, a drawing that is not what they give (its atoms lit), a cut
+ * that the route goes on after, a last arrow that does not lead to the target. A mistake is not carried: the next
+ * step starts from the student's drawing. Right without one, with a remark when longer than the shortest route
+ * (« plusieurs solutions possibles », p. 352); empty with nothing chosen nor drawn.
+ * @param {RouteItem} item @param {M.Doc} doc @returns {Answer}
  */
-export function answerRoute(item, picked) {
-  /** @type {Move[]} */
-  const replay = [];
-  if (!picked.length || picked.some((text) => !text)) return { verdict: 'empty', title: S.pick, lines: [], ids: [], replay };
-  const goal = toGraph(item.target), last = picked.length - 1;
-  /** @type {string[]} */
-  const lines = [];
-  const wrong = (/** @type {string} */ line) => /** @type {RouteAnswer} */ ({ verdict: 'wrong', title: fr.mechanism.wrong, lines: [...lines, line], ids: [], replay, doc: drawRoute(item.start, replay, item.target) });
-  let d = item.start;
-  for (const [k, text] of picked.entries()) {
-    const step = STEPS.find((s) => s.text === text), move = step ? act(d, step) : null;
-    if (!move) return wrong(S.nothing(k + 1, nameOf(d)));
-    replay.push(move);
-    lines.push(S.gives(k + 1, names(move)));
-    if (move.docs.some((m) => sameMolecule(toGraph(m), goal))) {
-      if (k < last) return wrong(S.past(k + 1));
-      const longer = picked.length > item.route.length;
-      return { verdict: 'right', title: longer ? fr.exercise.remark : fr.exercise.right, lines: longer ? [...lines, S.shorter(item.route.length)] : lines, ids: [], replay, doc: drawRoute(item.start, replay) };
-    }
-    if (k === last) return wrong(S.elsewhere(names(move), item.to));
-    if (move.docs.length > 1) return wrong(S.split(k + 1));
-    [d] = move.docs;
+export function answerRoute(item, doc) {
+  const arrows = doc.reactionArrows, n = arrows.length;
+  const steps = arrows.map((a) => STEPS.find((s) => s.over[0] === a.above && s.over[1] === a.below) ?? null);
+  /** The molecules the student drew in each cell, 1 to n − 1. @type {string[][][]} */
+  const cells = Array.from({ length: n }, () => []);
+  for (const { ids, cell } of inCells(doc, n)) if (cell > 0 && cell < n) cells[cell].push(ids);
+  if (cells.every((c) => !c.length) && steps.every((s) => !s)) return { verdict: 'empty', title: S.pick, lines: [], ids: [] };
+  const goal = toGraph(item.target);
+  /** @type {string[]} */ const lines = [];
+  /** @type {string[]} */ const ids = [];
+  /** The molecule before arrow k, as the student drew it; null when it cannot be told. @type {M.Doc | null} */
+  let before = item.start;
+  for (let k = 1; k <= n; k++) {
+    const step = steps[k - 1], mine = cells[k] ?? [], last = k === n;
+    const move = step && before ? act(before, step) : null;
+    if (!step) lines.push(S.noConditions(k));
+    else if (before && !move) lines.push(S.nothing(k, nameOf(before)));
+    if (last) { if (move && !move.docs.some((d) => sameMolecule(toGraph(d), goal))) lines.push(S.notTarget(k)); break; }
+    if (mine.length !== 1) { lines.push(mine.length ? S.oneCell(k) : S.missingCell(k)); before = null; continue; }
+    const drew = own(doc, mine[0]);
+    if (move && move.docs.length > 1) { lines.push(S.split(k)); before = null; continue; }
+    if (move && !sameMolecule(toGraph(drew), toGraph(move.docs[0]))) { lines.push(S.wrongCell(k, nameOf(drew))); ids.push(...mine[0]); }
+    before = drew;
   }
-  // Never reached: the last step always answers.
-  return wrong(S.pick);
+  if (lines.length) return { verdict: 'wrong', title: fr.mechanism.wrong, lines, ids };
+  const longer = n > item.route.length;
+  return { verdict: 'right', title: longer ? fr.exercise.remark : fr.exercise.right, lines: longer ? [S.shorter(item.route.length)] : [], ids };
 }
 
 /**
@@ -84,10 +94,8 @@ export function answerMap(item, doc) {
     if (!mine.length) { lines.push(S.missing(spot.letters)); return; }
     if (sameSet(gs, spot.move.docs.map((d) => toGraph(d)))) return;
     off.add(i);
-    // From the letter before as the student drew it, its H and its lone pairs left out: what this arrow gives.
-    const before = off.has(spot.parent) && by[spot.parent].length === 1 ? M.extract(doc, new Set(by[spot.parent][0].ids)) : null;
-    if (before) { for (const h of before.atoms.filter((t) => t.element === 'H')) M.removeAtom(before, h.id); before.marks = []; }
-    const follows = before && act(before, spot.move.step);
+    // From the letter before as the student drew it: what this arrow gives.
+    const follows = off.has(spot.parent) && by[spot.parent].length === 1 ? act(own(doc, by[spot.parent][0].ids), spot.move.step) : null;
     if (follows && sameSet(gs, follows.docs.map((d) => toGraph(d)))) { lines.push(S.carried(spot.letters, item.spots[spot.parent].letters)); return; }
     lines.push(S.wrongLetter(spot.letters, gs.map(label).filter(Boolean).join(' + ')));
     ids.push(...mine.flatMap((m) => m.ids));

@@ -27,16 +27,21 @@ const CHECK = `(async () => {
     if (mode === 'mécanismes') document.querySelector('[data-exercise="mechanism"]').click();
     if (mode === 'synthèses') document.querySelector('[data-exercise="synthesis"]').click();
     if (mode === 'nomenclature') document.querySelector('[data-exercise="naming"]').click();
-    // A route of four steps: each step's menu in view with room for its conditions, the two step buttons side by
-    // side, and Vérifier within reach.
+    // A route of four arrows: its last arrow, touched, gives its menu, in view with room for the conditions; the two
+    // step buttons side by side, and Vérifier within reach.
     if (mode === 'synthèses') {
       for (let k = 0; k < 2; k++) { document.querySelector('[data-ex="add-step"]').click(); await wait(20); }
-      const menus = [...document.querySelectorAll('.panel select[data-step]')];
-      if (menus.length !== 4) problems.push('menus des étapes d’une voie absents');
-      for (const s of menus) {
-        s.scrollIntoView({ block: 'nearest' });
-        if (!inScreen(s.getBoundingClientRect()) || s.getBoundingClientRect().width < 140) problems.push('menu d’une étape hors écran ou trop étroit');
+      const arrows = [...document.querySelectorAll('#canvas [data-kind="rxn"]')];
+      if (arrows.length !== 4) problems.push('flèches d’une voie absentes après « + Étape »');
+      const last = arrows.at(-1)?.getBoundingClientRect();
+      if (last) {
+        const x = last.left + last.width / 2, y = last.top + last.height / 2;
+        document.elementFromPoint(x, y)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, buttons: 1 }));
+        await wait(20);
       }
+      const menu = document.querySelector('.panel #ex-arrow');
+      menu?.scrollIntoView({ block: 'nearest' });
+      if (!menu || !inScreen(menu.getBoundingClientRect()) || menu.getBoundingClientRect().width < 140) problems.push('menu d’une flèche de voie absent, hors écran ou trop étroit');
       const [add, drop, check] = ['add-step', 'drop-step', 'check'].map((act) => document.querySelector('[data-ex="' + act + '"]'));
       check.scrollIntoView({ block: 'nearest' });
       if (!inScreen(check.getBoundingClientRect())) problems.push('bouton Vérifier d’une voie inaccessible');

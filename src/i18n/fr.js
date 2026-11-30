@@ -228,7 +228,7 @@ export const fr = {
       'Mécanismes, alcanes : l’halogénation radicalaire (chapitre 6), Cl₂ et Br₂ en alternance, en demi-flèches sur trois lignes (amorçage, propagation). Dessinez le produit majoritaire : la chloration compte chaque sorte de H (nombre × vitesse 1,0 ; 3,8 ; 5,0), la bromation passe par le radical le plus stable ; un produit minoritaire a son retour, et la solution donne les pourcentages.',
       'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻, I⁻, CN⁻ ou HS⁻ ; NH₃ en excès en deux, par l’ion alkylammonium) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (le tableau Compétition SN/E de l’examen), puis dessiner le produit. La déshydrohalogénation double donne l’alcyne (NaNH₂ en excès), et les réactifs de Grignard l’alcane, l’alcool ou l’acide (H₂O, un aldéhyde, une cétone, l’oxirane, CO₂, un ester), en réactions globales.',
       'Mécanismes, alcools (chapitre 10), sous leur propre en-tête du menu Réaction : un alcool secondaire ou tertiaire + HCl, HBr ou HI, en trois étapes (SN1) : H₃O⁺ protone l’OH, l’eau part, puis X⁻ attaque le carbocation ; un alcool primaire + HBr ou HI (SN2), ou + HCl avec ZnCl₂ (test de Lucas), Zn étant un nouvel élément de l’outil Atome ; la déshydratation, E1 par H₂SO₄ dilué (règle de Zaïtsev) ou E2 d’un alcool primaire par H₂SO₄ concentré, dessiné en entier ; l’oxydation douce (PCC, Swern) jusqu’à l’aldéhyde ou forte (Jones, KMnO₄, K₂Cr₂O₇) jusqu’à l’acide, en réactions globales.',
-      'Menu Exercice, Synthèses : des voies de synthèse (section 7.8). Une molécule de départ, un produit : choisissez les conditions de chaque étape dans les menus ; Vérifier rejoue votre voie et dessine ce que donne chaque étape. Toute voie qui mène au produit est juste. Et des casse-têtes (menu Type) : une carte de réactions autour d’une molécule, chaque flèche avec ses conditions ; dessinez la molécule de chaque lettre.',
+      'Menu Exercice, Synthèses : des voies de synthèse (section 7.8), faites comme sur papier. Une molécule de départ, le produit au bout : touchez chaque flèche pour choisir ses conditions, et dessinez la molécule qu’elles donnent dans la case qui suit ; « + Étape » ajoute une flèche. Toute voie dont chaque étape est juste est juste. Et des casse-têtes (menu Type) : une carte de réactions autour d’une molécule, chaque flèche avec ses conditions ; dessinez la molécule de chaque lettre.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -956,20 +956,25 @@ export const fr = {
       extraArrow: () => 'Une flèche de trop à cette étape.',
     },
   },
-  // The syntheses (synthesis/exercise.js): a route replayed step by step, each step saying what it gives. A molecule
-  // goes by its name alone, after a colon or in parentheses: no article to agree with it.
+  // The syntheses (synthesis/exercise.js): a route the student draws, checked step by step; a map, letter by letter.
+  // A molecule goes by its name alone, after a colon or in parentheses: no article to agree with it.
   synthesis: {
-    pick: 'Choisissez les conditions de chaque étape.',
+    pick: 'Choisissez les conditions de chaque flèche, et dessinez la molécule de chaque case.',
     // A molecule the namer leaves out (a name in parentheses), where a line would say its name.
     unnamed: 'une molécule que l’app ne nomme pas',
-    /** @param {number} n @param {string} names */
-    gives: (n, names) => `Étape ${n} : ${names}.`,
+    // A route the student drew, arrow k and the cell after it.
+    /** @param {number} n */
+    noConditions: (n) => `Flèche ${n} : choisissez ses conditions.`,
+    /** @param {number} n */
+    missingCell: (n) => `Il manque la molécule après la flèche ${n}.`,
+    /** @param {number} n */
+    oneCell: (n) => `Une seule molécule après la flèche ${n}.`,
     /** @param {number} n @param {string} name the molecule the step was tried on */
     nothing: (n, name) => `Étape ${n} : ces conditions ne donnent rien de prévisible ici (${name}) : aucune réaction, ou un mélange que le cours ne départage pas.`,
-    /** @param {string} names @param {string} target */
-    elsewhere: (names, target) => `Votre voie mène à : ${names}. Le produit demandé : ${target}.`,
+    /** @param {number} n @param {string} name what the student drew */
+    wrongCell: (n, name) => `Étape ${n} : votre dessin (${name}) n’est pas ce que donnent ces conditions.`,
     /** @param {number} n */
-    past: (n) => `L’étape ${n} donne déjà le produit demandé : les étapes suivantes sont de trop.`,
+    notTarget: (n) => `Étape ${n} : ces conditions ne mènent pas au produit demandé.`,
     /** @param {number} n */
     split: (n) => `L’étape ${n} donne deux molécules différentes : une voie ne se poursuit pas après elle.`,
     /** @param {number} n */
@@ -994,9 +999,11 @@ export const fr = {
     type: 'Type',
     levels: { route: 'Voie de synthèse', puzzle: 'Casse-tête' },
     /** @param {string} from @param {string} to */ target: (from, to) => `${from} → ${to}`,
-    prompt: 'Trouvez les conditions de chaque étape, du départ au produit.',
-    help: 'Vérifier montre ce que donne chaque étape. Plusieurs voies peuvent être justes.',
-    /** @param {number} n */ stepLabel: (n) => `Étape ${n}`,
+    prompt: 'Faites la voie : les conditions de chaque flèche, et la molécule qu’elles donnent dans la case qui suit.',
+    help: 'Dessinez avec les outils Chaîne, Cycle, Liaison et Atome ; le − d’un ion se pose avec l’outil Charge, réglé sur − dans sa petite fenêtre. Plusieurs voies peuvent être justes.',
+    // Until an arrow is touched; then its menu.
+    touch: 'Touchez une flèche pour choisir ses conditions.',
+    /** @param {number} n */ arrowLabel: (n) => `Flèche ${n}`,
     choose: 'Choisir les conditions…',
     // Short, side by side: with four steps, Vérifier stays in sight.
     addStep: '+ Étape',
