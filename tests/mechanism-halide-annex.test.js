@@ -7,7 +7,7 @@ import { fromSmiles, toGraph } from '../src/naming/graph.js';
 import { nameOf } from '../src/naming/namer.js';
 import { angleOf, sub } from '../src/geometry.js';
 import { outcome, pathOf } from '../src/mechanism/reactions.js';
-import { answerMechanism, answerPathway, solution } from '../src/mechanism/exercise.js';
+import { answerMechanism, solution } from '../src/mechanism/exercise.js';
 import { series } from '../src/mechanism/generate.js';
 
 // Phase 22: the SN2 of CN⁻, HS⁻ and NH₃ (tables 9.2, 9.3 and 12.7, exemple 9.2), named by annexe C.
@@ -126,12 +126,10 @@ test('the solution of NH₃: the SN2, then the deprotonation by NH₃ in excess'
   assert.ok(steps[0].includes('ammonium') && steps[1].includes('excès') && steps[1].includes(it.product) && steps[2].includes('inversion'), steps.join('\n'));
 });
 
-test('the Voie: HS⁻ and CN⁻, strong nucleophiles and weak bases, make an SN2 on a secondary halide (table 9.11)', () => {
-  for (const x of ['I', 'SH', 'CN']) assert.equal(pathOf('secondary', x, false, false), 'sn2', x);
-  assert.equal(pathOf('primary', 'NH3', false, false), null); // NH₃ is not in table 9.11
+test('the Voie: HS⁻ and CN⁻, strong nucleophiles, make an SN2 on a primary halide (the course’s table); NH₃ is not in it', () => {
+  for (const x of ['I', 'SH', 'CN']) assert.equal(pathOf('primary', x, false, false), 'sn2', x);
+  assert.equal(pathOf('primary', 'NH3', false, false), null);
   const items = [1, 2, 3, 4, 5, 6].flatMap((s) => series('competition-pathway', s).items);
-  const it = /** @type {import('../src/mechanism/generate.js').Item} */ (items.find((i) => i.reaction === 'sn2' && i.cation === 'secondary' && i.x !== 'I'));
-  assert.ok(it, 'a secondary SN2 by HS⁻ or CN⁻');
-  assert.match(answerPathway(it, it.given, 'e2').lines[0], new RegExp(`peu basique \\(${{ SH: 'HS⁻', CN: 'CN⁻' }[/** @type {'SH' | 'CN'} */ (it.x)]}\\)`));
+  assert.ok(items.some((i) => i.reaction === 'sn2' && ['SH', 'CN'].includes(i.x)), 'an SN2 by HS⁻ or CN⁻');
   assert.ok(!items.some((i) => i.x === 'NH3'));
 });

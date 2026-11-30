@@ -26,9 +26,11 @@ test('E2 and E1: a halide’s, the C=C between the carbon of X and a β carbon, 
   assert.deepEqual(alkenes('CCC(C)(C)Br', 2), ['2-méthylbut-2-ène', '2-méthylbut-1-ène']); // figure 9.18, NaOCH₂CH₃
   assert.deepEqual(alkenes('CC(C)(Br)C(C)C', 1), ['2,3-diméthylbut-2-ène', '2,3-diméthylbut-1-ène']); // figure 9.24
   assert.equal(nameOf(toGraph(/** @type {M.Doc} */ (outcome(drawn('CC(C)(C)Br'), 'e1')))).name, alkenes('CC(C)(C)Br', 1)?.[0]); // figure 9.23
-  // A primary halide with a base that is not crowded: an SN2 (figure 9.27); no carbocation for an E1.
-  assert.equal(alkenes('CCCBr', 2), null);
+  // A primary halide heated with a strong base: E2 (the course's table, Compétition SN/E; figure 9.27 has an SN2 at
+  // 25 °C); no carbocation for an E1; a methyl halide has no β carbon.
+  assert.deepEqual(alkenes('CCCBr', 2), ['propène']);
   assert.equal(alkenes('CCCBr', 1), null);
+  assert.equal(alkenes('CBr', 2), null);
   // Two different alkenes as substituted: hex-2-ène and hex-3-ène; and an E1 whose C⁺ would rearrange.
   assert.equal(alkenes('CCC(Br)CCC', 2), null);
   assert.equal(alkenes('CC(Br)C(C)(C)C', 1), null);
@@ -223,7 +225,9 @@ test('E2: a strong base, one step, three arrows (figure 9.17); E1: the carbocati
   const e2 = SEEDS.flatMap((s) => series('e2-arrows', s).items), e1 = SEEDS.flatMap((s) => series('e1-arrows', s).items);
   assert.deepEqual(new Set(e2.map((i) => i.reagent)), new Set(['NaOH (Δ)', 'CH₃CH₂ONa (CH₃CH₂OH, Δ)']));
   assert.deepEqual(new Set(e1.map((i) => i.reagent)), new Set(['H₂O (Δ)', 'CH₃OH (Δ)']));
-  for (const i of [...e2, ...e1]) assert.ok(['secondary', 'tertiary'].includes(i.cation), i.alkene);
+  // E2 heated on a primary too (the course's table, Compétition SN/E); E1 through a carbocation that stays.
+  for (const i of e2) assert.ok(['primary', 'secondary', 'tertiary'].includes(i.cation), i.alkene);
+  for (const i of e1) assert.ok(['secondary', 'tertiary'].includes(i.cation), i.alkene);
   for (const i of e2) assert.equal(Object.values(i.answer.roles).join(), 'beta,double,leaving', i.alkene);
   for (const i of e1) {
     assert.equal(Object.values(i.answer.roles).join(), 'ionization,beta,double', i.alkene);
