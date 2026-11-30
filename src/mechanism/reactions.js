@@ -11,7 +11,7 @@ import { side } from './stereo.js';
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2} | {pathway: true} | {unsaturate: true} | {grignard: true}) & {family?: 'alkyne' | 'alkane' | 'halide'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2} | {pathway: true} | {unsaturate: true} | {grignard: true}) & {family?: 'alkyne' | 'alkane' | 'halide' | 'alcohol'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
  *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring, or as the cis or
  *   trans C=C of an alkyne added to once (fixes);
@@ -24,7 +24,8 @@ import { side } from './stereo.js';
  *   in one step (2, SN2) or through a carbocation (1, SN1), the product of displacement(); eliminate: on a halide,
  *   X and a β H away, in one step (2, E2) or through a carbocation (1, E1), the major alkene of elimination();
  *   pathway: one of those four, which the conditions decide (pathOf), no product of its own; unsaturate: a dihalide's
- *   two X and two H away, the alkyne of dehydrohalogenation(); grignard: R–MgX on the item's electrophile (x), grignard()
+ *   two X and two H away, the alkyne of dehydrohalogenation(); grignard: R–MgX on the item's electrophile (x), grignard().
+ *   On an alcohol (chapter 10), displace and eliminate are the same with its OH leaving, protonated (10.3.1).
  */
 export const NET = /** @type {Record<string, Net>} */ ({
   alkanehalogenation: { family: 'alkane', substitute: true }, // figures 6.14, 6.15: Cl₂ or Br₂, hν ou Δ
@@ -54,9 +55,10 @@ export const NET = /** @type {Record<string, Net>} */ ({
   competition: { family: 'halide', pathway: true }, // the course's table (Compétition SN/E): which path, by the conditions (pathOf)
   dehydrohalogenation: { family: 'halide', unsaturate: true }, // figure 9.29: NaNH₂ in excess, a dihalide to the alkyne
   grignard: { family: 'halide', grignard: true }, // table 9.12: R–MgX, then an electrophile and H₃O⁺ (grignard())
+  alcoholsn1: { family: 'alcohol', displace: 1 }, // figure 10.8: HX, the OH protonated, then a carbocation, on a 2° or 3°
 });
 
-/** Whether a reaction is an alkane's, an alkene's, an alkyne's or a halide's. @param {string} reaction a key of NET */
+/** Whether a reaction is an alkane's, an alkene's, an alkyne's, a halide's or an alcohol's. @param {string} reaction a key of NET */
 export const familyOf = (reaction) => NET[reaction]?.family ?? 'alkene';
 
 const L = 40;
@@ -100,7 +102,7 @@ export function addition(d, reaction) {
 export function outcome(d, reaction, x = 'Br') {
   const net = NET[reaction];
   if ('substitute' in net) return substitution(d, x)?.[0].doc ?? null;
-  if ('displace' in net) return displacement(d, net.displace, x)?.doc ?? null;
+  if ('displace' in net) return displacement(d, net.displace, x, net.family === 'alcohol')?.doc ?? null;
   if ('eliminate' in net) return elimination(d, net.eliminate)?.[0].doc ?? null;
   if ('unsaturate' in net) return dehydrohalogenation(d)?.doc ?? null;
   if ('grignard' in net) return grignard(d, x)?.doc ?? null;
@@ -146,18 +148,21 @@ export function substitution(d, x) {
 
 // What each nucleophile puts in place of X, from the atom bonded to the carbon (tables 9.2 and 9.3): HO⁻ or H₂O an
 // OH, CH₃O⁻ or CH₃OH a methoxy, CH₃CH₂O⁻ or CH₃CH₂OH an ethoxy, I⁻ an iodo, CN⁻ a nitrile (its N by a triple bond),
-// HS⁻ a thiol's SH, NH₃ an amine's NH₂ once the ammonium ion has lost its H (exemple 9.2).
-const NUCLEOPHILES = /** @type {Record<string, string[]>} */ ({ OH: ['O'], OCH3: ['O', 'C'], OCH2CH3: ['O', 'C', 'C'], I: ['I'], CN: ['C', 'N'], SH: ['S'], NH3: ['N'] });
+// HS⁻ a thiol's SH, NH₃ an amine's NH₂ once the ammonium ion has lost its H (exemple 9.2); Cl⁻, Br⁻ or I⁻ in place
+// of an alcohol's OH (figure 10.8).
+const NUCLEOPHILES = /** @type {Record<string, string[]>} */ ({ OH: ['O'], OCH3: ['O', 'C'], OCH2CH3: ['O', 'C', 'C'], I: ['I'], CN: ['C', 'N'], SH: ['S'], NH3: ['N'], Cl: ['Cl'], Br: ['Br'] });
 
 /**
  * Where a halide reacts: its X and the carbon of X, with that carbon's class (its number of carbons, n). Null unless
  * the molecule has one X (Cl, Br or I: no F, p. 407) and carbons alone otherwise, all bonds single (an X on an sp²
- * carbon does not leave, p. 408), and unless ok(n, carbon) holds.
- * @param {M.Doc} d @param {(n: number, at: string) => boolean} ok
+ * carbon does not leave, p. 408), and unless ok(n, carbon) holds. For an alcohol, its OH in place of X: an O bonded to
+ * one carbon, which leaves as H₂O once protonated (10.3.1).
+ * @param {M.Doc} d @param {(n: number, at: string) => boolean} ok @param {boolean} [alcohol]
  */
-function site(d, ok) {
+function site(d, ok, alcohol = false) {
   const xs = d.atoms.filter((t) => t.element !== 'C');
-  if (xs.length !== 1 || !['Cl', 'Br', 'I'].includes(xs[0].element) || d.bonds.some((b) => b.order !== 1)) return null;
+  if (xs.length !== 1 || !(alcohol ? xs[0].element === 'O' : ['Cl', 'Br', 'I'].includes(xs[0].element)) || d.bonds.some((b) => b.order !== 1)) return null;
+  if (M.neighbors(d, xs[0].id).length !== 1) return null;
   const [x] = xs, [at] = M.neighbors(d, x.id);
   const n = at ? carbons(d, at).length : 0;
   return at && ok(n, at) ? { x, c: /** @type {M.Atom} */ (M.findAtom(d, at)), n } : null;
@@ -169,12 +174,12 @@ const cationic = (d, n, at) => n === 3 || (n === 2 && !carbons(d, at).some((id) 
  * A nucleophilic substitution on a halide (9.3): the nucleophile's atoms where X was, then the rest of its chain. Null
  * on another molecule (site), unless its carbon is methyl or primary for an SN2 (order 2: a secondary makes an E2 in
  * the course's table, Compétition SN/E, the SN2 minor; a tertiary is too crowded, figure 9.10), a carbocation that
- * stays for an SN1; and for I⁻ on an iodide, which changes nothing.
- * @param {M.Doc} d @param {1 | 2} order @param {string} nu a key of NUCLEOPHILES
+ * stays for an SN1; and for I⁻ on an iodide, which changes nothing. On an alcohol, X⁻ in place of its OH (10.3.2).
+ * @param {M.Doc} d @param {1 | 2} order @param {string} nu a key of NUCLEOPHILES @param {boolean} [alcohol]
  * @returns {{doc: M.Doc, c: M.Atom, x: M.Atom, cation: 'methyl' | 'primary' | 'secondary' | 'tertiary'} | null}
  */
-export function displacement(d, order, nu) {
-  const group = NUCLEOPHILES[nu], s = site(d, (n, at) => (order === 2 ? n <= 1 : cationic(d, n, at)));
+export function displacement(d, order, nu, alcohol = false) {
+  const group = NUCLEOPHILES[nu], s = site(d, (n, at) => (order === 2 ? n <= 1 : cationic(d, n, at)), alcohol);
   if (!group || !s || (nu === 'I' && s.x.element === 'I')) return null;
   const doc = structuredClone(d);
   const head = /** @type {M.Atom} */ (M.findAtom(doc, s.x.id));

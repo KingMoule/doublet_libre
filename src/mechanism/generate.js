@@ -22,7 +22,8 @@ import { fr } from '../i18n/fr.js';
  * @typedef {import('./check.js').Mechanism} Mechanism
  * @typedef {'alkanehalogenation' | 'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'ozonolysis' | 'cleavage'
  *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynealkylation' | 'alkynecarbonyl' | 'alkynehydrogenation'
- *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation' | 'sn2' | 'sn1' | 'e2' | 'e1' | 'competition' | 'dehydrohalogenation' | 'grignard'} Reaction
+ *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation' | 'sn2' | 'sn1' | 'e2' | 'e1' | 'competition' | 'dehydrohalogenation' | 'grignard'
+ *   | 'alcoholsn1'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate' | 'pathway'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'methyl' | 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
@@ -35,7 +36,7 @@ import { fr } from '../i18n/fr.js';
 
 export const REACTIONS = /** @type {Reaction[]} */ (['alkanehalogenation', 'hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage',
   'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynelindlar', 'alkynesodium', 'alkynehydroboration', 'alkyneoxidation',
-  'sn2', 'sn1', 'e2', 'e1', 'competition', 'dehydrohalogenation', 'grignard']);
+  'sn2', 'sn1', 'e2', 'e1', 'competition', 'dehydrohalogenation', 'grignard', 'alcoholsn1']);
 const HALIDES = ['Br', 'Cl', 'Br', 'I'];
 const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ does not add
 
@@ -91,6 +92,8 @@ const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
   e2: { x: (k) => ['OH', 'OCH2CH3'][k % 2], draw: drawE2, reagent: ({ x }) => { const [reagent, over] = fr.mechanism.halide.e2[x]; return `${reagent} (${over})`; }, conditions: (x) => fr.mechanism.halide.e2[x], progressive: CHOOSING },
   // The electrophile takes turns (table 9.12), written in the conditions.
   grignard: { x: (k) => ELECTROPHILES[k % ELECTROPHILES.length], conditions: (x) => fr.mechanism.grignard.conditions(x) },
+  // An alcohol (chapter 10): HCl, HBr or HI take turns (figure 10.8, exercises 10.6 to 10.8).
+  alcoholsn1: { x: (k) => ['Cl', 'Br', 'I'][k % 3], draw: drawAlcoholSN1, reagent: ({ x }) => `H${x}` },
   e1: { x: (k) => ['OH', 'OCH3'][k % 2], draw: drawE1, reagent: ({ x }) => `${fr.mechanism.halide.sn1[x]} (${fr.mechanism.heat})`, conditions: (x) => [fr.mechanism.halide.sn1[x], fr.mechanism.heat], progressive: CHOOSING },
   // Figure 7.28 cuts alkenes with an R (not éthène); figure 7.38 oxidizes R–C≡C–R only, no H on the triple bond.
   cleavage: { skip: (d, a) => M.hydrogenCount(d, a.c) === 2 },
@@ -130,8 +133,9 @@ const beyond = (p, others) => add(p, fromAngle(nextBondAngle(others.map((o) => a
 function addition(d, reaction, x) {
   const net = NET[reaction];
   const s = familyOf(reaction) === 'alkane' ? substitution(d, x) : null;
-  // A halide: X that leaves (h), its carbon (c) and what that carbon is (reactions.js displacement, elimination).
-  const h = 'displace' in net ? displacement(d, net.displace, x) : 'eliminate' in net ? elimination(d, net.eliminate)?.[0] ?? null : null;
+  // A halide: X that leaves (h), its carbon (c) and what that carbon is (reactions.js displacement, elimination); an
+  // alcohol's OH the same.
+  const h = 'displace' in net ? displacement(d, net.displace, x, net.family === 'alcohol') : 'eliminate' in net ? elimination(d, net.eliminate)?.[0] ?? null : null;
   const u = 'unsaturate' in net ? dehydrohalogenation(d) : 'grignard' in net ? grignard(d, x) : null;
   // Their pi is never read, nor a halide's x, xh and top.
   /** @param {M.Atom} p @param {M.Atom} q @param {string} cation */
@@ -946,6 +950,48 @@ function drawSN1({ d, a, x: nu, short }) {
   return { ...mechanism(p.done(), short ? [] : ['ionization', 'attack', 'base', 'leaving'], null), optional: short ? [acid, ion] : [...optional, ion] };
 }
 
+/**
+ * An SN1 of an alcohol as figure 10.8 draws it, flat, from H₃O⁺ (the HX of the solution has given it, with X⁻): the
+ * alcohol, its C–O bond pointing right, + H₃O⁺ → (Étape rapide: a lone pair of its O to an H of H₃O⁺, H–O to O⁺) the
+ * alkyloxonium ion, its two H drawn, + H₂O → (Étape lente: C–O to O) the carbocation + H₂O + X⁻ → (Étape rapide: a lone
+ * pair of X⁻ to C⁺) the halide + H₂O, which may be left out. Short: the alcohol + H–X → the halide + H₂O, H₂O optional.
+ * Null when crowded.
+ * @param {Draft} draft @returns {Mechanism | null}
+ */
+function drawAlcoholSN1({ d, a, x: hal, short }) {
+  const s = aligned(d, a.c, a.h);
+  const made = s && displacement(s, 1, hal, true)?.doc;
+  if (!s || !made || crowded(made)) return null;
+  const o = /** @type {M.Atom} */ (M.findAtom(s, a.h.id));
+  const oxonium = onium(s, o.id, 2);
+  if (!oxonium) return null;
+  const cation = structuredClone(s);
+  M.removeAtom(cation, o.id);
+  /** @type {M.Atom} */ (M.findAtom(cation, a.c.id)).charge = 1;
+  const p = pen(s, { ...a, h: o, c: o });
+  const r = p.molecule(s, undefined, true);
+  p.plus();
+  if (short) {
+    p.hx(hal); p.step();
+    p.molecule(made, undefined, true); p.plus();
+    return { ...mechanism(p.done(), [], null), optional: [p.water().id] };
+  }
+  const acid = p.hydronium();
+  p.step(fr.mechanism.fast);
+  const ox = p.molecule(oxonium.doc, undefined, true);
+  p.plus(); p.water();
+  p.step(fr.mechanism.slow);
+  const cp = p.molecule(cation, undefined, true);
+  p.plus(); p.water(); p.plus(); const ion = p.halide(hal);
+  p.step(fr.mechanism.fast);
+  p.molecule(made, undefined, true); p.plus(); const last = p.water().id;
+  p.b.arrow({ mark: r.atom(o.id).lp[0] }, { atom: acid.h.id });
+  p.b.arrow({ bond: acid.bond }, { atom: acid.o.id });
+  p.b.arrow({ bond: ox.bond(/** @type {M.Bond} */ (M.bondBetween(oxonium.doc, a.c.id, o.id)).id) }, { atom: ox.atom(o.id).id });
+  p.b.arrow({ mark: ion.lp[0] }, { atom: cp.atom(a.c.id).id });
+  return { ...mechanism(p.done(), ['protonation', 'leaving', 'ionization', 'attack'], null), optional: [last] };
+}
+
 /** A copy of a drawing, an H drawn on an atom in its free direction: the copy, that H and its bond, by their ids. @param {M.Doc} d @param {string} at */
 function withH(d, at) {
   const e = structuredClone(d), t = /** @type {M.Atom} */ (M.findAtom(e, at));
@@ -1190,7 +1236,7 @@ export function series(level, seed, count = 10) {
     const fixing = (/** @type {{doc: M.Doc}} */ s) => onRing && fixes(s.doc, reaction).length > 0;
     const rings = from('cycloalkenes').filter(fixing);
     const substrates = familyOf(reaction) === 'alkane' ? from('simpleAlkanes') : reaction === 'dehydrohalogenation' ? dihalides(seed * 53 + chunk)
-      : familyOf(reaction) === 'halide' ? from('haloalkanes') : familyOf(reaction) === 'alkyne' ? alkynes(seed * 53 + chunk, 10)
+      : familyOf(reaction) === 'halide' ? from('haloalkanes') : familyOf(reaction) === 'alcohol' ? from('simpleAlcohols') : familyOf(reaction) === 'alkyne' ? alkynes(seed * 53 + chunk, 10)
       : from('alkenes').filter((s) => !fixing(s)).flatMap((s, k) => (k % 2 && rings.length ? [s, /** @type {typeof s} */ (rings.shift())] : [s]));
     for (const { doc: d, bent, name } of substrates) {
       if (items.length >= count || seen.has(name) || d.atoms.filter((t) => t.element === 'C').length > 8) continue;
