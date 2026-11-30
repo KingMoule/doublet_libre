@@ -293,6 +293,84 @@ L'OH est un mauvais groupe partant (10.3.1) : un acide le protone d'abord en ion
 
 **Hors de portée** : SOCl₂, PBr₃ et PI₃ (10.3.3) ; la formation des ions alcoolate (10.2.2) ; les phénols (10.4, qui reposent sur le chapitre 8) ; les réarrangements de carbocation (Complément d'info) ; la stéréo, dite dans la solution seulement.
 
+### Composés aromatiques (chapitre 8)
+
+Le chapitre 8, section 8.3 : la substitution électrophile aromatique (SE+) sur le benzène. Seulement en exercices de mécanisme, ni en voie de synthèse ni en casse-tête (choix de l'enseignant, 2026-11-30).
+
+**Documents de l'enseignant** (reçus le 2026-11-30 ; ils l'emportent sur le manuel, CLAUDE.md).
+
+« Schéma benzène », que les étudiants ont à l'examen : le benzène au centre, des flèches sans mécanisme.
+
+| Réaction | Conditions | Produit |
+|---|---|---|
+| Halogénation | X₂ + FeX₃ ou AlX₃ | le benzène qui porte X |
+| Nitration | HNO₃ + H₂SO₄ | –NO₂ |
+| Sulfonation | H₂SO₄ + H₂SO₄ | –SO₃H |
+| Acylation | R–CO–X + AlX₃ | –CO–R |
+| Alkylation | R–X + AlX₃ | –R |
+| Hydrogénation | 3 H₂ + Ni de Raney ; ou 3 H₂ + Pd/C ou Ni ou Pt, forte pression, Δ | le cyclohexane |
+
+Diapositives du cours « Chapitre 8 », tableau « Types de SE+ » (diapo 5) :
+
+| Type | Réactifs | Électrophile (E⁺) | Base (Z⁻) |
+|---|---|---|---|
+| Halogénation | X₂ + FeX₃ ou AlX₃ | X⁺, avec un dessin du complexe X–X⁺–FeX₃⁻ | FeX₄⁻ ou AlX₄⁻ |
+| Nitration | HNO₃ + H₂SO₄ | NO₂⁺ | H₂O, et non HSO₄⁻ |
+| Sulfonation | H₂SO₄ + H₂SO₄ | HSO₃⁺ | H₂O, et non HSO₄⁻ |
+| Acylation | R–CO–X + AlX₃ | R–C⁺=O | AlX₄⁻ |
+| Alkylation | R–X + AlX₃ | R⁺ | AlX₄⁻ |
+
+Les autres diapos :
+- Le mécanisme général (diapo 3) :
+  - étape 1 : E–B + catalyseur → E⁺ + B⁻ ;
+  - étape 2 : le benzène attaque E⁺ → l'ion benzénium, dessiné sous une seule forme (C⁺ voisin du carbone qui porte E et H) ; B⁻ arrache le H, la liaison C–H va vers C⁺ → le produit + B–H.
+- Diapos 7 à 11 : l'étape 1 de chaque réaction (figures 8.11 à 8.15 du manuel). Les titres écrivent « Alkylation (R⁺) » et « Acylation (R–C⁺=O) ». L'étape 2 se dessine en classe, à partir du benzène.
+- La section 8.4 n'est pas à lire (« trop particulière »). Les substituants activants et désactivants et les orienteurs (8.5 à 8.7) sont au cours.
+
+**Les exercices** (choix de l'enseignant, 2026-11-30, en cartes) :
+- Cinq réactions, sur le benzène seul : ni orientation ni substituant déjà sur le cycle, ni hydrogénation (une réaction sans mécanisme). Une famille de plus, en-tête « Composés aromatiques » du menu Réaction, après les alcools.
+- Styles : Progressif, Flèches, Structures, Complet et Produit, comme les autres mécanismes. Ni Réactifs ni Substrat : le substrat est toujours le benzène.
+- Seulement l'étape 2 : l'électrophile est donné déjà préparé. L'étape 1 se dit dans la solution.
+- Le cycle se dessine en Kekulé, ses trois doubles liaisons alternées.
+
+**Le dessin, sur deux lignes** (comme la diapo 3 et la figure 8.10, puis le cadre « Stabilisation » du manuel) :
+- Ligne 1 :
+  - benzène + E → la forme 1 de l'ion benzénium (+ sur le carbone voisin de celui qui porte E et H) + la base (étape 2a, « Étape lente ») ;
+  - → le produit + la base protonée, et le catalyseur régénéré (étape 2b, « Étape rapide »). La liaison C–H va vers le C⁺ (vers la liaison C–C⁺ compte aussi).
+- Ligne 2 : forme 1 ↔ forme 2 ↔ forme 3. Une flèche courbe sur chaque forme sauf la dernière : la double liaison voisine du C⁺ va vers la liaison qu'elle forme avec lui, ce qui déplace le + de deux carbones. Pas d'hybride.
+- La forme 1 est dessinée deux fois. Aux styles Structures et Complet, celle de la ligne 2 est aussi à dessiner : donnée, elle soufflerait l'étape 2a.
+- Les formes se relient par ↔ : un → entre deux formes, ou un ↔ entre deux étapes, a son retour.
+
+**Les cinq réactions** (E : ce que le cycle attaque ; base : ce qui arrache le H⁺) :
+- **Halogénation** :
+  - variantes : Br₂ + FeBr₃, Cl₂ + FeCl₃, Cl₂ + AlCl₃ (le tableau permet aussi AlBr₃, que le manuel dit coûteux et peu employé) ;
+  - E : le complexe X–X⁺–FeX₃⁻ (figure 8.11 : « l'ion Br⁺ n'est pas formé ») ; deux flèches, π vers le X du bout et la liaison X–X⁺ vers X⁺ ;
+  - base : FeX₄⁻ dessiné en entier, ce qui reste du complexe ; la liaison Fe–X va vers le H → H–X + FeX₃.
+- **Nitration** :
+  - conditions : HNO₃ + H₂SO₄ ;
+  - E : NO₂⁺, O=N⁺=O ; deux flèches, π vers N et une liaison N=O vers son O ;
+  - base : H₂O, et non HSO₄⁻ (le tableau) → H₃O⁺. Produit : le nitrobenzène, N⁺ et O⁻.
+- **Sulfonation** :
+  - conditions : H₂SO₄ + H₂SO₄ (le tableau et le schéma d'examen ; le manuel écrit SO₃, H₂SO₄) ;
+  - E : HSO₃⁺, HO–S⁺(=O)₂ ; une flèche, π vers S⁺ ;
+  - base : H₂O → H₃O⁺, comme le tableau. HSO₄⁻ → H₂SO₄ est accepté aussi : une seconde réponse, juste si l'étudiant la dessine (choix de l'enseignant). Produit : l'acide benzènesulfonique.
+- **Alkylation de Friedel-Crafts**, figure 8.14 :
+  - halogénures : le chlorométhane et le chloroéthane, attaqués dans leur complexe R–Cl⁺–AlCl₃⁻ (deux flèches, π vers le C et la liaison C–Cl⁺ vers Cl⁺ : le carbocation primaire ne se forme pas) ; le 2-chloropropane et le 2-chloro-2-méthylpropane, par leur carbocation R⁺, AlCl₄⁻ à côté ;
+  - pas de primaire plus long, qui se réarrangerait (Complément d'info) ;
+  - base : AlCl₄⁻ dessiné en entier ; la liaison Al–Cl va vers le H → HCl + AlCl₃.
+- **Acylation de Friedel-Crafts**, figure 8.15 :
+  - chlorures : d'éthanoyle et de propanoyle → l'acétophénone et la 1-phénylpropan-1-one ;
+  - E : l'ion acylium sous la forme R–C⁺=O, comme le tableau et le titre de la diapo 11 ; une flèche, π vers C⁺ ; AlCl₄⁻ à côté ;
+  - base : AlCl₄⁻, comme l'alkylation.
+
+**Au style Produit** : le benzène, la flèche et ses conditions, comme le schéma d'examen :
+- « Br₂ + FeBr₃ », « HNO₃ + H₂SO₄ », « H₂SO₄ + H₂SO₄ », « CH₃CH₂Cl + AlCl₃ » ;
+- le chlorure d'acyle dessiné au-dessus de la flèche, aux 3/4 comme l'oxirane, « + AlCl₃ » dessous.
+
+**Éléments** : Fe et Al, comme Zn : des acides de Lewis à trois liaisons, quatre quand ils portent une charge −. Deux boutons de plus dans l'outil Atome, pour dessiner les complexes aux styles Structures et Complet. S dépasse déjà l'octet (GR-8.2) : S⁺ à cinq liaisons dans HSO₃⁺, six dans l'acide.
+
+**La solution** dit l'étape 1 (la préparation de l'électrophile, figures 8.11 à 8.15), que l'exercice ne demande pas. Elle nomme aussi l'hybride, que l'exercice ne dessine pas.
+
 **Aide-mémoire de l'examen** : deux schémas que l'enseignant donne aux étudiants, « Schéma Alcènes » et « Schéma Alcynes » (reçus le 2026-11-29). Ils l'emportent sur le manuel (CLAUDE.md). Sans flèches courbes, ils donnent le substrat, les conditions, les produits et quelques mots clés ; un astérisque marque certaines réactions.
 
 | Alcènes | Conditions | Produit |
@@ -507,3 +585,6 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 36 | Casse-tête : l'étudiant remplace chaque lettre par sa molécule ; des places de 260 × 160 | Une carte remplie aux places des lettres effacées, « G + H » en deux molécules côte à côte (tests) ; graines 1 à 40 : moins d'une solution sur dix a une molécule contre une flèche ; dans l'app, effacer une lettre avec la Gomme et dessiner à sa place, la carte cadrée avec la place de ses molécules du bord | faite |
 | 37 | Le partenaire dessiné, le moteur : l'ion acétylure et le Grignard sur tout partenaire que le cours permet (`couple`), trois étapes à partenaire | Construits à la main d'après les figures 7.39, p. 351 et le tableau 9.12 : l'hept-2-yne, l'hexan-3-ol, le 2-bromopropane refusé (E2) ; pour chaque partenaire nommé, le partenaire dessiné donne la même molécule ; séries des mécanismes et des cartes identiques à `main` | faite |
 | 38 | Le partenaire dessiné, la voie : au-dessus de la flèche, sa correction, le menu sans partenaires nommés | Graines 1 à 40 : chaque voie corrigée juste par sa propre solution, partenaire dessiné ; une image d'une solution ; dans l'app, le 1-bromopropane dessiné sur la flèche de l'ion du propyne (hex-2-yne), le 2-bromopropane (E2), un partenaire manquant, un Grignard avec l'éthanal, puis le propanal, qui ne mène pas au produit | faite |
+| 39 | Composés aromatiques, le dessin : Fe et Al, l'ion benzénium et ses trois formes limites sur deux lignes, ↔ vérifié | La bromation construite à la main d'après la figure 8.11 et les choix de l'enseignant, juste par sa propre correction ; une flèche de forme oubliée, un → entre deux formes, la base oubliée, chacun avec son retour ; une image avant le générateur | à faire |
+| 40 | Composés aromatiques, le générateur : la famille, les cinq réactions, leurs variantes, la seconde réponse de la sulfonation | Chaque réaction construite à la main d'après sa figure (8.11 à 8.15) ; chaque numéro de chaque style passe sa propre correction ; graines 1 à 40 sans plantage ; HSO₄⁻ accepté ; les séries des autres réactions, des voies et des cartes identiques à `main` | à faire |
+| 41 | Composés aromatiques dans l'app : le menu Réaction, les boutons Fe et Al | Dans l'app : une bromation aux Flèches, une nitration aux Structures, une alkylation au Complet, une acylation au Produit ; `edges.mjs` avec les deux boutons de plus | à faire |
