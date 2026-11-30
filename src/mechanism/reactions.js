@@ -350,6 +350,91 @@ export function grignard(d, e) {
 }
 
 /**
+ * What a partner drawn on an arrow is (SPEC, Le partenaire dessiné): a halide R–X (its carbon and that carbon's
+ * carbons, n); an aldehyde or a ketone (one O, double-bonded to a carbon); oxirane; CO₂; an ester R′COOR″ (the
+ * carbon of its C=O, and the O it shares with R″). Null for any other molecule, or a charged one.
+ * @param {M.Doc} p
+ * @returns {{kind: 'halide', c: M.Atom, x: M.Atom, n: number} | {kind: 'carbonyl' | 'co2' | 'oxirane', c: M.Atom, o: M.Atom} | {kind: 'ester', c: M.Atom, o: M.Atom, o1: M.Atom} | null}
+ */
+export function partnerOf(p) {
+  if (p.atoms.some((t) => t.charge)) return null;
+  const rx = site(p, () => true);
+  if (rx) return { kind: 'halide', ...rx };
+  const os = p.atoms.filter((t) => t.element !== 'C');
+  const pis = p.bonds.filter((b) => b.order !== 1);
+  if (!os.length || os.some((t) => t.element !== 'O')) return null;
+  const at = (/** @type {string} */ id) => /** @type {M.Atom} */ (M.findAtom(p, id));
+  if (os.length === 1 && !pis.length) {
+    // Oxirane: two carbons and the O, each bound to the other two.
+    const [o] = os, cs = M.neighbors(p, o.id);
+    return p.atoms.length === 3 && cs.length === 2 && M.bondBetween(p, cs[0], cs[1]) ? { kind: 'oxirane', c: at(cs[0]), o } : null;
+  }
+  if (pis.length !== 1 && !(os.length === 2 && pis.length === 2 && p.atoms.length === 3)) return null;
+  // The O of a C=O, and its carbon.
+  const o = os.find((t) => M.neighbors(p, t.id).length === 1 && p.bonds.some((b) => b.order === 2 && (b.a === t.id || b.b === t.id)));
+  const c = o && at(M.neighbors(p, o.id)[0]);
+  if (!o || !c || c.element !== 'C') return null;
+  if (os.length === 1) return { kind: 'carbonyl', c, o };
+  if (pis.length === 2) return pis.every((b) => b.order === 2) ? { kind: 'co2', c, o } : null;
+  const o1 = /** @type {M.Atom} */ (os.find((t) => t !== o));
+  const both = M.neighbors(p, o1.id);
+  return both.length === 2 && both.includes(c.id) && both.every((id) => at(id).element === 'C') ? { kind: 'ester', c, o, o1 } : null;
+}
+
+/** The acetylide ion's C⁻, on its triple bond, or null. @param {M.Doc} d */
+const anion = (d) => d.atoms.find((t) => t.element === 'C' && t.charge === -1 && d.bonds.some((b) => b.order === 3 && (b.a === t.id || b.b === t.id))) ?? null;
+
+/**
+ * Whether the acetylide ion, a strong base, eliminates on a drawn halide rather than lengthen with it: a secondary or
+ * tertiary one, E2 (the course's table, Compétition SN/E).
+ * @param {M.Doc} d @param {M.Doc} partner
+ */
+export function eliminates(d, partner) {
+  const p = partnerOf(partner);
+  return !!anion(d) && p?.kind === 'halide' && p.n >= 2;
+}
+
+/**
+ * A carbon nucleophile on a partner drawn by the student (SPEC, Le partenaire dessiné): the acetylide ion's C⁻ on a
+ * methyl or primary halide, X gone (SN2, figure 7.39), or on the C=O of an aldehyde or a ketone, its O an OH once
+ * H₃O⁺ is added (p. 351); a halide's carbon as a Grignard reagent (9.8, table 9.12), X gone, on an aldehyde or a ketone,
+ * oxirane (two carbons, then the OH), CO₂ (the acid) or an ester R′COOR″ (R twice on its carbon, then the OH; R″OH not
+ * drawn). Bonds only: the partner is set beside, as drawn; the product is compared, never shown. Null on another pair.
+ * @param {M.Doc} d the ion, or R–X @param {M.Doc} partner @returns {M.Doc | null}
+ */
+export function couple(d, partner) {
+  const p = partnerOf(partner), ion = anion(d), rx = ion ? null : site(d, () => true);
+  if (!p || !(ion || rx)) return null;
+  if (ion ? !(p.kind === 'halide' ? p.n <= 1 : p.kind === 'carbonyl') : p.kind === 'halide') return null;
+  const e = structuredClone(d);
+  const nu = ion ? ion.id : /** @type {NonNullable<typeof rx>} */ (rx).c.id;
+  if (ion) /** @type {M.Atom} */ (M.findAtom(e, nu)).charge = 0;
+  else M.removeAtom(e, /** @type {NonNullable<typeof rx>} */ (rx).x.id);
+  /** A drawing set to the right of the product, its atoms' new ids by their old. @param {M.Doc} part */
+  const beside = (part) => {
+    const dx = Math.max(...e.atoms.map((t) => t.x)) + 2 * L - Math.min(...part.atoms.map((t) => t.x));
+    const ids = M.paste(e, part, dx, 0);
+    return new Map(part.atoms.map((t, i) => [t.id, ids[i]]));
+  };
+  const to = beside(partner), c = /** @type {string} */ (to.get(p.c.id));
+  M.addBond(e, nu, c);
+  const bond = (/** @type {string} */ a, /** @type {string} */ b) => /** @type {M.Bond} */ (M.bondBetween(e, a, b));
+  if (p.kind === 'halide') M.removeAtom(e, /** @type {string} */ (to.get(p.x.id)));
+  else if (p.kind === 'oxirane') M.removeBond(e, bond(c, /** @type {string} */ (to.get(p.o.id))).id);
+  else M.setBondOrder(e, bond(c, /** @type {string} */ (to.get(p.o.id))).id, 1);
+  if (p.kind === 'ester') {
+    // R″O leaves; a second R comes on.
+    const o1 = /** @type {string} */ (to.get(p.o1.id));
+    M.removeBond(e, bond(c, o1).id);
+    for (const id of M.component(e, o1)) M.removeAtom(e, id);
+    const r = structuredClone(d);
+    M.removeAtom(r, /** @type {NonNullable<typeof rx>} */ (rx).x.id);
+    M.addBond(e, c, /** @type {string} */ (beside(r).get(nu)));
+  }
+  return e;
+}
+
+/**
  * The major path of a halide, as the course's table gives it in bold (« Tableau 1. Compétition SN/E », the one of the
  * exam, over the textbook's table 9.11). A weak nucleophile in a polar protic solvent (the solvent alone): SN1 on a
  * secondary or tertiary carbon (E1 minor), no reaction on a primary; the table has no temperature there. A strong

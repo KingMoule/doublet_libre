@@ -963,6 +963,13 @@ export const fr = {
     pick: 'Choisissez les conditions de chaque flèche, et dessinez la molécule de chaque case.',
     // A molecule the namer leaves out (a name in parentheses), where a line would say its name.
     unnamed: 'une molécule que l’app ne nomme pas',
+    // The steps whose partner the student draws over the arrow (SPEC, Le partenaire dessiné): the menu's entry, and
+    // what is written over and under the arrow, over left to the drawing. The Grignard's as its conditions write it.
+    partners: {
+      halide: { text: 'Ion acétylure + halogénure dessiné', over: ['', 'NH₃(l)'] },
+      carbonyl: { text: 'Ion acétylure + aldéhyde ou cétone dessiné, puis H₃O⁺', over: ['', 'H₃O⁺'] },
+      grignard: { text: 'Grignard + partenaire dessiné', over: ['', '1) Mg, Et₂O anhydre\n3) H₂O, H₃O⁺'] },
+    },
     // A route the student drew, arrow k and the cell after it.
     /** @param {number} n */
     noConditions: (n) => `Flèche ${n} : choisissez ses conditions.`,
