@@ -1035,7 +1035,10 @@ export const fr = {
     /** @param {string} from */ mapTarget: (from) => `Carte de réactions : ${from}`,
     // As on paper: the letter is where its molecule goes (SPEC, Casse-tête).
     mapPrompt: 'Remplacez chaque lettre par sa molécule : effacez-la avec la Gomme, puis dessinez à sa place. Deux lettres jointes par un + : deux molécules côte à côte.',
-    mapHelp: 'Chaque flèche porte ses conditions. Dessinez avec les outils Chaîne, Cycle, Liaison et Atome ; le − d’un ion se pose avec l’outil Charge, réglé sur − dans sa petite fenêtre. Vérifier corrige toutes les lettres.',
+    mapHelp: 'Chaque flèche porte ses conditions. Dessinez avec les outils Chaîne, Cycle, Liaison et Atome ; le − d’un ion se pose avec l’outil Charge, réglé sur − dans sa petite fenêtre. Vérifier et Solution valent pour la lettre choisie, ou pour toutes.',
+    // One letter at a time (SPEC): the menu over Vérifier and Solution.
+    letterLabel: 'Lettre',
+    allLetters: 'Toutes',
     /** @param {number} n */ letters: (n) => `${n} lettres`,
   },
   // The Exercice mode: a series of molecules to name or to draw (naming/exercise.js).
