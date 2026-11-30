@@ -41,6 +41,17 @@ const CHECK = `(async () => {
       check.scrollIntoView({ block: 'nearest' });
       if (!inScreen(check.getBoundingClientRect())) problems.push('bouton Vérifier d’une voie inaccessible');
       if (Math.abs(add.getBoundingClientRect().top - drop.getBoundingClientRect().top) > 1) problems.push('boutons des étapes sur deux lignes');
+      // Then a map (a casse-tête), by its Type menu in view: its letters drawn (the view fits the whole map), and the
+      // tool for the − of an ion. The tools checked below are the map's.
+      const type = document.querySelector('#ex-type');
+      type.scrollIntoView({ block: 'nearest' });
+      if (!inScreen(type.getBoundingClientRect())) problems.push('menu Type des synthèses inaccessible');
+      type.value = 'puzzle';
+      type.dispatchEvent(new Event('change', { bubbles: true }));
+      await wait(50);
+      // A text per letter, or per pair (« G + H »).
+      if (!document.querySelector('#canvas text.txt')) problems.push('lettres de la carte absentes');
+      if (!document.querySelector('.tool[data-tool="charge"]:not([hidden])')) problems.push('outil Charge absent du casse-tête');
     }
     // A mechanism to complete needs the curved arrow, and a way back to what was given.
     if (mode === 'mécanismes') {

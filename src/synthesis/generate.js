@@ -22,8 +22,8 @@ const named = (d) => !!label(toGraph(d));
 /** A molecule as a message calls it: its name, or that it has none here (a student's step may lead to one). @param {M.Doc} d */
 export const nameOf = (d) => label(toGraph(d)) || fr.synthesis.unnamed;
 
-/** The types of synthesis: a route so far. */
-export const LEVELS = ['route'];
+/** The types of synthesis: a route, or a map (a casse-tête). */
+export const LEVELS = ['route', 'puzzle'];
 // How many steps each route of a series takes at least, and what its substrates are, in turn.
 const LENGTHS = [2, 2, 2, 2, 3, 3, 3, 3, 4, 4];
 const FAMILIES = ['alkynes', 'alkenes', 'simpleAlcohols', 'haloalkanes', 'simpleAlkanes'];
