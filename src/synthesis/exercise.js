@@ -133,6 +133,16 @@ export function answerMap(item, doc, letters = '') {
 }
 
 /**
+ * The letters checked right that still are, and their ✓: a letter checked keeps its ✓ while it stays as it was, that
+ * the student knows not to change it (the teacher, 2026-11-30); changed, it waits for the next check.
+ * @param {MapItem} item @param {M.Doc} doc @param {string[]} letters those checked right
+ */
+export function kept(item, doc, letters) {
+  const right = letters.map((l) => ({ l, a: answerMap(item, doc, l) })).filter(({ a }) => a.verdict === 'right');
+  return { letters: right.map(({ l }) => l), marks: right.flatMap(({ a }) => a.marks ?? []) };
+}
+
+/**
  * One letter's answer shown in the student's drawing (SPEC): what is drawn at its place and its letter taken away, its
  * molecules put there as the solution draws them; the other letters as they were, to go on with.
  * @param {MapItem} item @param {M.Doc} doc @param {string} letters

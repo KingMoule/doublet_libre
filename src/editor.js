@@ -20,7 +20,7 @@ import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
 import { LEVELS as SYNTHESIS_LEVELS, drawGiven, drawMap, resize, roomOf, series as synthesisSeries } from './synthesis/generate.js';
-import { answerMap, answerRoute, revealLetter, solution as synthesisSolution } from './synthesis/exercise.js';
+import { answerMap, answerRoute, kept, revealLetter, solution as synthesisSolution } from './synthesis/exercise.js';
 
 /**
  * Interactive editor: tools, pointer and keyboard handling, properties panel.
@@ -325,7 +325,7 @@ export function startEditor(root) {
     /**
      * The series of each exercise, kept while the student goes to the other one or back to the other modes.
      * @type {Record<Kind, {kind: Kind, level: string, seed: number, items: any[], cur: number,
-     *   res: ('ok' | 'remark' | 'wrong')[], answers: string[], drafts: M.Doc[], showSol: boolean,
+     *   res: ('ok' | 'remark' | 'wrong')[], answers: string[], drafts: M.Doc[], showSol: boolean, kept?: string[][], keptMarks?: {ids: string[], ok: boolean}[],
      *   fb: {verdict: string, title: string, lines: string[], ids?: string[], marks?: {ids: string[], ok: boolean}[]} | null} | null>}
      */
     exs: { naming: null, mechanism: null, synthesis: null },
@@ -362,7 +362,8 @@ export function startEditor(root) {
     const outlined = [...S.warnings.flatMap((w) => w.ids), ...(S.mode === 'exercise' ? S.ex?.fb?.ids ?? [] : [])];
     const r = renderDoc(S.doc, {
       selection: S.selection, hover: S.hover, preview: S.preview, marquee: S.marquee, warnings: outlined,
-      marks: S.mode === 'exercise' ? S.ex?.fb?.marks ?? [] : [],
+      // The marks of the last check, then the ✓ kept from those before: one mark a molecule.
+      marks: S.mode === 'exercise' ? [...S.ex?.fb?.marks ?? [], ...S.ex?.keptMarks ?? []].filter((m, i, all) => all.findIndex((n) => n.ids[0] === m.ids[0]) === i) : [],
     });
     content.innerHTML = r.markup;
     S.layout = r.layout;
@@ -463,9 +464,21 @@ export function startEditor(root) {
     }
   }
 
+  /** A map's letters checked right that still are: their ✓ kept between checks, gone once changed (SPEC). */
+  function refreshKept() {
+    const ex = S.mode === 'exercise' ? S.ex : null, it = ex?.items[ex.cur];
+    if (!ex) return;
+    // Another item, or the solution shown: no ✓ of its own.
+    if (!it?.spots || ex.showSol) { ex.keptMarks = []; return; }
+    const k = kept(it, S.doc, ex.kept?.[ex.cur] ?? []);
+    (ex.kept ??= [])[ex.cur] = k.letters;
+    ex.keptMarks = k.marks;
+  }
+
   function afterChange() {
     if (!exists(S.selection)) S.selection = null;
     if (!exists(S.hover)) S.hover = null;
+    refreshKept();
     save();
     render();
     renderPanel();
@@ -1132,6 +1145,7 @@ export function startEditor(root) {
     S.doc = !it ? M.emptyDoc() : ex.showSol ? K.solution(it).doc : (!K.typed(it) && ex.drafts[ex.cur]) || structuredClone(K.start(it));
     showTools(readOnly() ? ['select'] : K.tools);
     setTool(readOnly() ? 'select' : K.tools.includes(S.tool) && S.tool !== 'select' ? S.tool : /** @type {typeof TOOLS[number]} */ (K.tool(it)));
+    refreshKept();
     render();
     userMovedView = false;
     fit();
@@ -1168,6 +1182,12 @@ export function startEditor(root) {
       // alone says nothing of the whole map: only all its letters count.
       const one = !!it.spots && !!ex.answers[ex.cur];
       if (a.verdict !== 'empty' && !ex.res[ex.cur] && !one) ex.res[ex.cur] = a.verdict === 'wrong' ? 'wrong' : (K.typed(it) && a.lines.length) || a.title === X.remark ? 'remark' : 'ok';
+      // A map: the letters this check found right keep their ✓ (SPEC).
+      if (it.spots) {
+        const judged = one ? [ex.answers[ex.cur]] : it.spots.map((/** @type {{letters: string}} */ s) => s.letters);
+        (ex.kept ??= [])[ex.cur] = [...new Set([...ex.kept[ex.cur] ?? [], ...kept(it, S.doc, judged).letters])];
+        refreshKept();
+      }
       render();
       renderPanel();
       /** @type {HTMLInputElement | null} */ (panel.querySelector('#ex-answer'))?.focus();
@@ -1176,6 +1196,7 @@ export function startEditor(root) {
       M.record(S.history, S.doc);
       S.doc = structuredClone(K.start(it));
       ex.fb = null;
+      if (ex.kept) ex.kept[ex.cur] = [];
       afterChange();
     } else if (act === 'solution') {
       if (!ex.res[ex.cur]) ex.res[ex.cur] = 'wrong';
