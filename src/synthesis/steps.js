@@ -55,6 +55,9 @@ function ways() {
     const { name, doc } = electrophile(by, n, 'Br');
     out.push({ over: by === 'halide' ? [name, ''] : A.carbonyl(name), way: { reaction: by === 'halide' ? 'alkynealkylation' : 'alkynecarbonyl', x: 'Br', family: 'ion', make: (d) => extension(d, by, n), partner: doc } });
   }
+  // The 1-bromo-2-méthylpropane of exemple 7.4, a branched primary halide (SPEC, L'ion acétylure).
+  const iso = electrophile('halide', 3, 'Br', true);
+  out.push({ over: [iso.name, ''], way: { reaction: 'alkynealkylation', x: 'Br', family: 'ion', make: (d) => extension(d, 'halide', 3, true), partner: iso.doc } });
   return out;
 }
 

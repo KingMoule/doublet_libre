@@ -263,11 +263,12 @@ export function acetylide(d) {
  * The chain an acetylide ion grows (figure 7.39, p. 351): on its C⁻, a primary halide's n carbons in place of X
  * (SN2), or the carbon of an aldehyde or a ketone, its O become an OH once H₃O⁺ is added, with its n − 1 other
  * carbons (méthanal, éthanal, propanone). The new carbon in line with the triple bond, then R in zigzag, or O above.
- * Null without a C⁻ on a triple bond.
- * @param {M.Doc} d the ion @param {'halide' | 'carbonyl'} by @param {number} n
+ * Branched, a methyl on R's second carbon: the 1-bromo-2-méthylpropane of exemple 7.4. Null without a C⁻ on a
+ * triple bond.
+ * @param {M.Doc} d the ion @param {'halide' | 'carbonyl'} by @param {number} n @param {boolean} [branched]
  * @returns {M.Doc | null}
  */
-export function extension(d, by, n) {
+export function extension(d, by, n, branched = false) {
   const h = d.atoms.find((t) => t.element === 'C' && t.charge === -1);
   const pi = h && d.bonds.find((b) => b.order === 3 && (b.a === h.id || b.b === h.id));
   if (!h || !pi) return null;
@@ -280,8 +281,11 @@ export function extension(d, by, n) {
   const first = M.addAtom(e, ahead);
   M.addBond(e, h.id, first.id);
   const more = (/** @type {M.Atom} */ from, /** @type {{x: number, y: number}} */ p, el = 'C') => { const t = M.addAtom(e, { element: el, ...p }); M.addBond(e, from.id, t.id); return t; };
-  if (by === 'halide') zigzag(first, dir + 30 * up, n - 1, L, up).reduce((/** @type {M.Atom} */ prev, p) => more(prev, p), first);
-  else [dir + 60 * up, dir - 60 * up, dir].slice(0, n).forEach((deg, k) => more(first, add(first, fromAngle(deg, L)), k ? 'C' : 'O'));
+  if (by === 'halide') {
+    const chain = [first];
+    for (const p of zigzag(first, dir + 30 * up, n - 1, L, up)) chain.push(more(/** @type {M.Atom} */ (chain.at(-1)), p));
+    if (branched) hang(e, chain[1].id, 'C');
+  } else [dir + 60 * up, dir - 60 * up, dir].slice(0, n).forEach((deg, k) => more(first, add(first, fromAngle(deg, L)), k ? 'C' : 'O'));
   return e;
 }
 
