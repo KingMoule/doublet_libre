@@ -598,6 +598,8 @@ export function startEditor(root) {
   /** Pointers currently down, for two-finger gestures. @type {Map<number, {x: number, y: number}>} */
   const pointers = new Map();
   const TAP_TOOLS = new Set(['erase', 'ring', 'text', 'atom', 'group', 'lonePair', 'charge', 'partial', ...Object.keys(FAMILIES)]);
+  // A text (a letter of a casse-tête, a +) is no obstacle to drawing a molecule: pressed on, it is the background.
+  const onGround = (/** @type {Hit | null} */ hit) => !hit || hit.kind === 'text';
 
   /** What a two-variant tool puts down: the chosen variant, or the other one with Shift. @param {keyof typeof VARIANTS} tool @param {boolean} shift */
   function variantOf(tool, shift) {
@@ -640,7 +642,7 @@ export function startEditor(root) {
       : hit?.kind === 'mark' ? S.doc.marks.find((m) => m.id === hit.id)?.atom : undefined;
     if (tool === 'atom') {
       if (id) commit((d) => M.setElement(d, id, S.element));
-      else if (!hit) commit((d) => { const v = hexVertex(p, STYLE.bond); M.addAtom(d, { element: S.element, x: v.x, y: v.y }); });
+      else if (onGround(hit)) commit((d) => { const v = hexVertex(p, STYLE.bond); M.addAtom(d, { element: S.element, x: v.x, y: v.y }); });
       return;
     }
     if (!id) return;
@@ -683,7 +685,8 @@ export function startEditor(root) {
       return;
     }
     if (S.tool === 'bond' || S.tool === 'chain') {
-      if (hit?.kind === 'atom' || !hit) S.drag = { type: S.tool, atomId: hit?.id ?? null, start: hit ? p : hexVertex(p, STYLE.bond), moved: false };
+      if (hit?.kind === 'atom') S.drag = { type: S.tool, atomId: hit.id, start: p, moved: false };
+      else if (onGround(hit)) S.drag = { type: S.tool, atomId: null, start: hexVertex(p, STYLE.bond), moved: false };
       return;
     }
     if (S.tool === 'rxn') {
