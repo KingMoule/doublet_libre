@@ -43,6 +43,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - `render.js` est pur (document → SVG) et testable sans navigateur. La logique de dessin y vit, pas dans `editor.js`.
 - Une réaction s'ajoute par une entrée de `NET` (`src/mechanism/reactions.js`), et de `WAYS` (`src/mechanism/generate.js`) si son mécanisme s'apprend ou si elle écarte des substrats ; `series` ne nomme aucune réaction.
 - Une réaction dont les styles Flèches, Structures ou Complet montrent déjà ce qu'elle enseigne reçoit son propre Progressif (`progressive` dans son entrée de `WAYS`) ; le Progressif commun ne change pas pour elle.
+- Des conditions qui dépendent d'un réactif (nucléophile, solvant, électrophile) s'écrivent à partir du même `x` que le produit (`conditions(x)` dans `WAYS`), jamais en dur dans `fr.js` : sinon le texte affiché et le produit calculé divergent.
 - Une flèche courbe référence des électrons (doublet, liaison, atome), jamais des coordonnées. Ses points de contrôle sont relatifs à ses ancres : c'est ce qui la fait suivre les molécules.
 - Chaque modification passe par `commit()` dans `editor.js`, qui enregistre l'état pour annuler.
 - Une opération sur une sélection (cadre, déplacer, effacer) vaut pour tous les objets à coordonnées : atomes, textes, flèches de réaction (`idsInRect` et `moveObjects` dans `model.js`).
