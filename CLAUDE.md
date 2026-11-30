@@ -20,6 +20,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - Avant d'ajouter une fonction, chercher si elle existe déjà ailleurs dans l'interface ; si oui, le problème est de la rendre trouvable.
 - Une phase à la fois. Écrire d'abord le test qui échoue, puis le code qui le fait passer.
 - Une nouvelle vérification (dans `edges.mjs` ou ailleurs) se voit d'abord échouer : casser exprès ce qu'elle doit attraper, puis remettre. Une vérification qui ne trouve jamais rien ne prouve rien.
+- Avant d'écrire une vérification pour un seul cas, chercher un test qui parcourt déjà tous les niveaux (`mechanism-exercise.test.js`) et l'y greffer : elle couvre alors toutes les réactions, et ne régénère pas les séries.
 - Une tâche est finie quand `node --test` passe, et que le rendu a été vu dans le navigateur si l'affichage a changé. Montrer la commande lancée et sa sortie.
 - Vérification visuelle : rejouer un scénario de vrais événements de pointeur et de clavier dans l'app, puis juger le SVG obtenu. Les tests ne voient pas le CSS, et les captures du navigateur intégré ne sont pas fiables quand la fenêtre est réduite. Viser un élément par sa position calculée (`getScreenCTM` pour le dessin, `getBoundingClientRect` pour l'interface), pas lue sur une capture, et la recalculer juste avant chaque clic : un message affiché dans le panneau déplace les boutons.
 - Dans un scénario, un appui qui ne fait rien là où un étudiant appuierait (le milieu d'une liaison) est un bogue à signaler, pas un clic à déplacer.
