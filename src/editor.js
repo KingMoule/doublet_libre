@@ -1,10 +1,10 @@
 // @ts-check
 import { fr } from './i18n/fr.js';
 import * as M from './model.js';
-import { renderDoc, defaultBend, bendFromControl, docBounds, esc, layout, STYLE } from './render.js';
+import { renderDoc, defaultBend, bendFromControl, docBounds, esc, layout, meeting, STYLE } from './render.js';
 import { ELEMENT_KEYS } from './chem.js';
 import {
-  add, sub, dist, cross, mid, angleOf, angleDiff, angularGaps, fromAngle, snapAngle, nextBondAngle,
+  add, sub, dist, cross, angleOf, angleDiff, angularGaps, fromAngle, snapAngle, nextBondAngle,
   zigzag, ringAt, ringOnBond, ringOnAtom, pinchView, zoomView, hexVertex, hexCenter, hexEdges, normDeg,
 } from './geometry.js';
 import { sampleSN2 } from './sample.js';
@@ -813,10 +813,10 @@ export function startEditor(root) {
         S.preview = { points: sketch(D, p, e) };
         break;
       case 'curved': {
-        // Aimed at a bond that forms, the line goes to its middle, where the arrow will end.
+        // Aimed at a bond that forms, the line goes where the arrow will end: its middle, or beside a + drawn there.
         const to = arrowTarget(e, p, D.from);
         const [a, b] = to && 'between' in to ? to.between.map((id) => /** @type {M.Atom} */ (M.findAtom(S.doc, id))) : [];
-        S.preview = { points: [D.start, a && b ? mid(a, b) : p] };
+        S.preview = { points: [D.start, a && b ? meeting(S.doc, a, b) : p] };
         break;
       }
       case 'rxnNew':

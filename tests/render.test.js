@@ -141,9 +141,30 @@ test('curved arrows follow when a molecule moves', () => {
   close(after.get('ca1').raw3.x - before.get('ca1').raw3.x, 30);
 });
 
-test('an arrow to a forming bond ends exactly between the two atoms', () => {
+test('an arrow to a forming bond ends between the two atoms: at their middle, or above the + drawn there (SPEC, Flèches courbes)', () => {
   const d = sampleSN2();
   const ca = M.addCurvedArrow(d, { mark: 'm1' }, { between: ['a1', 'a3'] }, 2, defaultBend(d, { mark: 'm1' }, { between: ['a1', 'a3'] }));
+  // The + of the sample stands at the middle of O⁻ and C, (150, 100): the arrow ends 20 above it.
+  const above = layout(d).curved.get(ca.id);
+  close(above.p3.x, 150);
+  close(above.p3.y, 80);
+  // R–O· + H–Br, as a radical chain draws it: the half arrow of O's electron goes over the + to its end, never
+  // across it (it bulged under it, away from the atoms, then came back up through it).
+  const r = M.emptyDoc();
+  const [R, O, H, Br] = [['R', 0], ['O', 40], ['H', 100], ['Br', 140]].map(([element, x]) => M.addAtom(r, { element: /** @type {string} */ (element), x: /** @type {number} */ (x), y: 120 }));
+  M.addBond(r, R.id, O.id);
+  M.addBond(r, H.id, Br.id);
+  M.addText(r, { x: 70, y: 120, text: '+' });
+  // O's two lone pairs over and under it: its electron on its right, toward the +.
+  M.addMark(r, O.id, 'lonePair');
+  M.addMark(r, O.id, 'lonePair');
+  const dot = M.addMark(r, O.id, 'radical');
+  const half = M.addCurvedArrow(r, { mark: dot.id }, { between: [O.id, H.id] }, 1, defaultBend(r, { mark: dot.id }, { between: [O.id, H.id] }));
+  const g2 = layout(r).curved.get(half.id);
+  close(g2.p3.y, 100);
+  assert.ok(g2.c1.y < 120 && g2.c2.y < 120, `${g2.c1.y}, ${g2.c2.y}`);
+  // Without it, at the middle.
+  M.removeText(d, 't1');
   const g = layout(d).curved.get(ca.id);
   close(g.p3.x, 150);
   close(g.p3.y, 100);
