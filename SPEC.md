@@ -386,6 +386,54 @@ Dans l'éditeur, l'option Simple de l'outil Liaison sur un coin le rend simple ;
 
 **Conventions du manuel** (figure 7.6 et addition de HBr sur l'éthène) : la flèche π va vers le H (vers la liaison C–H en formation compte aussi) ; X⁻ porte ses quatre doublets et sa flèche part de l'un d'eux ; δ+ sous le H et δ− sous X, dessinés mais non exigés ; X⁻ reste dessiné à côté du carbocation (oublié, c'est faux) ; « Étape lente » et « Étape rapide » au-dessus des flèches de réaction, dessinées mais non vérifiées ; la solution nomme le nucléophile et l'électrophile de chaque étape.
 
+## Voies de synthèse et casse-têtes
+
+Deux exercices qui enchaînent plusieurs réactions, sans mécanisme (choix de l'enseignant, 2026-11-29). Une troisième sorte d'exercice, « Synthèses », dans le menu Exercice ; son menu « Type » : Voie de synthèse, Casse-tête. Un seul niveau, avec toutes les réactions que l'app connaît (chapitres 6, 7, 9 et 10).
+
+- **Voie de synthèse** (section 7.8 ; exemples 7.4 et 7.5 ; exercices 7.39, 7.40, 22 à 24 du chapitre 7, 11 et 13 du chapitre 10) : une molécule de départ, une molécule finale ; l'étudiant trouve les conditions de chaque étape.
+- **Casse-tête** (exercices 7.19, 10.14, 10.15, et la carte de l'enseignant ci-dessous) : un substrat, des flèches qui portent leurs conditions, des lettres A, B, C… à trouver, avec des embranchements.
+
+**Carte de l'enseignant** (reçue le 2026-11-29 ; elle l'emporte sur le manuel, CLAUDE.md). Le substrat est le propyne. Trois flèches en partent, et deux lettres ont une suite.
+
+| Lettre | Vient de | Conditions sur la flèche | Réponse d'après les règles de l'app |
+|---|---|---|---|
+| A | propyne | NH₂⁻ ; NH₃(l) | l'ion acétylure CH₃–C≡C⁻ |
+| B | A | CH₃Cl | but-2-yne |
+| C | B | H₂O ; H₂SO₄, HgSO₄ | butan-2-one |
+| D | propyne | Br₂ excès | 1,1,2,2-tétrabromopropane |
+| E | propyne | H₂ ; Lindlar | propène |
+| F | E | HBr | 2-bromopropane |
+| G + H | E | 1. O₃ 2. Zn/H₃O⁺ | éthanal et méthanal |
+
+La carte écrit « NH₂⁻ », « Br₂ excès » et « Zn/H₃O⁺ » ; l'app garde ses écritures, tirées du manuel (« NaNH₂ », « Br₂ (2 éq.) », « Zn, H₃O⁺ »), tant que l'enseignant ne demande pas les siennes.
+
+**Le moteur.** Il enchaîne ce que `reactions.js` sait déjà : le produit majoritaire de chaque réaction, ou rien quand la molécule ne réagit pas ou que le cours ne tranche pas.
+- **La table des étapes** : une étape, c'est des conditions écrites et ce qu'elles font à une molécule. La table se construit à partir des réactions et de ce que chacune prend (HCl, HBr, HI ; chaque nucléophile ; chaque oxydant) ; ses textes sont ceux du style Réactifs, écrits à partir du même réactif que le produit.
+- **L'ion acétylure** est une molécule comme les autres (la lettre A) : « NaNH₂, NH₃(l) » fait d'un alcyne terminal son ion ; l'ion attaque ensuite un halogénure primaire (CH₃X, CH₃CH₂X, CH₃CH₂CH₂X), ou un aldéhyde ou une cétone suivi de H₃O⁺ (méthanal, éthanal, propanone).
+- **Les familles se relient d'elles-mêmes**, parce que chaque réaction exige sa molécule (un seul C=C, un seul X, un seul OH) : alcane → halogénure ; halogénure ↔ alcène ↔ alcool ; alcène → dihalogénure → alcyne ; alcyne → alcène, alcane ou cétone ; alcool → aldéhyde, cétone ou acide. Un diol, une cétone ou un acide ne réagissent à rien : ce sont des fins de voie.
+- **La marche en avant** fabrique : depuis un substrat, tirer au sort, avec la graine, une étape parmi celles qui s'appliquent, puis recommencer.
+- **La recherche en largeur** vérifie : elle explore toutes les étapes, niveau par niveau, jusqu'à 4, et rend la voie la plus courte. Une molécule déjà vue n'est pas reprise.
+
+**Voie de synthèse.**
+- Substrat : un alcyne terminal (l'éthyne compris), un alcène, un alcool, un halogénure ou un alcane. Marche en avant de 2 à 4 étapes, chacune à un seul produit organique, nommable, de 8 carbones au plus.
+- La recherche en largeur donne la longueur réelle de la voie. Un numéro qu'une seule étape résout est écarté. La série de 10 : 4 numéros en 2 étapes, 4 en 3, 2 en 4.
+- Le dessin de départ : le substrat, une flèche « ? », la molécule finale.
+- L'étudiant répond dans le panneau : « Étape 1 », « Étape 2 »… chacune avec un menu des conditions, rangées sous les en-têtes des familles ; un bouton ajoute une étape, un autre enlève la dernière.
+- La correction rejoue sa voie. Chaque étape dit ce qu'elle donne, et le dessin montre la voie rejouée jusqu'où elle va. Une étape qui ne s'applique pas le dit (aucune réaction, ou un mélange que le cours ne départage pas) ; une voie qui arrive ailleurs nomme où elle arrive.
+- Toute voie qui arrive au produit est juste (« plusieurs solutions possibles », p. 352) ; plus longue que la plus courte, elle est juste avec une remarque.
+- La solution : la voie la plus courte, dessinée, une ligne par étape (conditions, nom de la réaction, molécule obtenue).
+
+**Casse-tête.**
+- Un arbre de 5 à 8 lettres, par la marche en avant : une ligne principale de 2 ou 3 étapes, puis des branches qui partent du substrat ou d'un intermédiaire. Jamais deux fois la même molécule ni la même étape. Une flèche à deux produits finit sa branche (« G + H ») ; CO₂ et H₂O s'écrivent, sans lettre. Série de 5 cartes.
+- La carte se dessine sur une grille : la ligne principale va vers la droite ; une branche descend d'une case, puis continue vers la droite sur sa propre rangée ; les branches les plus à droite prennent les rangées du haut, ce qui empêche deux flèches de se croiser.
+- L'étudiant dessine chaque molécule à côté de sa lettre, puis vérifie tout d'un coup. Une molécule va à la lettre la plus proche ; « G + H » accepte ses deux molécules dans n'importe quel ordre ; l'ion acétylure porte sa charge.
+- Un retour par lettre fausse, la molécule surlignée. Une lettre fausse qui découle bien de la lettre précédente de l'étudiant le dit (l'erreur reportée d'une correction sur papier) : c'est la précédente qui est à revoir.
+- La solution : la carte remplie, une ligne par lettre.
+
+**Liens** : `#synthese-route-<graine>` et `#synthese-puzzle-<graine>`.
+
+**Hors de portée** : la restriction « tous les composés organiques viennent du substrat » (exemple 7.5, exercices 7.39 et 24), où l'halogénure se prépare à part ; la stéréo (les noms la disent dans la solution, le dessin n'est pas corrigé là-dessus : Lindlar et Na dans NH₃ donnent le même alcène à plat) ; les flèches « ? » dans une carte (réactifs à trouver, comme 7.20).
+
 ## Phases
 
 Chaque phase se termine par une vérification qu'on peut lancer.
@@ -422,3 +470,8 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 27 | Alcools, SN2 (HBr, HI ; HCl avec ZnCl₂) | La figure 10.9 construite à la main, Zn dessiné et accepté par les avertissements ; dans l'app, la flèche vers Zn | faite |
 | 28 | Alcools, E1 (H₂SO₄ dilué) et E2 (H₂SO₄ conc.) | Les figures 10.13 et 10.14 construites à la main, H₂SO₄ dessiné ; Zaïtsev et l'isomère E ; dans l'app, la flèche de l'eau vers le H β et la flèche concertée | faite |
 | 29 | Alcools, oxydation douce et forte | Les produits des figures 10.18 et 10.19 ; chaque numéro Produit d'un primaire offre le choix ; dans l'app, PCC et Jones sur un primaire, chacun avec le retour de l'autre | faite |
+| 30 | Synthèses, le moteur : la table des étapes, l'ion acétylure comme molécule, appliquer une étape, la voie la plus courte | Chaque lettre de la carte de l'enseignant sort du moteur ; l'exemple 7.4 rejoué depuis l'éthyne ; la recherche retrouve propan-1-ol → propène et → acide propanoïque (exercice 11 du chapitre 10) | à faire |
+| 31 | Voies de synthèse : générateur et correction, sans interface | Chaque numéro se résout par sa propre solution ; aucun ne se résout en une étape ; chaque sorte d'erreur a son message ; graines 1 à 40 sans plantage, le temps mesuré | à faire |
+| 32 | Voies de synthèse dans l'app : la sorte « Synthèses », le panneau des étapes, la voie rejouée en dessin | D'abord en image ; dans l'app, une voie juste, une plus longue (juste avec remarque), une étape qui ne s'applique pas, une voie qui arrive ailleurs | à faire |
+| 33 | Casse-tête : générateur, carte et correction | La carte de l'enseignant construite à la main et montrée en image, puis le générateur ; chaque carte passe sa propre correction ; l'erreur reportée a son message | à faire |
+| 34 | Casse-tête dans l'app | Une carte remplie juste ; une lettre fausse surlignée ; une lettre qui découle d'une lettre fausse | à faire |
