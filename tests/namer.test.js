@@ -212,6 +212,39 @@ test('2.5.6, 2.5.10: an acetyl on a benzene ring makes it acétophénone, number
   assert.equal(name('CCC(=O)c1ccccc1'), '1-phénylpropan-1-one');
 });
 
+test('annexe C, 12.1.5, figure 12.6: a primary amine takes -amine, which takes the place of the e of -ane', () => {
+  assert.equal(name('CCN'), 'éthanamine');
+  assert.equal(name('CC(C)(C)N'), '2-méthylpropan-2-amine');
+  assert.equal(name('CCCCCN'), 'pentan-1-amine');
+  assert.equal(name('CCC(C)N'), 'butan-2-amine');
+  assert.equal(name('NCCCCCN'), 'pentane-1,5-diamine'); // the e kept before di- (euphony)
+  assert.equal(name('CCCC(C)N'), 'pentan-2-amine'); // exercise 12.7 b
+  assert.equal(name('CC(N)C(C1CCCC1)CCC(C)N'), '3-cyclopentylheptane-2,6-diamine'); // exercise 12.7 d
+  assert.equal(name('NC1CCCCC1'), 'cyclohexanamine'); // on a ring, no locant (exemple 12.2: …cyclopentanamine)
+});
+
+test('annexe C, 12.1.7, figure 12.12: -nitrile keeps the e and its carbon 1 is never written; on a ring, -carbonitrile', () => {
+  assert.equal(name('CC#N'), 'éthanenitrile'); // acétonitrile, its familiar name (figure 12.13)
+  assert.equal(name('CCCC(C)C#N'), '2-méthylpentanenitrile');
+  assert.equal(name('N#CC(C)CC(C)C#N'), '2,4-diméthylpentanedinitrile');
+  assert.equal(name('N#CC1CCC(CC)C1C'), '3-éthyl-2-méthylcyclopentanecarbonitrile');
+});
+
+test('annexe C, 12.1.9, figure 12.15: a thiol is named as an alcohol, -thiol keeping the e', () => {
+  assert.equal(name('CCCS'), 'propane-1-thiol');
+  assert.equal(name('SCCS'), 'éthane-1,2-dithiol');
+  assert.equal(name('CC=CCS'), 'but-2-ène-1-thiol'); // (E)-: the namer has no E/Z (SPEC, Hors programme)
+  assert.equal(name('C#CC(C)C(S)C=CC'), '3-méthylhept-5-én-1-yne-4-thiol');
+  assert.equal(name('C#CC(S)C(S)C=CC'), 'hept-5-én-1-yne-3,4-dithiol');
+  assert.equal(name('SC1CCCCC1'), 'cyclohexanethiol');
+});
+
+test('annexe C, for the products of chapter 9 only: one of its groups, alone; the others are out of scope', () => {
+  // A secondary amine (figure 12.8), its N-méthyl (exemple 12.2); three nitriles on a chain (octane-3,4,5-tricarbonitrile);
+  // two groups (amino-, sulfanyl-: figure 12.16); a sulfide (figure 12.17); aniline; an enamine.
+  for (const s of ['CNC', 'CNC1CCCC1', 'CCC(C#N)C(C#N)C(C#N)CCC', 'OCCN', 'NCCS', 'CSC', 'Nc1ccccc1', 'C=CN']) assert.equal(reason(s), 'scope', s);
+});
+
 test('what the textbook leaves to later sections or never asks is out of scope for now', () => {
   assert.equal(reason('CC(=O)O'), 'scope'); // acids: annexe C
   assert.equal(reason('C=C=O'), 'scope'); // a ketene is not a ketone

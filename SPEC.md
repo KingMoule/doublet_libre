@@ -82,7 +82,7 @@ Ces critères sont des listes ordonnées : une famille y ajoute des entrées et 
 | Cétones (2.5.10) | 1 ou 2 C=O dans la chaîne ou un cycle ; acétophénone | -one, -dione ; sans indice quand le C=O n'a qu'une place (propanone, butanone : avec l'indice, le nom compte aussi) ou seul sur un cycle ; oxo- sous un aldéhyde | Numérotation ; alcool en suffixe ; « cyclohexan-1-one » ; acétone |
 | Mélange | Plusieurs familles à la fois | Priorités de la figure 2.21 | Celles des familles |
 
-**Hors programme** : la stéréo (E/Z, R/S : chapitre 3) ; les ramifications complexes entre parenthèses (rubriques Enrichissement) ; les ramifications insaturées (vinyle, allyle, éthynyle) ; les éthers cycliques ; les fonctions de l'annexe C en ligne (acides, esters, amides, amines, nitriles, halogénures d'acide, thiols), sauf comme noms familiers du benzène (aniline, acide benzoïque, benzonitrile).
+**Hors programme** : la stéréo (E/Z, R/S : chapitre 3) ; les ramifications complexes entre parenthèses (rubriques Enrichissement) ; les ramifications insaturées (vinyle, allyle, éthynyle) ; les éthers cycliques ; les fonctions de l'annexe C en ligne (acides, esters, amides, amines, nitriles, halogénures d'acide, thiols), sauf comme noms familiers du benzène (aniline, acide benzoïque, benzonitrile). Le nommeur connaît pourtant les amines primaires, les thiols et les nitriles, une de ces fonctions seule, pour nommer les produits du chapitre 9 (phase 22).
 
 ## Exercices de mécanisme
 
