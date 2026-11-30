@@ -20,7 +20,7 @@ import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
 import { LEVELS as SYNTHESIS_LEVELS, drawGiven, drawMap, resize, roomOf, series as synthesisSeries } from './synthesis/generate.js';
-import { answerMap, answerRoute, solution as synthesisSolution } from './synthesis/exercise.js';
+import { answerMap, answerRoute, revealLetter, solution as synthesisSolution } from './synthesis/exercise.js';
 
 /**
  * Interactive editor: tools, pointer and keyboard handling, properties panel.
@@ -113,8 +113,8 @@ const KINDS = {
     typed: () => false,
     /** @param {any} it a route: the start, two arrows « ? », the target; a map: its start, its arrows, its letters */
     start: (it) => (it.route ? drawGiven(it, 2) : drawMap(it)),
-    /** @param {any} it @param {M.Doc} doc */
-    answer: (it, doc) => (it.route ? answerRoute(it, doc) : answerMap(it, doc)),
+    /** @param {any} it @param {M.Doc} doc @param {string} letters a map's letter chosen, or '' for all */
+    answer: (it, doc, letters) => (it.route ? answerRoute(it, doc) : answerMap(it, doc, letters)),
     /** @param {any} it */ solution: (it) => synthesisSolution(it),
     /** @param {any} it */ tool: (it) => 'chain',
     /** @param {any} it */
@@ -1164,8 +1164,10 @@ export function startEditor(root) {
       const input = /** @type {HTMLInputElement | null} */ (panel.querySelector('#ex-answer'));
       const a = K.answer(it, S.doc, input?.value ?? ex.answers[ex.cur] ?? '');
       ex.fb = a;
-      // A name with lines, or a route longer than the shortest: right, with a remark.
-      if (a.verdict !== 'empty' && !ex.res[ex.cur]) ex.res[ex.cur] = a.verdict === 'wrong' ? 'wrong' : (K.typed(it) && a.lines.length) || a.title === X.remark ? 'remark' : 'ok';
+      // A name with lines, or a route longer than the shortest: right, with a remark. One letter of a map checked
+      // alone says nothing of the whole map: only all its letters count.
+      const one = !!it.spots && !!ex.answers[ex.cur];
+      if (a.verdict !== 'empty' && !ex.res[ex.cur] && !one) ex.res[ex.cur] = a.verdict === 'wrong' ? 'wrong' : (K.typed(it) && a.lines.length) || a.title === X.remark ? 'remark' : 'ok';
       render();
       renderPanel();
       /** @type {HTMLInputElement | null} */ (panel.querySelector('#ex-answer'))?.focus();
@@ -1177,6 +1179,14 @@ export function startEditor(root) {
       afterChange();
     } else if (act === 'solution') {
       if (!ex.res[ex.cur]) ex.res[ex.cur] = 'wrong';
+      // A map's one letter: its answer put in the drawing at its place, its line said; the others left to find.
+      const letters = it.spots ? ex.answers[ex.cur] : '';
+      if (letters) {
+        commit((d) => Object.assign(d, revealLetter(it, d, letters)));
+        ex.fb = { verdict: 'empty', title: K.solution(it).steps[it.spots.findIndex((/** @type {{letters: string}} */ s) => s.letters === letters)], lines: [] };
+        renderPanel();
+        return;
+      }
       keepDraft();
       ex.showSol = true;
       showItem();
@@ -1486,6 +1496,9 @@ export function startEditor(root) {
     const pathway = it.style === 'pathway';
     const picks = /** @type {{reaction: string, text: string, x?: string}[] | undefined} */ (it.choices)?.map((c) => `<button type="button" data-ex="pick" data-pick="${c.reaction}"${pathway ? ` aria-pressed="${ex.answers[ex.cur] === c.reaction}"` : ''}${ex.answers[ex.cur] === c.reaction && ex.fb && ex.fb.verdict !== 'empty' ? ` data-r="${ex.fb.verdict === 'wrong' && (!pathway || c.reaction !== it.reaction) ? 'wrong' : 'ok'}"` : ''}${ex.showSol ? ' disabled' : ''}><span class="chem">${conditionsHTML(c)}</span></button>`).join('');
     const check = `<div class="row"><button type="button" class="primary" data-ex="check"${ex.showSol ? ' disabled' : ''}>${X.check}</button><button type="button" data-ex="clear"${ex.showSol ? ' disabled' : ''}>${K.clear}</button></div>`;
+    // A map: the letter Vérifier and Solution are for, or all of them (SPEC, one letter at a time).
+    const letter = it.spots && !ex.showSol ? `<label for="ex-letter">${SX.letterLabel}</label><select id="ex-letter"><option value="">${SX.allLetters}</option>${
+      it.spots.map((/** @type {{letters: string}} */ s) => `<option${ex.answers[ex.cur] === s.letters ? ' selected' : ''}>${esc(s.letters)}</option>`).join('')}</select>` : '';
     // A route: the arrow touched and the menu of its conditions (or how to choose one), one arrow more or one fewer.
     const arrows = it.route && !ex.showSol ? S.doc.reactionArrows : [];
     const k = S.selection?.kind === 'rxn' ? arrows.findIndex((a) => a.id === S.selection?.id) : -1;
@@ -1498,7 +1511,7 @@ export function startEditor(root) {
       : it.route ? `${question}<p class="muted small">${ask.help}</p>${steps}${check}`
       : picks ? `${question}<p class="muted small">${ask.help}</p><div class="picks">${picks}</div>${pathway ? check : ''}`
       : `${question}<p class="muted small">${ask.help}</p>
-        ${check}`;
+        ${letter}${check}`;
     const fb = ex.fb;
     if (fb) h += fb.verdict === 'empty' ? `<p class="muted small">${fb.title}</p>`
       : `<div class="fb" data-r="${fb.verdict === 'wrong' ? 'wrong' : fb.title === X.remark ? 'remark' : 'ok'}"><b>${esc(fb.title)}</b>${fb.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</div>`;
@@ -1747,6 +1760,13 @@ export function startEditor(root) {
     const el = /** @type {HTMLSelectElement} */ (e.target);
     // A menu of the exercise (the level; or the reaction and the style): a new series of what they say together.
     if (el.hasAttribute('data-menu') && S.ex) startSeries(KINDS[S.ex.kind].join([...panel.querySelectorAll('[data-menu]')].map((s) => /** @type {HTMLSelectElement} */ (s).value)), newSeed());
+    // A map's letter chosen for Vérifier and Solution: what was said of the others goes.
+    if (el.id === 'ex-letter' && S.ex) {
+      S.ex.answers[S.ex.cur] = el.value;
+      S.ex.fb = null;
+      render();
+      renderPanel();
+    }
     // The conditions of the arrow of a route touched: written over and under it, « ? » for none; undone as any change.
     const id = el.dataset.arrow;
     if (id) {

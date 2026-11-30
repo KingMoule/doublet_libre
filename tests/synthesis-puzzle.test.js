@@ -5,7 +5,7 @@ import { fromSmiles, sameMolecule, toGraph } from '../src/naming/graph.js';
 import { label, parts } from '../src/mechanism/check.js';
 import { fr } from '../src/i18n/fr.js';
 import { anchorOf, drawMap, mapOf, nameOf, series } from '../src/synthesis/generate.js';
-import { answerMap, solution } from '../src/synthesis/exercise.js';
+import { answerMap, revealLetter, solution } from '../src/synthesis/exercise.js';
 
 // Phase 33: the puzzle (SPEC, Voies de synthèse et casse-têtes): a map of reactions, its letters to find.
 
@@ -104,6 +104,26 @@ test('a map checked: a ✓ by each right molecule, a ✗ by each wrong one, as a
   // All right: a ✓ by each molecule, G + H's two among them.
   const all = filled(item, RIGHT), right = answerMap(item, all);
   assert.deepEqual([right.marks?.length, right.marks?.every((m) => m.ok)], [8, true]);
+});
+
+test('one letter at a time (SPEC): Vérifier judges it alone; its answer, shown, takes its place in the drawing', () => {
+  // The teacher, 2026-11-30: a student correcting a letter should not have the whole map spoilt.
+  const item = teacher(), doc = filled(item, { D: RIGHT.D, C: ['CCC(O)C'], E: ['CCC=C'], F: ['CCC(Br)C'] });
+  const one = (/** @type {string} */ letters) => { const a = answerMap(item, doc, letters); return [a.verdict, a.lines, marked(doc, a)]; };
+  assert.deepEqual(one('D'), ['right', [], ['✓ BrBrBrBrCCC']]);
+  assert.deepEqual(one('C'), ['wrong', [S.wrongLetter('C', 'butan-2-ol')], ['✗ CCCCO']]);
+  assert.deepEqual(one('A'), ['wrong', [S.missing('A')], []]);
+  // F alone still knows E before it: its mistake carried forward.
+  assert.deepEqual(one('F'), ['wrong', [S.carried('F', 'E')], []]);
+  // C's answer shown: butanone in place of the student's butan-2-ol, its letter gone; D and the others as they were.
+  const shown = revealLetter(item, doc, 'C');
+  assert.deepEqual(answerMap(item, shown, 'C').verdict, 'right');
+  assert.deepEqual(answerMap(item, shown, 'D').verdict, 'right');
+  assert.ok(!shown.texts.some((t) => t.text === 'C') && shown.texts.some((t) => t.text === 'A'));
+  assert.equal(shown.atoms.length, doc.atoms.length - 5 + 5);
+  // Two molecules for G + H, side by side with a + between.
+  const both = revealLetter(item, drawMap(item), 'G + H');
+  assert.deepEqual([answerMap(item, both, 'G + H').verdict, both.texts.filter((t) => t.text === '+').length], ['right', 1]);
 });
 
 test('a map with mistakes: a wrong letter named and marked, a missing one, one molecule where two are expected', () => {

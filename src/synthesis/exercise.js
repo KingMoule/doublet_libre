@@ -5,7 +5,7 @@ import { sameMolecule, toGraph } from '../naming/graph.js';
 import { label, parts, sameSet } from '../mechanism/check.js';
 import { eliminates } from '../mechanism/reactions.js';
 import { STEPS, act, kindOf } from './steps.js';
-import { anchorOf, drawMap, drawRoute, inCells, nameOf } from './generate.js';
+import { anchorOf, centred, drawMap, drawRoute, inCells, nameOf } from './generate.js';
 
 /**
  * The syntheses corrected (SPEC, Voies de synthèse et casse-têtes): the engine takes each step from what the student
@@ -81,17 +81,13 @@ export function answerRoute(item, doc) {
 }
 
 /**
- * A map filled, each letter corrected at its place. A molecule drawn goes to the nearest place, its letter erased or not; a letter is right
- * when it has the molecules its arrow gives, two in any order. A wrong letter is named with what is drawn there, its
- * molecules marked ✗ (a right one's ✓); a missing one is told. A wrong letter that is what its arrow gives from the student's own letter before
- * it, itself wrong, says so, unmarked: a mistake carried forward, as on paper. Empty with nothing drawn.
- * @param {MapItem} item @param {M.Doc} doc @returns {import('../mechanism/exercise.js').Answer}
+ * What the student drew on a map, letter by letter: the molecules that have none of the given atoms (the start, a
+ * partner drawn over an arrow), each at the nearest place, its letter erased or not.
+ * @param {MapItem} item @param {M.Doc} doc
  */
-export function answerMap(item, doc) {
-  // What the student drew: the molecules that have none of the start's atoms, which the map gives first.
+function placed(item, doc) {
   const given = new Set(drawMap(item).atoms.map((t) => t.id));
   const drawn = parts(doc, doc.atoms.map((t) => t.id)).filter((m) => !m.ids.some((id) => given.has(id)));
-  if (!drawn.length) return { verdict: 'empty', title: S.drawLetters, lines: [], ids: [] };
   /** @type {(typeof drawn)[]} */
   const by = item.spots.map(() => []);
   for (const m of drawn) {
@@ -100,21 +96,33 @@ export function answerMap(item, doc) {
     const far = item.spots.map((spot) => Math.hypot(anchorOf(spot).x - x, anchorOf(spot).y - y));
     by[far.indexOf(Math.min(...far))].push(m);
   }
+  return { drawn, by };
+}
+
+/**
+ * A map filled, each letter corrected at its place; or one letter alone (letters), the others unsaid, that a student
+ * correcting a letter has not the whole map spoilt (the teacher, 2026-11-30). A letter is right when it has the
+ * molecules its arrow gives, two in any order. A wrong letter is named with what is drawn there, its molecules marked
+ * ✗ (a right one's ✓, as a teacher marks on paper); a missing one is told. A wrong letter that is what its arrow gives
+ * from the student's own letter before it, itself wrong, says so, unmarked: a mistake carried forward, as on paper.
+ * Empty with nothing drawn, all the letters asked.
+ * @param {MapItem} item @param {M.Doc} doc @param {string} [letters] one letter's, « G + H » for two
+ * @returns {import('../mechanism/exercise.js').Answer}
+ */
+export function answerMap(item, doc, letters = '') {
+  const { drawn, by } = placed(item, doc);
+  if (!drawn.length && !letters) return { verdict: 'empty', title: S.drawLetters, lines: [], ids: [] };
   /** @type {string[]} */ const lines = [];
-  /**
-   * A ✓ by each molecule of a right letter, a ✗ by each of a wrong one, as a teacher marks on paper (the teacher,
-   * 2026-11-30): a right letter among others not yet drawn says so. None by a mistake carried forward.
-   * @type {{ids: string[], ok: boolean}[]}
-   */
-  const marks = [];
-  /** The letters drawn but not right, a mistake carried forward among them. @type {Set<number>} */
+  /** @type {{ids: string[], ok: boolean}[]} */ const marks = [];
+  /** The letters drawn but not right, a mistake carried forward among them: every letter is judged, one alone told. @type {Set<number>} */
   const off = new Set();
   item.spots.forEach((spot, i) => {
+    const told = !letters || spot.letters === letters;
     const mine = by[i], gs = mine.map((m) => m.g);
-    if (!mine.length) { lines.push(S.missing(spot.letters)); return; }
-    const right = sameSet(gs, spot.move.docs.map((d) => toGraph(d)));
-    if (right) { marks.push(...mine.map((m) => ({ ids: m.ids, ok: true }))); return; }
+    if (!mine.length) { if (told) lines.push(S.missing(spot.letters)); return; }
+    if (sameSet(gs, spot.move.docs.map((d) => toGraph(d)))) { if (told) marks.push(...mine.map((m) => ({ ids: m.ids, ok: true }))); return; }
     off.add(i);
+    if (!told) return;
     // From the letter before as the student drew it: what this arrow gives.
     const follows = off.has(spot.parent) && by[spot.parent].length === 1 ? act(own(doc, by[spot.parent][0].ids), spot.move.step) : null;
     if (follows && sameSet(gs, follows.docs.map((d) => toGraph(d)))) { lines.push(S.carried(spot.letters, item.spots[spot.parent].letters)); return; }
@@ -122,6 +130,20 @@ export function answerMap(item, doc) {
     marks.push(...mine.map((m) => ({ ids: m.ids, ok: false })));
   });
   return { verdict: lines.length ? 'wrong' : 'right', title: lines.length ? fr.mechanism.wrong : fr.exercise.right, lines, ids: [], marks };
+}
+
+/**
+ * One letter's answer shown in the student's drawing (SPEC): what is drawn at its place and its letter taken away, its
+ * molecules put there as the solution draws them; the other letters as they were, to go on with.
+ * @param {MapItem} item @param {M.Doc} doc @param {string} letters
+ */
+export function revealLetter(item, doc, letters) {
+  const i = item.spots.findIndex((s) => s.letters === letters), next = structuredClone(doc);
+  if (i < 0) return next;
+  for (const m of placed(item, doc).by[i]) for (const id of m.ids) M.removeAtom(next, id);
+  for (const t of [...next.texts]) if (t.text === letters) M.removeText(next, t.id);
+  centred(next, item.spots[i].move.docs, anchorOf(item.spots[i]));
+  return next;
 }
 
 /**

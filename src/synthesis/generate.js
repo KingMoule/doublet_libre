@@ -209,7 +209,7 @@ function put(doc, mol, x, y) {
  * second may begin with a label, H₂C=O): their width and height.
  * @param {M.Doc} doc @param {M.Doc[]} mols @param {{x: number, y: number}} at
  */
-function centred(doc, mols, at) {
+export function centred(doc, mols, at) {
   const widths = mols.map((m) => Math.max(...m.atoms.map((t) => t.x)) - Math.min(...m.atoms.map((t) => t.x)));
   const w = widths.reduce((s, v) => s + v, 0) + APART * (mols.length - 1);
   let x = at.x - w / 2, h = 0;

@@ -66,6 +66,10 @@ const CHECK = `(async () => {
       // A text per letter, or per pair (« G + H »).
       if (!document.querySelector('#canvas text.txt')) problems.push('lettres de la carte absentes');
       if (!document.querySelector('.tool[data-tool="charge"]:not([hidden])')) problems.push('outil Charge absent du casse-tête');
+      // The menu of the letter Vérifier and Solution are for, in view and wide enough for « G + H ».
+      const letter = document.querySelector('.panel #ex-letter');
+      letter?.scrollIntoView({ block: 'nearest' });
+      if (!letter || !inScreen(letter.getBoundingClientRect()) || letter.getBoundingClientRect().width < 80) problems.push('menu Lettre du casse-tête absent, hors écran ou trop étroit');
     }
     // A mechanism to complete needs the curved arrow, and a way back to what was given.
     if (mode === 'mécanismes') {
