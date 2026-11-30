@@ -151,7 +151,9 @@ const ALONE = /** @type {Record<string, Record<number, string>>} */ ({
 /** Species by their formula (and • for a radical): CO₂, and those of a generic R (figure 7.12). */
 const FORMULAS = /** @type {Record<string, string>} */ ({ COO0: 'CO₂', OORR0: 'ROOR', OR0: 'ROH', 'OR0•': 'RO•', 'CO-1': 'CH₃O⁻', 'CCO-1': 'CH₃CH₂O⁻', 'CN-1': 'CN⁻',
   // ZnCl₂ and what it leaves with (figure 10.9).
-  ClClZn0: 'ZnCl₂', 'ClClOZn-1': '[Zn(OH)Cl₂]⁻' });
+  ClClZn0: 'ZnCl₂', 'ClClOZn-1': '[Zn(OH)Cl₂]⁻',
+  // The acid of an alcohol's dehydration, and its anion (figure 10.14).
+  OOOOS0: 'H₂SO₄', 'OOOOS-1': 'HSO₄⁻' });
 
 /**
  * How a species is called in a message: HBr, Br⁻, Br•, H₂O, H₃O⁺, CO₂, RO•, or its name; what it is when the namer

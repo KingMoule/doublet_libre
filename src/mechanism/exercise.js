@@ -100,13 +100,17 @@ function regioselectivity({ substrate, x }) {
   return S.alkane.chlorination(all.map((p) => ({ hs: p.hs, cation: S.cations[p.cation], rate: RATES[p.cation] })), all.map((p) => ({ name: label(p.g), share: Math.round(100 * p.share) })));
 }
 
+/** The minor alkenes of an elimination, by their names: a halide's, or an alcohol's dehydration (figure 10.16). @param {Item} item */
+const minorsOf = ({ substrate, reaction }) => (elimination(substrate, /** @type {{eliminate: 1 | 2}} */ (NET[reaction]).eliminate, familyOf(reaction) === 'alcohol') ?? [])
+  .slice(1).map((p) => label(toGraph(p.doc)));
+
 /**
  * An elimination's steps (figures 9.17 and 9.23), then Zaïtsev's rule with the minor alkenes, and for an E2 Hofmann's.
  * @param {Item} item
  */
 function eliminated(item) {
   const S = X.solution.halide, H = X.halide, { x, product, reaction, style } = item, short = style === 'product' || style === 'pathway';
-  const minors = (elimination(item.substrate, reaction === 'e2' ? 2 : 1) ?? []).slice(1).map((p) => label(toGraph(p.doc)));
+  const minors = minorsOf(item);
   const steps = reaction === 'e2' ? [(short ? S.e2Product : S.e2)(H.ion[x], product)]
     : short ? [S.e1Product(H.sn1[x], product)] : [S.ionization(X.solution.cations[item.cation]), S.e1(H.sn1[x], product)];
   return [...steps, S.zaitsev(minors), ...(reaction === 'e2' ? [S.hofmann] : [])];
@@ -143,6 +147,9 @@ export function solution(item) {
           // A primary (figure 10.9): the OH protonated, or bonded to ZnCl₂ for HCl, then X⁻ in one step.
           : reaction === 'alcoholsn2' ? (short ? [S.alcohol.sn2Product(x, product)]
             : x === 'Cl' ? [S.alcohol.zinc, S.alcohol.sn2Zinc(product), S.alcohol.lucas, S.halide.inversion] : [S.alcohol.protonation, S.alcohol.sn2(x, product), S.halide.inversion])
+          // The dehydration: E1 through the carbocation, Zaïtsev's minors (figures 10.13, 10.16); E2 and its ether (10.14, 10.15).
+          : reaction === 'alcohole1' ? [...(short ? [S.alcohol.e1Product(product)] : [S.alcohol.protonation, S.alcohol.water(cation), S.alcohol.e1(product)]), S.halide.zaitsev(minorsOf(item))]
+          : reaction === 'alcohole2' ? [S.alcohol.e2Protonation, S.alcohol.e2(product), S.alcohol.ether]
           : reaction === 'grignard' ? [S.grignard(x, product)]
           : [/** @type {Record<string, any>} */ (S)[reaction](product),
           ...(style === 'substrate' ? [(/** @type {Record<string, (s: string) => string>} */ (S.back)[reaction] ?? S.back[reaction === 'hydrogenation' ? 'any' : 'cut' in net ? 'cut' : 'add'])(item.alkene)] : [])];
