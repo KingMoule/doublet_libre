@@ -6,6 +6,7 @@ import { random, series as namingSeries } from '../naming/generate.js';
 import { label } from '../mechanism/check.js';
 import { alkynes } from '../mechanism/alkynes.js';
 import { acetylide } from '../mechanism/reactions.js';
+import { DRAWN, partnerDrawing, reduced } from '../mechanism/generate.js';
 import { STEPS, act, route } from './steps.js';
 
 /**
@@ -255,7 +256,7 @@ function drawSteps(start, steps) {
   steps.forEach(({ over, partner, docs }, k) => {
     const at = arrowAt(k + 1);
     M.addReactionArrow(doc, { x1: at.x1, y1: at.y, x2: at.x2, y2: at.y, kind: 'forward', above: over?.[0] ?? '?', below: over?.[1] ?? '' });
-    if (partner) centred(doc, [partner], topAt(k + 1));
+    if (partner) centred(doc, [reduced(partner)], topAt(k + 1));
     if (docs.length) centred(doc, docs, cellAt(k + 1));
   });
   return doc;
@@ -330,15 +331,25 @@ export function roomOf(item) {
 
 /**
  * A map drawn: the start, each arrow with its conditions, each letter at its place; filled (the solution), each
- * molecule at its place, two side by side with a + between, and the letter moved up to its left corner.
+ * molecule at its place, two side by side with a + between, and the letter moved up to its left corner. A Grignard's
+ * oxirane or ester is drawn at 3/4 over its arrow, or left of an arrow down, the rest of its conditions written
+ * (SPEC, Réactifs de Grignard); the partners come right after the start, so that their atoms are the same in the map
+ * and in its solution, what answerMap leaves out as given.
  * @param {MapItem} item @param {boolean} [filled]
  */
 export function drawMap(item, filled = false) {
   const doc = M.emptyDoc();
   centred(doc, [item.start], { x: 0, y: 0 });
+  const drawn = (/** @type {MapItem['spots'][number]} */ spot) => spot.move.way.reaction === 'grignard' && DRAWN.includes(spot.move.way.x);
+  for (const spot of item.spots.filter(drawn)) {
+    const at = anchorOf(spot), from = spot.parent < 0 ? { x: 0, y: 0 } : anchorOf(item.spots[spot.parent]);
+    const partner = reduced(/** @type {M.Doc} */ (partnerDrawing(spot.move.way.x)));
+    const w = Math.max(...partner.atoms.map((t) => t.x)) - Math.min(...partner.atoms.map((t) => t.x));
+    centred(doc, [partner], spot.dir === 'down' ? { x: from.x - w / 2 - 24, y: (from.y + at.y) / 2 } : { x: (from.x + at.x) / 2, y: from.y - 45 });
+  }
   for (const spot of item.spots) {
     const at = anchorOf(spot), from = spot.parent < 0 ? { x: 0, y: 0 } : anchorOf(item.spots[spot.parent]);
-    const [above, below] = spot.move.step.over, s = spot.dir === 'left' ? -1 : 1;
+    const [above, below] = drawn(spot) ? ['', fr.synthesis.partners.grignard.over[1]] : spot.move.step.over, s = spot.dir === 'left' ? -1 : 1;
     if (spot.dir === 'down') M.addReactionArrow(doc, { x1: from.x, y1: from.y + UNDER, x2: at.x, y2: at.y - UNDER, kind: 'forward', above, below });
     else M.addReactionArrow(doc, { x1: from.x + s * BESIDE, y1: from.y, x2: at.x - s * BESIDE, y2: at.y, kind: 'forward', above, below });
     const size = filled ? centred(doc, spot.move.docs, at) : null;

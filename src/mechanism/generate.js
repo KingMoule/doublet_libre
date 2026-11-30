@@ -303,10 +303,21 @@ function pen(d, a) {
       left = Math.max(...pts.map((p) => p.x)) + shift + (alone === 'N' ? 16 : 0);
       return { atom: (/** @type {string} */ id) => /** @type {{id: string, lp: string[]}} */ (made.get(id)), bond: (/** @type {string} */ id) => /** @type {string} */ (bonds.get(id)) };
     },
-    /** A reaction arrow, long enough for what is written over and under it. @param {string} [above] @param {M.ReactionArrow['kind']} [kind] @param {string} [below] */
-    step(above = '', kind = 'forward', below = '') {
-      const long = Math.max(ARROW, ...[above, below].map((t) => textWidth(t, STYLE.small) + 16));
-      left += GAP; b.step(left, left + long, above, below); kinds.push(kind); left += long + GAP;
+    /**
+     * A reaction arrow, long enough for what is written over and under it, and for a partner drawn over it, centred
+     * (oxirane, an ester: SPEC, Réactifs de Grignard), 45 up, within the arrow's length: no state takes it (M.regions).
+     * @param {string} [above] @param {M.ReactionArrow['kind']} [kind] @param {string} [below] @param {M.Doc} [partner]
+     */
+    step(above = '', kind = 'forward', below = '', partner = undefined) {
+      const xs = partner?.atoms.map((t) => t.x) ?? [0], ys = partner?.atoms.map((t) => t.y) ?? [0];
+      const long = Math.max(ARROW, Math.max(...xs) - Math.min(...xs) + 2 * 24, ...[above, below].map((t) => textWidth(t, STYLE.small) + 16));
+      left += GAP; b.step(left, left + long, above, below); kinds.push(kind);
+      if (partner) {
+        const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+        const ids = new Map(partner.atoms.map((t) => [t.id, b.atom(t.element, ...put(left + long / 2 + t.x - cx, t.y - cy - 45))]));
+        for (const bd of partner.bonds) b.bond(/** @type {{id: string}} */ (ids.get(bd.a)), /** @type {{id: string}} */ (ids.get(bd.b)), bd.order);
+      }
+      left += long + GAP;
     },
     turn,
     done() { const doc = b.done(); doc.reactionArrows.forEach((r, i) => { r.kind = kinds[i]; }); return doc; },
@@ -763,6 +774,49 @@ export function electrophile(by, n, x, branched = false) {
     for (const deg of [-30, 210].slice(0, n - 1)) hang(c, fromAngle(deg, L));
   }
   return { by, n, doc: e, c: c.id, name: nameOf(toGraph(e)).name };
+}
+
+/**
+ * A Grignard reagent's electrophile (table 9.12) drawn, as it stands over an arrow: methanal, ethanal and propanone
+ * as the acetylide's carbonyls (electrophile()); oxirane a triangle; CO₂ in line; a methyl ester in zigzag, its C=O
+ * up. Undefined for water, which is no partner.
+ * @param {string} e one of ELECTROPHILES
+ */
+export function partnerDrawing(e) {
+  const n = { methanal: 1, ethanal: 2, propanone: 3 }[e];
+  if (n) return electrophile('carbonyl', n, '').doc;
+  // Atoms (element, x, y) and bonds (two atoms, an order): a zigzag's vertices are 34.64 apart, 20 up or down.
+  /** @type {Record<string, [[string, number, number][], [number, number, 1 | 2][]]>} */
+  const plans = {
+    oxirane: [[['C', 0, 0], ['C', 40, 0], ['O', 20, -34.64]], [[0, 1, 1], [1, 2, 1], [2, 0, 1]]],
+    co2: [[['O', -40, 0], ['C', 0, 0], ['O', 40, 0]], [[0, 1, 2], [1, 2, 2]]],
+    acetate: [[['C', 0, 0], ['C', 34.64, -20], ['O', 34.64, -60], ['O', 69.28, 0], ['C', 103.92, -20]], [[0, 1, 1], [1, 2, 2], [1, 3, 1], [3, 4, 1]]],
+    propanoate: [[['C', 0, -20], ['C', 34.64, 0], ['C', 69.28, -20], ['O', 69.28, -60], ['O', 103.92, 0], ['C', 138.56, -20]], [[0, 1, 1], [1, 2, 1], [2, 3, 2], [2, 4, 1], [4, 5, 1]]],
+  };
+  if (!plans[e]) return undefined;
+  const d = M.emptyDoc(), [atoms, bonds] = plans[e];
+  const ids = atoms.map(([element, x, y]) => M.addAtom(d, { element, x, y }).id);
+  for (const [a, b, order] of bonds) M.addBond(d, ids[a], ids[b], order);
+  return d;
+}
+
+/**
+ * The Grignard electrophiles the conditions draw rather than name, over the arrow (SPEC, Réactifs de Grignard): the
+ * teacher's students know them by their drawings (2026-11-30). The others keep their names.
+ */
+export const DRAWN = ['oxirane', 'acetate', 'propanoate'];
+
+/**
+ * A drawing at 3/4 of its size, round its middle: a partner over an arrow, its bonds of 30, its symbols as large as
+ * ever (SPEC; the teacher, 2026-11-30: « pour que ça se place mieux »).
+ * @param {M.Doc} d
+ */
+export function reduced(d) {
+  const xs = d.atoms.map((t) => t.x), ys = d.atoms.map((t) => t.y);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const e = structuredClone(d);
+  for (const t of e.atoms) Object.assign(t, { x: cx + 0.75 * (t.x - cx), y: cy + 0.75 * (t.y - cy) });
+  return e;
 }
 
 /**
@@ -1295,7 +1349,9 @@ function drawPlain({ d, a, x, reaction, conditions: [above, below], bent }) {
   const molecules = parts(out, out.atoms.map((t) => t.id)).map((m) => m.ids);
   const p = pen(d, a);
   p.alkene();
-  p.step(above, 'forward', below);
+  // A Grignard's oxirane or ester drawn over the arrow, the rest of its conditions under it, as a route writes them.
+  if (reaction === 'grignard' && DRAWN.includes(x)) p.step('', 'forward', fr.synthesis.partners.grignard.over[1], reduced(/** @type {M.Doc} */ (partnerDrawing(x))));
+  else p.step(above, 'forward', below);
   const leftmost = (/** @type {string[]} */ ids) => Math.min(...ids.map((id) => p.turn(/** @type {M.Atom} */ (M.findAtom(out, id))).x));
   const stereo = molecules.sort((u, v) => leftmost(u) - leftmost(v)).flatMap((ids, k) => { if (k) p.plus(); return fixed(bent, reaction, ids, p.molecule(out, ids)); });
   return { ...mechanism(p.done(), [], null), stereo };
@@ -1474,8 +1530,11 @@ export function series(level, seed, count = 10) {
       const states = { arrows: [], structures: made, complete: made, product: [all.length - 1], pathway: [all.length - 1], reagents: [], substrate: [0] }[style];
       const keep = style === 'structures' ? later.filter((s) => !states.includes(arrows[s - 1].from)) : [];
       const given = hide(answer.doc, states, keep);
-      // Réactifs: the whole reaction, a « ? » over its arrow.
-      if (style === 'reagents') Object.assign(given.reactionArrows[0], { above: '?', below: '' });
+      // Réactifs: the whole reaction, a « ? » over its arrow; a partner drawn over it goes with its conditions.
+      if (style === 'reagents') {
+        Object.assign(given.reactionArrows[0], { above: '?', below: '' });
+        for (const t of [...given.atoms]) if (!all.some((s) => s.includes(t.id))) M.removeAtom(given, t.id);
+      }
       const last = all[all.length - 1];
       // A mechanism names its organic product; a global reaction all its products, as the messages call them.
       const organic = M.component(answer.doc, /** @type {string} */ (last.find((id) => M.findAtom(answer.doc, id)?.element === 'C')));

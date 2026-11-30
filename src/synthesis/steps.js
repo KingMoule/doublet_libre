@@ -4,7 +4,7 @@ import { fr } from '../i18n/fr.js';
 import { sameMolecule, toGraph } from '../naming/graph.js';
 import { label, parts } from '../mechanism/check.js';
 import { NET, acetylide, couple, extension, familyOf, outcome, partnerOf, substitution, untangle } from '../mechanism/reactions.js';
-import { REACTIONS, electrophile, waysOf, written } from '../mechanism/generate.js';
+import { REACTIONS, electrophile, partnerDrawing, waysOf, written } from '../mechanism/generate.js';
 
 /**
  * The engine of the syntheses (SPEC, Voies de synthèse et casse-têtes): the reactions of reactions.js as steps to
@@ -43,7 +43,7 @@ function ways() {
   const mixture = (/** @type {M.Doc} */ d, /** @type {string} */ r, /** @type {string} */ x) => r === 'alkanehalogenation' && x === 'Cl' && (substitution(d, x)?.length ?? 0) > 1;
   /** @type {{over: string[], way: Way}[]} */
   const out = REACTIONS.filter((r) => !('extend' in NET[r])).flatMap((r) => waysOf(r).map(({ x, over }) => (
-    { over, way: { reaction: r, x, family: familyOf(r), make: (/** @type {M.Doc} */ d) => (mixture(d, r, x) ? null : outcome(d, r, x || undefined)), partner: r === 'grignard' ? drawing(x) : undefined } })));
+    { over, way: { reaction: r, x, family: familyOf(r), make: (/** @type {M.Doc} */ d) => (mixture(d, r, x) ? null : outcome(d, r, x || undefined)), partner: r === 'grignard' ? partnerDrawing(x) : undefined } })));
   // HCl and HI add to an alkene as HBr does (figure 7.6). The Réactifs style of the mechanisms writes the bromide
   // alone; a route's menu offers HCl and HI for the alcohols, and they must act on an alkene too (reported 2026-11-30).
   for (const x of ['Cl', 'I']) out.push({ over: [`H${x}`, ''], way: { reaction: 'hx', x, family: familyOf('hx'), make: (/** @type {M.Doc} */ d) => outcome(d, 'hx', x) } });
@@ -59,30 +59,6 @@ function ways() {
   const iso = electrophile('halide', 3, 'Br', true);
   out.push({ over: [iso.name, ''], way: { reaction: 'alkynealkylation', x: 'Br', family: 'ion', make: (d) => extension(d, 'halide', 3, true), partner: iso.doc } });
   return out;
-}
-
-/**
- * A Grignard reagent's electrophile (table 9.12) drawn, as a solution shows it over its arrow: methanal, ethanal and
- * propanone as the acetylide's carbonyls (electrophile()); oxirane a triangle; CO₂ in line; a methyl ester in zigzag,
- * its C=O up. Undefined for water, which is no partner.
- * @param {string} e one of ELECTROPHILES
- */
-function drawing(e) {
-  const n = { methanal: 1, ethanal: 2, propanone: 3 }[e];
-  if (n) return electrophile('carbonyl', n, '').doc;
-  // Atoms (element, x, y) and bonds (two atoms, an order): a zigzag's vertices are 34.64 apart, 20 up or down.
-  /** @type {Record<string, [[string, number, number][], [number, number, 1 | 2][]]>} */
-  const plans = {
-    oxirane: [[['C', 0, 0], ['C', 40, 0], ['O', 20, -34.64]], [[0, 1, 1], [1, 2, 1], [2, 0, 1]]],
-    co2: [[['O', -40, 0], ['C', 0, 0], ['O', 40, 0]], [[0, 1, 2], [1, 2, 2]]],
-    acetate: [[['C', 0, 0], ['C', 34.64, -20], ['O', 34.64, -60], ['O', 69.28, 0], ['C', 103.92, -20]], [[0, 1, 1], [1, 2, 2], [1, 3, 1], [3, 4, 1]]],
-    propanoate: [[['C', 0, -20], ['C', 34.64, 0], ['C', 69.28, -20], ['O', 69.28, -60], ['O', 103.92, 0], ['C', 138.56, -20]], [[0, 1, 1], [1, 2, 1], [2, 3, 2], [2, 4, 1], [4, 5, 1]]],
-  };
-  if (!plans[e]) return undefined;
-  const d = M.emptyDoc(), [atoms, bonds] = plans[e];
-  const ids = atoms.map(([element, x, y]) => M.addAtom(d, { element, x, y }).id);
-  for (const [a, b, order] of bonds) M.addBond(d, ids[a], ids[b], order);
-  return d;
 }
 
 /**

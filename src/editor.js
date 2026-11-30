@@ -15,7 +15,7 @@ import { TEMPLATES, SETUP_TEMPLATES } from './templates.js';
 import * as A from './apparatus.js';
 import { LEVELS, series } from './naming/generate.js';
 import { answerDrawing, answerName, solution } from './naming/exercise.js';
-import { LEVELS as MECHANISM_LEVELS, REACTIONS, series as mechanismSeries, stylesOf } from './mechanism/generate.js';
+import { DRAWN, LEVELS as MECHANISM_LEVELS, REACTIONS, partnerDrawing, series as mechanismSeries, stylesOf } from './mechanism/generate.js';
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
@@ -131,6 +131,21 @@ const STEP_OPTIONS = Object.entries(MX.families).flatMap(([family, heading]) => 
   .map((s) => /** @type {[string, string, string]} */ ([s.text, s.text, heading])));
 /** The conditions written over and under an arrow of a route, as a step: none for « ? ». @param {M.ReactionArrow} a */
 const stepOn = (a) => STEPS.find((s) => s.over[0] === a.above && s.over[1] === a.below);
+/**
+ * A Réactifs choice as its button shows it: its conditions, a Grignard's oxirane or ester drawn small in place of its
+ * name, in the text's colour (SPEC, Réactifs de Grignard).
+ * @param {{reaction: string, text: string, x?: string}} c
+ */
+function conditionsHTML(c) {
+  const name = c.reaction === 'grignard' && c.x && DRAWN.includes(c.x) ? fr.mechanism.grignard.names[c.x] : '';
+  const at = name ? c.text.indexOf(name) : -1;
+  if (at < 0) return esc(c.text);
+  const d = /** @type {M.Doc} */ (partnerDrawing(/** @type {string} */ (c.x)));
+  const { markup, layout: L } = renderDoc(d, { plain: true });
+  const b = docBounds(d, L) ?? { l: 0, t: 0, r: 0, b: 0 }, pad = 4;
+  const svg = `<svg class="mini" role="img" aria-label="${esc(name)}" viewBox="${b.l - pad} ${b.t - pad} ${b.r - b.l + 2 * pad} ${b.b - b.t + 2 * pad}">${markup}</svg>`;
+  return `${esc(c.text.slice(0, at))}${svg}${esc(c.text.slice(at + name.length))}`;
+}
 // A route has six arrows at most.
 const MOST_STEPS = 6;
 // R: any group, as in RO–OR (figure 7.12); it carries no implicit H.
@@ -1468,7 +1483,7 @@ export function startEditor(root) {
     // Conditions to choose (Réactifs): one button each, the one touched marked right or wrong. A path (Voie): the one
     // touched pressed, then marked once Vérifier has said whether it is the one.
     const pathway = it.style === 'pathway';
-    const picks = /** @type {{reaction: string, text: string}[] | undefined} */ (it.choices)?.map((c) => `<button type="button" data-ex="pick" data-pick="${c.reaction}"${pathway ? ` aria-pressed="${ex.answers[ex.cur] === c.reaction}"` : ''}${ex.answers[ex.cur] === c.reaction && ex.fb && ex.fb.verdict !== 'empty' ? ` data-r="${ex.fb.verdict === 'wrong' && (!pathway || c.reaction !== it.reaction) ? 'wrong' : 'ok'}"` : ''}${ex.showSol ? ' disabled' : ''}><span class="chem">${esc(c.text)}</span></button>`).join('');
+    const picks = /** @type {{reaction: string, text: string, x?: string}[] | undefined} */ (it.choices)?.map((c) => `<button type="button" data-ex="pick" data-pick="${c.reaction}"${pathway ? ` aria-pressed="${ex.answers[ex.cur] === c.reaction}"` : ''}${ex.answers[ex.cur] === c.reaction && ex.fb && ex.fb.verdict !== 'empty' ? ` data-r="${ex.fb.verdict === 'wrong' && (!pathway || c.reaction !== it.reaction) ? 'wrong' : 'ok'}"` : ''}${ex.showSol ? ' disabled' : ''}><span class="chem">${conditionsHTML(c)}</span></button>`).join('');
     const check = `<div class="row"><button type="button" class="primary" data-ex="check"${ex.showSol ? ' disabled' : ''}>${X.check}</button><button type="button" data-ex="clear"${ex.showSol ? ' disabled' : ''}>${K.clear}</button></div>`;
     // A route: the arrow touched and the menu of its conditions (or how to choose one), one arrow more or one fewer.
     const arrows = it.route && !ex.showSol ? S.doc.reactionArrows : [];
