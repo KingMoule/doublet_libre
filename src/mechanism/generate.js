@@ -6,7 +6,7 @@ import { STYLE, textWidth } from '../render.js';
 import { atomsOf, label, named, parts, sameProducts, sameSet } from './check.js';
 import { series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
-import { ELECTROPHILES, NET, apex, dehydrohalogenation, displacement, elimination, familyOf, fixes, grignard, outcome, pathOf, substitution, addition as sides } from './reactions.js';
+import { ELECTROPHILES, NET, apex, dehydrohalogenation, displacement, elimination, familyOf, fixes, grignard, outcome, oxidation, pathOf, substitution, addition as sides } from './reactions.js';
 import { alkynes } from './alkynes.js';
 import { NamingError, nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
@@ -24,7 +24,7 @@ import { ELEMENTS as ATOMS } from '../chem.js';
  * @typedef {'alkanehalogenation' | 'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'ozonolysis' | 'cleavage'
  *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynealkylation' | 'alkynecarbonyl' | 'alkynehydrogenation'
  *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation' | 'sn2' | 'sn1' | 'e2' | 'e1' | 'competition' | 'dehydrohalogenation' | 'grignard'
- *   | 'alcoholsn1' | 'alcoholsn2' | 'alcohole1' | 'alcohole2'} Reaction
+ *   | 'alcoholsn1' | 'alcoholsn2' | 'alcohole1' | 'alcohole2' | 'alcoholmild' | 'alcoholstrong'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate' | 'pathway'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'methyl' | 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
@@ -37,7 +37,7 @@ import { ELEMENTS as ATOMS } from '../chem.js';
 
 export const REACTIONS = /** @type {Reaction[]} */ (['alkanehalogenation', 'hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage',
   'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynelindlar', 'alkynesodium', 'alkynehydroboration', 'alkyneoxidation',
-  'sn2', 'sn1', 'e2', 'e1', 'competition', 'dehydrohalogenation', 'grignard', 'alcoholsn1', 'alcoholsn2', 'alcohole1', 'alcohole2']);
+  'sn2', 'sn1', 'e2', 'e1', 'competition', 'dehydrohalogenation', 'grignard', 'alcoholsn1', 'alcoholsn2', 'alcohole1', 'alcohole2', 'alcoholmild', 'alcoholstrong']);
 const HALIDES = ['Br', 'Cl', 'Br', 'I'];
 const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ does not add
 
@@ -95,14 +95,16 @@ const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
   e2: { x: (k) => ['OH', 'OCH2CH3'][k % 2], draw: drawE2, reagent: ({ x }) => { const [reagent, over] = fr.mechanism.halide.e2[x]; return `${reagent} (${over})`; }, conditions: (x) => fr.mechanism.halide.e2[x], progressive: CHOOSING },
   // The electrophile takes turns (table 9.12), written in the conditions.
   grignard: { x: (k) => ELECTROPHILES[k % ELECTROPHILES.length], conditions: (x) => fr.mechanism.grignard.conditions(x) },
-  // An alcohol (chapter 10): HCl, HBr or HI take turns (figure 10.8, exercises 10.6 to 10.8).
-  alcoholsn1: { x: (k) => ['Cl', 'Br', 'I'][k % 3], draw: drawAlcoholSN1, reagent: ({ x }) => `H${x}` },
+  // An alcohol (chapter 10): HCl, HBr or HI take turns (figure 10.8, exercises 10.6 to 10.8). Its conditions make
+  // decoys of the oxidations' Réactifs style, as the halides' do of theirs.
+  alcoholsn1: { x: (k) => ['Cl', 'Br', 'I'][k % 3], draw: drawAlcoholSN1, conditions: (x) => [`H${x}`, ''] },
   // HBr or HI; HCl with ZnCl₂, without which Cl⁻ is too weak a nucleophile on a primary (figure 10.9).
-  alcoholsn2: { x: (k) => ['Br', 'I', 'Cl'][k % 3], draw: drawAlcoholSN2, reagent: ({ x }) => (x === 'Cl' ? fr.mechanism.alcohol.lucas : `H${x}`) },
+  alcoholsn2: { x: (k) => ['Br', 'I', 'Cl'][k % 3], draw: drawAlcoholSN2, conditions: (x) => [`H${x}`, x === 'Cl' ? fr.mechanism.alcohol.zinc : ''] },
   // The dehydration (10.3.4): dilute H₂SO₄ on a 2° or 3°, through a carbocation (E1), the major alkene chosen in the
   // Produit style; concentrated H₂SO₄ on a 1°, in one step (E2), which has no Produit: one alkene, without E or Z.
-  alcohole1: { draw: drawAlcoholE1, reagent: () => fr.mechanism.alcohol.dilute, progressive: CHOOSING },
-  alcohole2: { draw: drawAlcoholE2, reagent: () => fr.mechanism.alcohol.concentrated, styles: ['progressive', 'arrows', 'structures', 'complete'],
+  alcohole1: { draw: drawAlcoholE1, reagent: () => `${fr.mechanism.alcohol.dilute} (${fr.mechanism.heat})`, conditions: () => [fr.mechanism.alcohol.dilute, fr.mechanism.heat], progressive: CHOOSING },
+  alcohole2: { draw: drawAlcoholE2, reagent: () => `${fr.mechanism.alcohol.concentrated} (${fr.mechanism.heat})`, conditions: () => [fr.mechanism.alcohol.concentrated, fr.mechanism.heat],
+    styles: ['progressive', 'arrows', 'structures', 'complete'],
     progressive: ['arrows', 'arrows', 'arrows', 'structures', 'structures', 'structures', 'complete', 'complete', 'complete', 'complete'] },
   e1: { x: (k) => ['OH', 'OCH3'][k % 2], draw: drawE1, reagent: ({ x }) => `${fr.mechanism.halide.sn1[x]} (${fr.mechanism.heat})`, conditions: (x) => [fr.mechanism.halide.sn1[x], fr.mechanism.heat], progressive: CHOOSING },
   // Figure 7.28 cuts alkenes with an R (not éthène); figure 7.38 oxidizes R–C≡C–R only, no H on the triple bond.
@@ -144,8 +146,9 @@ function addition(d, reaction, x) {
   const net = NET[reaction];
   const s = familyOf(reaction) === 'alkane' ? substitution(d, x) : null;
   // A halide: X that leaves (h), its carbon (c) and what that carbon is (reactions.js displacement, elimination); an
-  // alcohol's OH the same.
-  const h = 'displace' in net ? displacement(d, net.displace, x, net.family === 'alcohol') : 'eliminate' in net ? elimination(d, net.eliminate, net.family === 'alcohol')?.[0] ?? null : null;
+  // alcohol's OH the same, and the O it oxidizes.
+  const h = 'displace' in net ? displacement(d, net.displace, x, net.family === 'alcohol') : 'eliminate' in net ? elimination(d, net.eliminate, net.family === 'alcohol')?.[0] ?? null
+    : 'oxidize' in net ? oxidation(d, net.oxidize === 'strong') : null;
   const u = 'unsaturate' in net ? dehydrohalogenation(d) : 'grignard' in net ? grignard(d, x) : null;
   // Their pi is never read, nor a halide's x, xh and top.
   /** @param {M.Atom} p @param {M.Atom} q @param {string} cation */
@@ -1127,7 +1130,7 @@ function drawAlcoholE1({ d, a, short, choice }) {
   const p = pen(s, { ...a, h: o, c: o });
   const r = p.molecule(s, undefined, true);
   if (short) {
-    p.step(fr.mechanism.alcohol.diluteOver, 'forward', fr.mechanism.heat);
+    p.step(fr.mechanism.alcohol.dilute, 'forward', fr.mechanism.heat);
     const alkene = p.molecule(major.doc, undefined, true); p.plus();
     return { ...mechanism(p.done(), [], null), optional: [p.water().id], ...(major.bond ? { stereo: [alkene.bond(major.bond)] } : {}) };
   }
@@ -1443,8 +1446,8 @@ export function series(level, seed, count = 10) {
       const turn = (way.progressive ?? (plain ? PLAIN_PROGRESSIVE : PROGRESSIVE))[i % 10];
       const style = chosen !== 'progressive' ? /** @type {Style} */ (chosen) : stylesOf(reaction).includes(turn) ? turn : 'product';
       // Produit asks where each group goes: at most one item in three where either way gives the same product
-      // (éthène, cyclohexène), unless its stereo shows.
-      const bare = (/** @type {M.Doc} */ s) => !!sides(s, reaction)?.even && !fixes(s, reaction).length;
+      // (éthène, cyclohexène), unless its stereo shows; or which oxidant: a secondary alcohol, whose ketone both give.
+      const bare = (/** @type {M.Doc} */ s) => ('oxidize' in NET[reaction] ? oxidation(s, false)?.cation === 'secondary' : !!sides(s, reaction)?.even && !fixes(s, reaction).length);
       const shown = items.filter((t) => t.style === 'product');
       if (style === 'product' && bare(d) && 3 * shown.filter((t) => bare(t.substrate)).length >= shown.length + 1) continue;
       const ways = /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[reaction] ?? [];

@@ -11,7 +11,7 @@ import { side } from './stereo.js';
  * applies it to the student's alkene, the Réactifs style takes its choices from it, and a wrong product is told
  * apart as another reaction's.
  * @typedef {'H' | 'X' | 'OH'} Group X: the halogen of the item
- * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2} | {pathway: true} | {unsaturate: true} | {grignard: true}) & {family?: 'alkyne' | 'alkane' | 'halide' | 'alcohol'}} Net
+ * @typedef {({add: [Group, Group], cation?: boolean, twice?: boolean, stereo?: 'syn' | 'anti'} | {cut: 'carbonyl' | 'acid'} | {reduce: true} | {carbonyl: 'h' | 'c'} | {extend: 'halide' | 'carbonyl'} | {substitute: true} | {displace: 1 | 2} | {eliminate: 1 | 2} | {pathway: true} | {unsaturate: true} | {grignard: true} | {oxidize: 'mild' | 'strong'}) & {family?: 'alkyne' | 'alkane' | 'halide' | 'alcohol'}} Net
  *   add: on the carbon with more H, then on the other; cation: through a carbocation, which must not rearrange;
  *   stereo: both groups on the same face (syn) or on either face (anti), drawn and checked on a ring, or as the cis or
  *   trans C=C of an alkyne added to once (fixes);
@@ -25,7 +25,8 @@ import { side } from './stereo.js';
  *   X and a β H away, in one step (2, E2) or through a carbocation (1, E1), the major alkene of elimination();
  *   pathway: one of those four, which the conditions decide (pathOf), no product of its own; unsaturate: a dihalide's
  *   two X and two H away, the alkyne of dehydrohalogenation(); grignard: R–MgX on the item's electrophile (x), grignard().
- *   On an alcohol (chapter 10), displace and eliminate are the same with its OH leaving, protonated (10.3.1).
+ *   On an alcohol (chapter 10), displace and eliminate are the same with its OH leaving, protonated (10.3.1);
+ *   oxidize: its C–OH to C=O, a primary on to the acid when strong, oxidation().
  */
 export const NET = /** @type {Record<string, Net>} */ ({
   alkanehalogenation: { family: 'alkane', substitute: true }, // figures 6.14, 6.15: Cl₂ or Br₂, hν ou Δ
@@ -59,6 +60,8 @@ export const NET = /** @type {Record<string, Net>} */ ({
   alcoholsn2: { family: 'alcohol', displace: 2 }, // figure 10.9: HBr or HI, or HCl with ZnCl₂, on a 1° or methanol
   alcohole1: { family: 'alcohol', eliminate: 1 }, // figure 10.13: dilute H₂SO₄, heated, through a carbocation, on a 2° or 3°
   alcohole2: { family: 'alcohol', eliminate: 2 }, // figure 10.14: concentrated H₂SO₄, heated, in one step, on a 1°
+  alcoholmild: { family: 'alcohol', oxidize: 'mild' }, // figure 10.19: PCC or Swern, a 1° to its aldehyde, a 2° to its ketone
+  alcoholstrong: { family: 'alcohol', oxidize: 'strong' }, // figure 10.18: Jones, KMnO₄ or K₂Cr₂O₇, a 1° on to its acid
 });
 
 /** Whether a reaction is an alkane's, an alkene's, an alkyne's, a halide's or an alcohol's. @param {string} reaction a key of NET */
@@ -109,6 +112,7 @@ export function outcome(d, reaction, x = 'Br') {
   if ('eliminate' in net) return elimination(d, net.eliminate, net.family === 'alcohol')?.[0].doc ?? null;
   if ('unsaturate' in net) return dehydrohalogenation(d)?.doc ?? null;
   if ('grignard' in net) return grignard(d, x)?.doc ?? null;
+  if ('oxidize' in net) return oxidation(d, net.oxidize === 'strong')?.doc ?? null;
   const a = addition(d, reaction);
   return a && !('extend' in NET[reaction]) ? made(d, NET[reaction], a.h, a.c, x) : null;
 }
@@ -223,6 +227,23 @@ export function elimination(d, order, alcohol = false) {
   if (!out.length || (out.length > 1 && out[0].hs === out[1].hs)) return null;
   out[0].bond = entgegen(out[0].doc, s.c.id, out[0].beta.id);
   return out;
+}
+
+/**
+ * An alcohol's oxidation (10.3.5, figure 10.17): the carbon of its OH loses an H, C–OH becoming C=O. A primary gives
+ * its aldehyde (mild: PCC or Swern, figure 10.19), or goes on to its acid (strong: Jones, KMnO₄ or K₂Cr₂O₇, figure
+ * 10.18), an OH on that carbon; a secondary its ketone either way. Null on a tertiary, without an H on that carbon,
+ * on methanol, neither primary nor secondary (10.1.2), and on another molecule (site).
+ * @param {M.Doc} d @param {boolean} strong
+ * @returns {{doc: M.Doc, c: M.Atom, x: M.Atom, cation: 'primary' | 'secondary'} | null}
+ */
+export function oxidation(d, strong) {
+  const s = site(d, (n) => n === 1 || n === 2, true);
+  if (!s) return null;
+  const doc = structuredClone(d);
+  /** @type {M.Bond} */ (M.bondBetween(doc, s.c.id, s.x.id)).order = 2;
+  if (strong && s.n === 1) hang(doc, s.c.id, 'O');
+  return { doc, c: s.c, x: s.x, cation: s.n === 1 ? 'primary' : 'secondary' };
 }
 
 /**

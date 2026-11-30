@@ -280,10 +280,11 @@ L'OH est un mauvais groupe partant (10.3.1) : un acide le protone d'abord en ion
 - Un primaire n'a qu'un carbone β, et son =CH₂ n'a ni E ni Z : il n'y a rien à choisir au style Produit, que l'E2 des alcools n'a donc pas. Son Progressif : 3 Flèches, 3 Structures, 4 Complet.
 
 **Oxydation douce et oxydation forte** (figures 10.17 à 10.20), en réactions globales :
-- douce, « PCC, CH₂Cl₂ » ou « 1) DMSO, (COCl)₂ 2) Et₃N, CH₂Cl₂, −60 °C » (Swern) : un alcool primaire donne l'aldéhyde, un secondaire la cétone ;
+- douce, « PCC, CH₂Cl₂ » ou « CH₃SOCH₃, ClCOCOCl » sur la flèche et « Et₃N, CH₂Cl₂, −60 °C » dessous (Swern, comme la figure 10.20 et le résumé p. 491) : un alcool primaire donne l'aldéhyde, un secondaire la cétone ;
 - forte, « CrO₃, H₂SO₄, acétone » (réactif de Jones), « KMnO₄ conc., H₃O⁺, Δ » ou « K₂Cr₂O₇, H₂SO₄, H₂O » : un primaire donne l'acide, un secondaire la cétone ;
-- un tertiaire ne s'oxyde pas : aucun H sur le carbone de l'OH.
+- un tertiaire ne s'oxyde pas : aucun H sur le carbone de l'OH. Le méthanol, ni primaire ni secondaire, est écarté.
 - L'oxydant change d'un numéro à l'autre. Styles Produit, Réactifs et Substrat (un seul alcool donne chaque produit). Au style Produit, un numéro sur trois au plus vient d'un secondaire (la même cétone quel que soit l'oxydant) ; les autres sont des primaires, où l'oxydant décide entre l'aldéhyde et l'acide.
+- Au style Réactifs, les leurres sont l'autre oxydation et les conditions des mécanismes des alcools (HX, « HCl, ZnCl₂ », « H₂SO₄ dilué, Δ », « H₂SO₄ conc., Δ ») ; chacun dit ce qu'il donnerait. La consigne nomme ce dont l'étudiant part : « cet alcool », comme « cet alcène » ou « ce composé halogéné ».
 
 **Retours et solution** : les rôles du chapitre 9 servent aussi ; leurs messages nomment l'eau qui part au lieu de l'halogène, et le carbone lié à l'oxygène. Rôles nouveaux : la protonation de l'OH par H₃O⁺ ou H₂SO₄, et la flèche de l'O vers Zn. La solution dit les étapes, puis la racémisation (SN1), l'inversion de Walden et le test de Lucas (SN2), la règle de Zaïtsev (E1), l'éther symétrique formé à côté (E2, figure 10.15).
 
@@ -420,4 +421,4 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 26 | Alcools, SN1 (HCl, HBr, HI) : famille et en-tête du menu Réaction, recette d'alcools, l'OH comme groupe partant | La figure 10.8 construite à la main, chaque oubli avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, une SN1 faite aux flèches | faite |
 | 27 | Alcools, SN2 (HBr, HI ; HCl avec ZnCl₂) | La figure 10.9 construite à la main, Zn dessiné et accepté par les avertissements ; dans l'app, la flèche vers Zn | faite |
 | 28 | Alcools, E1 (H₂SO₄ dilué) et E2 (H₂SO₄ conc.) | Les figures 10.13 et 10.14 construites à la main, H₂SO₄ dessiné ; Zaïtsev et l'isomère E ; dans l'app, la flèche de l'eau vers le H β et la flèche concertée | faite |
-| 29 | Alcools, oxydation douce et forte | Les produits des figures 10.18 et 10.19 ; chaque numéro Produit d'un primaire offre le choix ; dans l'app, PCC et Jones sur un primaire, chacun avec le retour de l'autre | à faire |
+| 29 | Alcools, oxydation douce et forte | Les produits des figures 10.18 et 10.19 ; chaque numéro Produit d'un primaire offre le choix ; dans l'app, PCC et Jones sur un primaire, chacun avec le retour de l'autre | faite |

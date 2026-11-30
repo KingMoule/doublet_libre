@@ -9,6 +9,9 @@ const signed = (q) => (q > 0 ? `+${q}` : q < 0 ? `−${-q}` : '0');
 const count = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 /** In mechanism messages: an atom with its article, and the group a product carries (Markovnikov). @type {Record<string, string>} */
 const ELEMENTS = { Cl: 'le chlore', Br: 'le brome', I: 'l’iode', O: 'l’oxygène', C: 'le carbone', N: 'l’azote' };
+/** What a reaction of each family starts from, as « cet … » and « l’… » say it (a Réactifs or Substrat prompt). */
+const STARTS = /** @type {Record<string, [string, string]>} */ ({ alkane: ['cet alcane', 'l’alcane'], alkene: ['cet alcène', 'l’alcène'], alkyne: ['cet alcyne', 'l’alcyne'],
+  halide: ['ce composé halogéné', 'le composé halogéné'], alcohol: ['cet alcool', 'l’alcool'] });
 /** What a β carbon is next to: the carbocation of an E1 (figures 9.23, 10.13), else the carbon of X or of the OH. @param {string} [reaction] */
 const BETA = (reaction) => (reaction === 'e1' || reaction === 'alcohole1' ? 'du carbocation' : reaction === 'alcohole2' ? 'du carbone lié à l’oxygène' : 'du carbone lié à l’halogène');
 /** The ion a base takes an H from: an SN1's oxonium (figure 9.11), the ammonium ion of NH₃ (exemple 9.2). @param {string} [reaction] */
@@ -224,7 +227,7 @@ export const fr = {
       'Mécanismes, alcynes réduits à moitié : le catalyseur de Lindlar donne l’alcène cis, Na dans NH₃ l’alcène trans (figure 7.37), nommés (Z) ou (E) ; la géométrie de l’alcène est corrigée, comme celle du dibromoalcène de Br₂ à 1 éq.',
       'Mécanismes, alcanes : l’halogénation radicalaire (chapitre 6), Cl₂ et Br₂ en alternance, en demi-flèches sur trois lignes (amorçage, propagation). Dessinez le produit majoritaire : la chloration compte chaque sorte de H (nombre × vitesse 1,0 ; 3,8 ; 5,0), la bromation passe par le radical le plus stable ; un produit minoritaire a son retour, et la solution donne les pourcentages.',
       'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻, I⁻, CN⁻ ou HS⁻ ; NH₃ en excès en deux, par l’ion alkylammonium) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (le tableau Compétition SN/E de l’examen), puis dessiner le produit. La déshydrohalogénation double donne l’alcyne (NaNH₂ en excès), et les réactifs de Grignard l’alcane, l’alcool ou l’acide (H₂O, un aldéhyde, une cétone, l’oxirane, CO₂, un ester), en réactions globales.',
-      'Mécanismes, alcools (chapitre 10), sous leur propre en-tête du menu Réaction : un alcool secondaire ou tertiaire + HCl, HBr ou HI, en trois étapes (SN1) : H₃O⁺ protone l’OH, l’eau part, puis X⁻ attaque le carbocation ; un alcool primaire + HBr ou HI (SN2), ou + HCl avec ZnCl₂ (test de Lucas), Zn étant un nouvel élément de l’outil Atome ; la déshydratation, E1 par H₂SO₄ dilué (règle de Zaïtsev) ou E2 d’un alcool primaire par H₂SO₄ concentré, dessiné en entier.',
+      'Mécanismes, alcools (chapitre 10), sous leur propre en-tête du menu Réaction : un alcool secondaire ou tertiaire + HCl, HBr ou HI, en trois étapes (SN1) : H₃O⁺ protone l’OH, l’eau part, puis X⁻ attaque le carbocation ; un alcool primaire + HBr ou HI (SN2), ou + HCl avec ZnCl₂ (test de Lucas), Zn étant un nouvel élément de l’outil Atome ; la déshydratation, E1 par H₂SO₄ dilué (règle de Zaïtsev) ou E2 d’un alcool primaire par H₂SO₄ concentré, dessiné en entier ; l’oxydation douce (PCC, Swern) jusqu’à l’aldéhyde ou forte (Jones, KMnO₄, K₂Cr₂O₇) jusqu’à l’acide, en réactions globales.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -417,6 +420,7 @@ export const fr = {
       alkynelindlar: 'Hydrogénation partielle (Lindlar)', alkynesodium: 'Réduction par Na dans NH₃',
       sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)', competition: 'Substitution ou élimination ?', dehydrohalogenation: 'Déshydrohalogénation double', grignard: 'Réactifs de Grignard',
       alcoholsn1: 'Alcool + HX (SN1)', alcoholsn2: 'Alcool + HX (SN2)', alcohole1: 'Déshydratation (E1)', alcohole2: 'Déshydratation (E2)',
+      alcoholmild: 'Oxydation douce', alcoholstrong: 'Oxydation forte',
     },
     // Of a reaction, as a sentence names it: « le produit de l’hydratation acide ».
     of: {
@@ -429,6 +433,7 @@ export const fr = {
       sn2: 'de la substitution nucléophile (SN2)', sn1: 'de la substitution nucléophile (SN1)', e2: 'de l’élimination (E2)', e1: 'de l’élimination (E1)', competition: 'de la voie majoritaire', dehydrohalogenation: 'de la déshydrohalogénation double', grignard: 'du réactif de Grignard',
       alcoholsn1: 'de la substitution (SN1) de l’alcool', alcoholsn2: 'de la substitution (SN2) de l’alcool',
       alcohole1: 'de la déshydratation (E1)', alcohole2: 'de la déshydratation (E2)',
+      alcoholmild: 'de l’oxydation douce de l’alcool', alcoholstrong: 'de l’oxydation forte de l’alcool',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
@@ -445,6 +450,9 @@ export const fr = {
       // The double dehydrohalogenation (figure 9.29); the other halide reactions write theirs with what they take
       // (generate.js WAYS).
       dehydrohalogenation: [['NaNH₂ (excès)', 'NH₃(l)']],
+      // An alcohol's oxidation (figures 10.18 to 10.20, the summary p. 491): PCC or Swern; Jones, KMnO₄ or K₂Cr₂O₇.
+      alcoholmild: [['PCC', 'CH₂Cl₂'], ['CH₃SOCH₃, ClCOCOCl', 'Et₃N, CH₂Cl₂, −60 °C']],
+      alcoholstrong: [['CrO₃', 'H₂SO₄, acétone'], ['KMnO₄ conc.', 'H₃O⁺, Δ'], ['K₂Cr₂O₇', 'H₂SO₄, H₂O']],
     },
     // A product the namer leaves out (SPEC, Exercices de nomenclature, Hors programme), said by what it is.
     kinds: { acid: 'un acide carboxylique', bridged: 'l’ion ponté', radical: 'un radical', acetylide: 'l’ion acétylure' },
@@ -458,11 +466,11 @@ export const fr = {
       complete: 'Dessinez le mécanisme : les flèches courbes de chaque étape, chaque intermédiaire, puis le produit.',
       product: 'Dessinez le ou les produits majeurs après la flèche de réaction.',
       pathway: 'Choisissez la voie que prend la réaction, puis dessinez le produit majoritaire après la flèche de réaction.',
-      reagents: 'Choisissez les conditions qui transforment cet alcène en ce produit.',
-      reagentsAlkyne: 'Choisissez les conditions qui transforment cet alcyne en ce produit.',
-      reagentsHalide: 'Choisissez les conditions qui transforment ce composé halogéné en ce produit.',
-      substrate: 'Dessinez l’alcène de départ avant la flèche de réaction.',
-      substrateAlkyne: 'Dessinez l’alcyne de départ avant la flèche de réaction.',
+      // What the student starts from, by the reaction's family (reactions.js familyOf).
+      /** @param {string} family */
+      reagents: (family) => `Choisissez les conditions qui transforment ${STARTS[family][0]} en ce produit.`,
+      /** @param {string} family */
+      substrate: (family) => `Dessinez ${STARTS[family][1]} de départ avant la flèche de réaction.`,
     },
     help: 'Une flèche courbe part d’un doublet ou d’une liaison : l’outil Doublet en ajoute un sur un ion ou sur l’eau. Un H visé par une flèche se dessine (outil Atome).',
     // The Produit and Substrat styles, where nothing moves electrons.
@@ -496,8 +504,8 @@ export const fr = {
           : ['sn1', 'e1'].includes(picked) && ['methyl', 'primary'].includes(cation) ? 'Un composé primaire ne forme pas de carbocation : ni SN1 ni E1.' : ROW(right, cation, heated)}`,
     },
     // An alcohol's reactions (chapter 10): HCl with ZnCl₂ for a primary (figure 10.9, the test de Lucas), ZnCl₂ over the arrow.
-    // The dehydration (figures 10.13 and 10.14): as a title writes it, and over the arrow of its global reaction.
-    alcohol: { lucas: 'HCl, ZnCl₂', zinc: 'ZnCl₂', dilute: 'H₂SO₄ dilué (Δ)', concentrated: 'H₂SO₄ conc. (Δ)', diluteOver: 'H₂SO₄ dilué' },
+    // The dehydration's acid (figures 10.13 and 10.14), Δ written beside it or under the arrow.
+    alcohol: { zinc: 'ZnCl₂', dilute: 'H₂SO₄ dilué', concentrated: 'H₂SO₄ conc.' },
     // The substitutions of a halide (chapter 9), by nucleophile: an SN2's reagent, Na⁺ left out of the drawing, and its
     // polar aprotic solvent (tables 9.2 and 9.9); an SN1's polar protic solvent, its nucleophile (figure 9.11).
     halide: {
@@ -739,6 +747,11 @@ export const fr = {
       alkynelindlar: (product) => `Le catalyseur de Lindlar (Pd sur CaCO₃, désactivé par l’acétate de plomb) arrête l’hydrogénation à l’alcène : un seul H₂ s’additionne.${product ? ` Produit : ${product}.` : ''}`,
       /** @param {string} product */
       alkynesodium: (product) => `Le sodium dans l’ammoniac liquide réduit la triple liaison en double liaison : il donne un électron à l’alcyne, NH₃ un H, et cela deux fois.${product ? ` Produit : ${product}.` : ''}`,
+      // An alcohol's oxidation (10.3.5, figures 10.17 to 10.20).
+      /** @param {string} product */
+      alcoholmild: (product) => `Le carbone de l’OH perd un H : C–OH devient C=O. Un oxydant doux (PCC, Swern) arrête un alcool primaire à l’aldéhyde ; un secondaire donne la cétone ; un tertiaire, sans H sur ce carbone, ne s’oxyde pas.${product ? ` Produit : ${product}.` : ''}`,
+      /** @param {string} product */
+      alcoholstrong: (product) => `Le carbone de l’OH perd un H : C–OH devient C=O. Un oxydant fort (Jones, KMnO₄, K₂Cr₂O₇) mène un alcool primaire jusqu’à l’acide carboxylique, en passant par l’aldéhyde ; un secondaire donne la cétone ; un tertiaire, sans H sur ce carbone, ne s’oxyde pas.${product ? ` Produit : ${product}.` : ''}`,
       // Back from the products to the alkene (Substrat): by what the reaction does.
       back: {
         /** @param {string} alkene */ add: (alkene) => `Pour remonter au substrat, on enlève ce que la réaction a ajouté et on remet la double liaison entre les deux carbones qui le portent. Substrat : ${alkene}.`,
@@ -750,6 +763,9 @@ export const fr = {
         /** @param {string} alkyne */ alkyneoxidation: (alkyne) => `Pour remonter au substrat, on enlève les oxygènes des deux acides et on relie leurs deux carbones par une triple liaison (un CO₂ était le carbone d’un bout de chaîne). Substrat : ${alkyne}.`,
         /** @param {string} alkyne */ alkynelindlar: (alkyne) => `Pour remonter au substrat, on remet une triple liaison à la place de la double liaison. Substrat : ${alkyne}.`,
         /** @param {string} alkyne */ alkynesodium: (alkyne) => `Pour remonter au substrat, on remet une triple liaison à la place de la double liaison. Substrat : ${alkyne}.`,
+        // The alcohols: back to the C–OH.
+        /** @param {string} alcohol */ alcoholmild: (alcohol) => `Pour remonter au substrat, le C=O redevient un C–OH : un aldéhyde (CH=O devient CH₂–OH) vient d’un alcool primaire, une cétone (C=O devient CH–OH) d’un secondaire. Substrat : ${alcohol}.`,
+        /** @param {string} alcohol */ alcoholstrong: (alcohol) => `Pour remonter au substrat, le C=O redevient un C–OH : un acide carboxylique (CO–OH devient CH₂–OH) vient d’un alcool primaire, une cétone (C=O devient CH–OH) d’un secondaire. Substrat : ${alcohol}.`,
       },
     },
     findings: {
