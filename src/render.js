@@ -521,16 +521,24 @@ function reactionShape(ra) {
   const above = lines(ra.above);
   const below = lines(ra.below);
   const lh = 1.25 * size;
-  const placed = [
-    ...above.map((segs, i) => ({ segs, at: add(c, scale(up, 8 + (above.length - 1 - i) * lh)) })),
-    ...below.map((segs, i) => ({ segs, at: sub(c, scale(up, 7 + 0.72 * size + i * lh)) })),
+  // An arrow nearer the vertical than the horizontal (a branch of a synthesis map): centred over and under it, its
+  // conditions would lie on its line. They stand beside it: one column on its right, left-aligned (class side),
+  // centred on its middle, the lines over the arrow first; farther out the more the arrow slants, to clear its line.
+  const steep = Math.abs(u.y) > Math.abs(u.x), all = [...above, ...below];
+  const aside = c.x + 10 + Math.abs(u.x / (u.y || 1)) * (all.length * lh) / 2;
+  // Over an arrow is toward the top of the page, whichever way it is drawn: one drawn right to left reads the same.
+  const over = up.y > 0 ? scale(up, -1) : up;
+  const placed = steep ? all.map((segs, i) => ({ segs, at: { x: aside, y: c.y + (i - (all.length - 1) / 2) * lh + 0.36 * size } })) : [
+    ...above.map((segs, i) => ({ segs, at: add(c, scale(over, 8 + (above.length - 1 - i) * lh)) })),
+    ...below.map((segs, i) => ({ segs, at: sub(c, scale(over, 7 + 0.72 * size + i * lh)) })),
   ];
-  const text = placed.map(({ segs, at }) => `<text class="cond" x="${n2(at.x)}" y="${n2(at.y)}">${tspans(segs, size)}</text>`).join('');
+  const text = placed.map(({ segs, at }) => `<text class="cond${steep ? ' side' : ''}" x="${n2(at.x)}" y="${n2(at.y)}">${tspans(segs, size)}</text>`).join('');
   const box = { l: Math.min(A.x, B.x) - 2, r: Math.max(A.x, B.x) + 2, t: Math.min(A.y, B.y) - 8, b: Math.max(A.y, B.y) + 8 };
   for (const { segs, at } of placed) {
-    const w = segmentsWidth(segs, size) / 2;
-    box.l = Math.min(box.l, at.x - w - 2);
-    box.r = Math.max(box.r, at.x + w + 2);
+    // Half its width on each side of a centred line; a line beside the arrow starts at its x.
+    const w = segmentsWidth(segs, size) / 2, centre = steep ? at.x + w : at.x;
+    box.l = Math.min(box.l, centre - w - 2);
+    box.r = Math.max(box.r, centre + w + 2);
     box.t = Math.min(box.t, at.y - 0.75 * size);
     box.b = Math.max(box.b, at.y + 0.3 * size);
   }

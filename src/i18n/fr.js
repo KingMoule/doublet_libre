@@ -960,6 +960,8 @@ export const fr = {
   // goes by its name alone, after a colon or in parentheses: no article to agree with it.
   synthesis: {
     pick: 'Choisissez les conditions de chaque étape.',
+    // A molecule the namer leaves out (a name in parentheses), where a line would say its name.
+    unnamed: 'une molécule que l’app ne nomme pas',
     /** @param {number} n @param {string} names */
     gives: (n, names) => `Étape ${n} : ${names}.`,
     /** @param {number} n @param {string} name the molecule the step was tried on */
@@ -975,6 +977,17 @@ export const fr = {
     // A step of the solution, in a numbered list.
     /** @param {string} text its conditions @param {string} reaction @param {string} names */
     step: (text, reaction, names) => `${reaction} : ${text} → ${names}.`,
+    // A map (a casse-tête): each letter corrected at its place.
+    drawLetters: 'Dessinez chaque molécule à côté de sa lettre.',
+    /** @param {string} letters */
+    missing: (letters) => `Il manque ${letters}.`,
+    /** @param {string} letters @param {string} names what is drawn there, when it has a name */
+    wrongLetter: (letters, names) => `${letters} : votre dessin${names ? ` (${names})` : ''} n’est pas ce que donne cette flèche.`,
+    // A mistake carried forward, as a teacher marks it on paper.
+    /** @param {string} letters @param {string} parent the letter its arrow comes from */
+    carried: (letters, parent) => `${letters} découle bien de votre ${parent} : c’est ${parent} qui est à revoir.`,
+    /** @param {string} letters @param {string} names @param {string} reaction a line of the solution */
+    letter: (letters, names, reaction) => `${letters} : ${names}. Réaction : ${reaction}.`,
     // The exercise in the panel (editor.js KINDS).
     title: 'Exercice de synthèse',
     /** @param {number} n */ seriesOf: (n) => `Série de ${n} voies de synthèse`,

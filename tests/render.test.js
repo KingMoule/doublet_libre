@@ -239,6 +239,33 @@ test('numbered steps stack: last line nearest the arrow above, first line neares
   assert.ok(0 < y('THF') && y('THF') < y('0 °C'), 'below the arrow, first line first');
 });
 
+test('the conditions of a steep arrow stand beside it, never on its line: one column on its right, read top to bottom', () => {
+  const lines = (/** @type {Omit<M.ReactionArrow, 'id'>} */ arrow) => {
+    const d = M.emptyDoc();
+    M.addReactionArrow(d, arrow);
+    return [...renderDoc(d).markup.matchAll(/<text class="([^"]+)" x="([^"]+)" y="([^"]+)">(.*?)<\/text>/g)]
+      .map((m) => ({ cls: m[1], x: Number(m[2]), y: Number(m[3]), text: m[4].replace(/<[^>]+>/g, '') }));
+  };
+  // Down, as a branch of a synthesis map; up; and slanted nearer the vertical than the horizontal.
+  for (const [x2, y2] of [[0, 120], [0, -120], [-60, 120]]) {
+    const ls = lines({ x1: 0, y1: 0, x2, y2, kind: 'forward', above: 'H₂O', below: 'H₂SO₄, HgSO₄' });
+    assert.deepEqual(ls.map((l) => [l.cls, l.text]), [['cond side', 'H₂O'], ['cond side', 'H₂SO₄, HgSO₄']], `${x2},${y2}`);
+    // Left-aligned clear of the line at its middle, above the middle then below it.
+    for (const l of ls) assert.ok(l.x >= x2 / 2 + 8, `${x2},${y2}: ${l.text} at ${l.x}`);
+    assert.ok(ls[0].y < y2 / 2 + 4 && ls[1].y > y2 / 2 + 4 && ls[0].y < ls[1].y, `${x2},${y2}`);
+  }
+  // A horizontal arrow keeps its conditions over and under it, centred.
+  assert.deepEqual(lines({ x1: 0, y1: 0, x2: 100, y2: 0, kind: 'forward', above: 'H₂O', below: 'Δ' }).map((l) => [l.cls, l.x]), [['cond', 50], ['cond', 50]]);
+  // Drawn right to left, the same: what is over it stays over it, at the same heights.
+  const heights = (/** @type {number} */ x1, /** @type {number} */ x2) => lines({ x1, y1: 0, x2, y2: 0, kind: 'forward', above: 'Br₂', below: 'CH₂Cl₂' }).map((l) => [l.text, l.y]);
+  assert.deepEqual(heights(100, 0), heights(0, 100));
+  assert.ok(heights(100, 0)[0][1] < 0 && heights(100, 0)[1][1] > 0);
+  // The box of a steep arrow takes its conditions in.
+  const d = M.emptyDoc();
+  M.addReactionArrow(d, { x1: 0, y1: 0, x2: 0, y2: 120, kind: 'forward', above: 'H₂O', below: 'H₂SO₄, HgSO₄' });
+  assert.ok(docBounds(d, layout(d)).r > 80);
+});
+
 test('each reaction arrow kind has its own shape', () => {
   const shape = (kind) => {
     const d = M.emptyDoc();

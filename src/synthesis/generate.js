@@ -17,8 +17,10 @@ import { STEPS, act, route } from './steps.js';
  *   from, to: their names; route: the shortest, each step with what it gives
  */
 
-/** A molecule as a message calls it. @param {M.Doc} d */
-export const nameOf = (d) => label(toGraph(d));
+/** Whether a molecule has a name to say: the namer leaves some out (a name in parentheses). @param {M.Doc} d */
+const named = (d) => !!label(toGraph(d));
+/** A molecule as a message calls it: its name, or that it has none here (a student's step may lead to one). @param {M.Doc} d */
+export const nameOf = (d) => label(toGraph(d)) || fr.synthesis.unnamed;
 
 /** The types of synthesis: a route so far. */
 export const LEVELS = ['route'];
@@ -28,18 +30,18 @@ const FAMILIES = ['alkynes', 'alkenes', 'simpleAlcohols', 'haloalkanes', 'simple
 
 /**
  * A route item from its two molecules: their names and the shortest route. Null without a route, or when the target
- * has no name of its own (an acid the namer leaves out, an ion).
+ * has no name of its own (one the namer leaves out, an acid among them, or an ion).
  * @param {M.Doc} start @param {M.Doc} target @returns {RouteItem | null}
  */
 export function routeOf(start, target) {
   const found = route(start, target), to = nameOf(target);
-  return found && to && !Object.values(fr.mechanism.kinds).includes(to) ? { start, target, from: nameOf(start), to, route: found } : null;
+  return found && named(target) && !Object.values(fr.mechanism.kinds).includes(to) ? { start, target, from: nameOf(start), to, route: found } : null;
 }
 
 /**
  * Where n steps lead from a molecule: at each, a reaction drawn among those that act, then one of its conditions (a
  * reaction written ten ways comes up no more often than another). Only steps that give one molecule, of 8 carbons at
- * most, never one the walk has been through. Null when it gets stuck (a ketone reacts with nothing).
+ * most, with a name, never one the walk has been through. Null when it gets stuck (a ketone reacts with nothing).
  * The same numbers of r give the same walk.
  * @param {M.Doc} start @param {number} n @param {() => number} r
  */
@@ -49,7 +51,7 @@ function walk(start, n, r) {
   let d = start;
   for (let k = 0; k < n; k++) {
     const moves = STEPS.flatMap((s) => act(d, s) ?? []).filter(({ docs }) => docs.length === 1 && docs[0].atoms.filter((t) => t.element === 'C').length <= 8
-      && !seen.some((g) => sameMolecule(g, toGraph(docs[0]))));
+      && named(docs[0]) && !seen.some((g) => sameMolecule(g, toGraph(docs[0]))));
     if (!moves.length) return null;
     // A terminal alkyne opens with its ion one time in two: the textbook's syntheses grow its chain (7.8).
     const reactions = [...new Set(moves.map((m) => m.way.reaction))];
@@ -61,37 +63,146 @@ function walk(start, n, r) {
 }
 
 /**
- * A series of routes: 4 that take two steps, 4 three, 2 four, from each family of substrates in turn. A walk is kept
- * when its shortest route is as long as wanted (one step would be a Réactifs item), its target new to the series,
- * and no more than three routes open with the same reaction.
- * @param {string} level 'route' @param {number} seed @param {number} [count]
- * @returns {{level: string, seed: number, items: RouteItem[]}}
+ * The substrates of a family to start from, the same for the same number; others every twenty tries of a series. An
+ * alkyne is terminal, éthyne among them: its ion grows a chain, the heart of the textbook's syntheses (7.8).
+ * @param {string} family @param {number} seed @param {number} tries @param {Map<string, M.Doc[]>} pools kept by the series
  */
-export function series(level, seed, count = 10) {
+function substrates(family, seed, tries, pools) {
+  const s = seed * 53 + Math.floor(tries / 20), key = `${family} ${s}`;
+  if (!pools.has(key)) pools.set(key, family === 'alkynes' ? alkynes(s, 20).map((a) => a.doc).filter((d) => acetylide(d)) : namingSeries(family, s, 10).items.map((it) => it.doc));
+  return /** @type {M.Doc[]} */ (pools.get(key));
+}
+
+/**
+ * A series of syntheses, the same for the same seed: ten routes, or five maps (a map asks for 5 to 8 molecules).
+ * @param {string} level 'route' or 'puzzle' @param {number} seed @param {number} [count]
+ * @returns {{level: string, seed: number, items: (RouteItem | MapItem)[]}}
+ */
+export function series(level, seed, count) {
+  return { level, seed, items: level === 'puzzle' ? maps(seed, count ?? 5) : routes(seed, count ?? 10) };
+}
+
+/**
+ * Routes: 4 that take two steps, 4 three, 2 four, from each family of substrates in turn. A walk is kept when its
+ * shortest route is as long as wanted (one step would be a Réactifs item), its target new to the series, and no more
+ * than three routes open with the same reaction.
+ * @param {number} seed @param {number} count
+ */
+function routes(seed, count) {
   const r = random(seed);
   /** @type {RouteItem[]} */
   const items = [];
-  /** @type {Map<string, M.Doc[]>} */
   const pools = new Map();
   for (let tries = 0; items.length < count; tries++) {
-    if (tries > 2000) throw new Error(`synthesis: no ${level} after ${tries} tries`);
-    const i = items.length, family = FAMILIES[(seed + i) % FAMILIES.length];
-    // Other substrates of the family every twenty tries. An alkyne is terminal, éthyne among them: its ion grows a
-    // chain, the heart of the textbook's syntheses (7.8).
-    const s = seed * 53 + Math.floor(tries / 20), key = `${family} ${s}`;
-    if (!pools.has(key)) pools.set(key, family === 'alkynes' ? alkynes(s, 20).map((a) => a.doc).filter((d) => acetylide(d)) : namingSeries(family, s, 10).items.map((it) => it.doc));
-    const pool = /** @type {M.Doc[]} */ (pools.get(key)), start = pool[Math.floor(r() * pool.length)];
+    if (tries > 2000) throw new Error(`synthesis: no route after ${tries} tries`);
+    const i = items.length, pool = substrates(FAMILIES[(seed + i) % FAMILIES.length], seed, tries, pools), start = pool[Math.floor(r() * pool.length)];
     const target = start ? walk(start, LENGTHS[i % LENGTHS.length], r) : null;
     const item = target && routeOf(start, target);
     if (!item || item.route.length !== LENGTHS[i % LENGTHS.length] || items.some((it) => it.to === item.to)) continue;
+    // Its solution names what each step gives: the shortest route may go through a molecule without a name.
+    if (!item.route.every((move) => move.docs.every(named))) continue;
     if (items.filter((it) => it.route[0].way.reaction === item.route[0].way.reaction).length >= 3) continue;
     items.push(item);
   }
-  return { level, seed, items };
+  return items;
+}
+
+/**
+ * A map of reactions (a casse-tête, as the teacher's: SPEC, Carte de l'enseignant): a start, arrows that carry their
+ * conditions, and at the end of each a letter to find; some letters go on, some molecules have two arrows.
+ * @typedef {'right' | 'down' | 'left'} Dir
+ * @typedef {{letters: string, parent: number, dir: Dir, move: Move, col: number, row: number}} Spot
+ *   letters: A, or « G + H » for two molecules; parent: the spot its arrow comes from (−1: the start); dir: which way
+ *   that arrow goes; move: the step taken, with what it gives; col, row: its place on the grid, the start at 0, 0
+ * @typedef {{start: M.Doc, from: string, spots: Spot[]}} MapItem its spots in reading order, A first
+ */
+
+// The grid of a map: three columns right of the start, one on its left, four rows.
+const LAST_COL = 2, LAST_ROW = 3;
+
+/**
+ * A map from its start and its arrows, each from a spot of the list before it (by its place there; −1: the start),
+ * with its conditions and its direction. Laid on a grid: an arrow to the right goes to the next column; one to the
+ * left, from the start alone, to the column before; one down, to the first row below where its branch fits without
+ * crossing anything. Its letters in reading order: a spot, what is on its right, on its left, then below.
+ * Null when a step does not act or its molecule gave two, or when the grid has no room (a direction taken twice).
+ * @param {M.Doc} start @param {[number, string, Dir][]} edges @returns {MapItem | null}
+ */
+export function mapOf(start, edges) {
+  /** @type {{parent: number, dir: Dir, move: Move}[]} */
+  const raw = [];
+  for (const [parent, text, dir] of edges) {
+    const from = parent < 0 ? [start] : raw[parent]?.move.docs, step = STEPS.find((s) => s.text === text);
+    const move = from?.length === 1 && step ? act(from[0], step) : null;
+    if (!move || raw.some((s) => s.parent === parent && s.dir === dir) || (dir === 'left' && parent >= 0)) return null;
+    raw.push({ parent, dir, move });
+  }
+  const kid = (/** @type {number} */ i, /** @type {Dir} */ dir) => raw.findIndex((s) => s.parent === i && s.dir === dir);
+  const key = (/** @type {number} */ col, /** @type {number} */ row) => `${col},${row}`;
+  /**
+   * Places a spot and what hangs from it: the places taken once it is there, and where each spot went; null when
+   * one is taken already or off the grid.
+   * @param {number} i @param {number} col @param {number} row @param {Set<string>} taken
+   * @returns {{taken: Set<string>, cells: [number, number, number][]} | null}
+   */
+  const place = (i, col, row, taken) => {
+    if (col > LAST_COL || row > LAST_ROW || taken.has(key(col, row))) return null;
+    let mine = new Set(taken).add(key(col, row));
+    /** @type {[number, number, number][]} */
+    const cells = [[i, col, row]];
+    const right = kid(i, 'right'), left = kid(i, 'left'), down = kid(i, 'down');
+    if (right >= 0) {
+      const got = place(right, col + 1, row, mine);
+      if (!got) return null;
+      mine = got.taken; cells.push(...got.cells);
+    }
+    if (left >= 0) {
+      if (mine.has(key(col - 1, row)) || raw.some((s) => s.parent === left)) return null;
+      mine.add(key(col - 1, row)); cells.push([left, col - 1, row]);
+    }
+    if (down >= 0) {
+      // The first row below where the branch fits. To go lower, its arrow crosses the place it leaves: a free one
+      // only, kept free from then on.
+      let got = null;
+      for (let k = 1; !got && row + k <= LAST_ROW; k++) {
+        got = place(down, col, row + k, mine);
+        if (got) break;
+        if (mine.has(key(col, row + k))) return null;
+        mine = new Set(mine).add(key(col, row + k));
+      }
+      if (!got) return null;
+      mine = got.taken; cells.push(...got.cells);
+    }
+    return { taken: mine, cells };
+  };
+  const placed = place(-1, 0, 0, new Set());
+  if (!placed) return null;
+  const at = new Map(placed.cells.map(([i, col, row]) => [i, { col, row }]));
+  // Reading order, then the letters: two for a spot of two molecules.
+  /** @type {number[]} */
+  const order = [];
+  const read = (/** @type {number} */ i) => { for (const dir of /** @type {Dir[]} */ (['right', 'left', 'down'])) { const k = kid(i, dir); if (k >= 0) { order.push(k); read(k); } } };
+  read(-1);
+  let n = 0;
+  const letter = () => String.fromCharCode(65 + n++);
+  const spots = order.map((k) => ({ ...raw[k], parent: order.indexOf(raw[k].parent), letters: raw[k].move.docs.map(letter).join(' + '), .../** @type {{col: number, row: number}} */ (at.get(k)) }));
+  return { start, from: nameOf(start), spots };
 }
 
 const GAP = 30; // between a molecule and an arrow, as in a mechanism
 const PER_LINE = 2; // arrows a line: conditions stay readable once the drawing is fitted to the screen
+
+/**
+ * Copies a molecule into a drawing, its left edge at x and its middle at the height y: its width and its height. An
+ * acetylide ion with the lone pair of its C⁻, as a mechanism draws it.
+ * @param {M.Doc} doc @param {M.Doc} mol @param {number} x @param {number} y
+ */
+function put(doc, mol, x, y) {
+  const xs = mol.atoms.map((t) => t.x), ys = mol.atoms.map((t) => t.y), ids = new Set(mol.atoms.map((t) => t.id));
+  const pasted = new Set(M.paste(doc, M.extract(mol, ids), x - Math.min(...xs), y - (Math.min(...ys) + Math.max(...ys)) / 2));
+  for (const t of doc.atoms) if (pasted.has(t.id) && t.element === 'C' && t.charge === -1) M.addMark(doc, t.id, 'lonePair');
+  return { w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+}
 
 /**
  * A route drawn: the start, then for each step an arrow with its conditions and what it gave, a + between two
@@ -104,11 +215,9 @@ export function drawRoute(start, moves, target) {
   const doc = M.emptyDoc();
   let x = 0, y = 0, tall = 0, arrows = 0;
   const place = (/** @type {M.Doc} */ mol) => {
-    const xs = mol.atoms.map((t) => t.x), ys = mol.atoms.map((t) => t.y), ids = new Set(mol.atoms.map((t) => t.id));
-    const pasted = new Set(M.paste(doc, M.extract(mol, ids), x - Math.min(...xs) + 14, y - (Math.min(...ys) + Math.max(...ys)) / 2));
-    for (const t of doc.atoms) if (pasted.has(t.id) && t.element === 'C' && t.charge === -1) M.addMark(doc, t.id, 'lonePair');
-    x += Math.max(...xs) - Math.min(...xs) + 28 + GAP;
-    tall = Math.max(tall, Math.max(...ys) - Math.min(...ys));
+    const { w, h } = put(doc, mol, x + 14, y);
+    x += w + 28 + GAP;
+    tall = Math.max(tall, h);
   };
   const arrow = (/** @type {string} */ above, /** @type {string} */ below) => {
     // A new line under the tallest molecule of this one, room left for the conditions.
@@ -125,4 +234,97 @@ export function drawRoute(start, moves, target) {
   }
   if (target) { arrow('?', ''); place(target); }
   return doc;
+}
+
+// A map's grid: a column every 330, a row every 200; an arrow leaves 90 beside a place's middle, or 55 under it,
+// which is the room a molecule of 6 carbons takes. Two molecules at one place stand 76 apart, their + nearer the
+// first: the second may begin with a label (H₂C=O).
+const DX = 330, DY = 200, BESIDE = 90, UNDER = 55, APART = 76;
+
+/** Where a spot of a map is drawn: the middle of its place; the start at 0, 0. @param {{col: number, row: number}} spot */
+export const anchorOf = (spot) => ({ x: spot.col * DX, y: spot.row * DY });
+
+/**
+ * A map drawn: the start, each arrow with its conditions, each letter at its place; filled (the solution), each
+ * molecule at its place, two side by side with a + between, and the letter moved up to its left corner.
+ * @param {MapItem} item @param {boolean} [filled]
+ */
+export function drawMap(item, filled = false) {
+  const doc = M.emptyDoc();
+  /** Molecules side by side, centred on a place: their width and height. @param {M.Doc[]} mols @param {{x: number, y: number}} at */
+  const centred = (mols, at) => {
+    const widths = mols.map((m) => Math.max(...m.atoms.map((t) => t.x)) - Math.min(...m.atoms.map((t) => t.x)));
+    const w = widths.reduce((s, v) => s + v, 0) + APART * (mols.length - 1);
+    let x = at.x - w / 2, h = 0;
+    mols.forEach((m, k) => {
+      if (k) M.addText(doc, { x: x - APART * 0.6, y: at.y, text: '+' });
+      h = Math.max(h, put(doc, m, x, at.y).h);
+      x += widths[k] + APART;
+    });
+    return { w, h };
+  };
+  centred([item.start], { x: 0, y: 0 });
+  for (const spot of item.spots) {
+    const at = anchorOf(spot), from = spot.parent < 0 ? { x: 0, y: 0 } : anchorOf(item.spots[spot.parent]);
+    const [above, below] = spot.move.step.over, s = spot.dir === 'left' ? -1 : 1;
+    if (spot.dir === 'down') M.addReactionArrow(doc, { x1: from.x, y1: from.y + UNDER, x2: at.x, y2: at.y - UNDER, kind: 'forward', above, below });
+    else M.addReactionArrow(doc, { x1: from.x + s * BESIDE, y1: from.y, x2: at.x - s * BESIDE, y2: at.y, kind: 'forward', above, below });
+    const size = filled ? centred(spot.move.docs, at) : null;
+    M.addText(doc, { x: at.x - (size ? size.w / 2 + 10 : 0), y: at.y - (size ? size.h / 2 + 22 : 0), text: spot.letters });
+  }
+  return doc;
+}
+
+// What a map starts from, in turn: molecules with several ways out, the alkynes first, as the teacher's map.
+const MAP_FAMILIES = ['alkynes', 'alkenes', 'haloalkanes', 'alkynes', 'simpleAlcohols'];
+
+/**
+ * Maps of 5 to 8 letters, by walking forward: a main line of two arrows to the right, then arrows from any free side
+ * of the start or of a molecule already there (to the right while there is a column, down, or to the left of the
+ * start for a molecule that ends there). Never a molecule nor conditions twice, 6 carbons at most; a step that gives
+ * two molecules ends its branch. Kept when it has a branch (two arrows from one molecule) and fits the grid.
+ * @param {number} seed @param {number} count
+ */
+function maps(seed, count) {
+  const r = random(seed);
+  const pick = (/** @type {any[]} */ list) => list[Math.floor(r() * list.length)];
+  const small = (/** @type {M.Doc} */ d) => d.atoms.filter((t) => t.element === 'C').length <= 6;
+  /** @type {MapItem[]} */
+  const items = [];
+  const pools = new Map();
+  for (let tries = 0; items.length < count; tries++) {
+    if (tries > 2000) throw new Error(`synthesis: no map after ${tries} tries`);
+    const start = pick(substrates(MAP_FAMILIES[(seed + items.length) % MAP_FAMILIES.length], seed, tries, pools).filter(small));
+    if (!start || items.some((it) => it.from === nameOf(start))) continue;
+    const wanted = 5 + Math.floor(r() * 4), seen = [toGraph(start)];
+    /** @type {[number, string, Dir][]} */
+    const edges = [];
+    /** What each spot gave, and its column. @type {{docs: M.Doc[], col: number}[]} */
+    const made = [];
+    // The free sides: the start's, then those of each molecule added.
+    /** @type {[number, Dir][]} */
+    let free = [[-1, 'right'], [-1, 'down'], [-1, 'left']];
+    let letters = 0;
+    const add = (/** @type {[number, Dir]} */ side) => {
+      const [parent, dir] = side, from = parent < 0 ? start : made[parent].docs[0];
+      free = free.filter((f) => f !== side);
+      const moves = STEPS.flatMap((s) => act(from, s) ?? []).filter(({ step, docs }) => letters + docs.length <= Math.max(wanted, 5) && !edges.some((e) => e[1] === step.text)
+        && docs.every((d) => small(d) && named(d) && !seen.some((g) => sameMolecule(g, toGraph(d)))));
+      if (!moves.length) return;
+      const reaction = pick([...new Set(moves.map((m) => m.way.reaction))]), move = pick(moves.filter((m) => m.way.reaction === reaction));
+      const k = edges.length, col = parent < 0 ? (dir === 'right' ? 1 : dir === 'left' ? -1 : 0) : made[parent].col + (dir === 'right' ? 1 : 0);
+      edges.push([parent, move.step.text, dir]);
+      made.push({ docs: move.docs, col });
+      seen.push(...move.docs.map((d) => toGraph(d)));
+      letters += move.docs.length;
+      // It goes on unless it gave two molecules, or stands on the left of the start.
+      if (move.docs.length === 1 && dir !== 'left') free.push([k, 'down'], ...(col < LAST_COL ? [/** @type {[number, Dir]} */ ([k, 'right'])] : []));
+    };
+    add(free[0]);
+    if (made.length) add(/** @type {[number, Dir]} */ (free.find((f) => f[0] === 0 && f[1] === 'right') ?? free[0]));
+    while (letters < wanted && free.length) add(pick(free));
+    const item = letters >= 5 && edges.some((e, i) => edges.some((f, j) => j > i && f[0] === e[0])) ? mapOf(start, edges) : null;
+    if (item) items.push(item);
+  }
+  return items;
 }

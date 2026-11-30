@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
-import { fromSmiles } from '../src/naming/graph.js';
+import { fromSmiles, toGraph } from '../src/naming/graph.js';
+import { label } from '../src/mechanism/check.js';
 import { fr } from '../src/i18n/fr.js';
 import { kindOf, route } from '../src/synthesis/steps.js';
 import { drawRoute, routeOf, series } from '../src/synthesis/generate.js';
@@ -103,9 +104,22 @@ test('the solution: the shortest route, one line per step with its conditions, i
 
 test('seeds 1 to 40: no series crashes, and a series comes fast', () => {
   const t0 = Date.now();
-  for (let seed = 1; seed <= 40; seed++) assert.equal(series('route', seed).items.length, 10, `seed ${seed}`);
+  let unnamed = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const { items } = series('route', seed);
+    assert.equal(items.length, 10, `seed ${seed}`);
+    // Every molecule of its solution has a name to say.
+    for (const it of items) for (const move of it.route) if (!move.docs.every((d) => label(toGraph(d)))) unnamed++;
+  }
   const each = (Date.now() - t0) / 40;
   assert.ok(each < 1500, `${Math.round(each)} ms a series`);
+  assert.equal(unnamed, 0);
+});
+
+test('a molecule the namer leaves out is still said in a line, when a student’s step leads to one', () => {
+  // Cyclopentylméthanol and HI: (iodométhyl)cyclopentane, a name in parentheses that the namer does not write.
+  const on = answerRoute(item('OCC1CCCC1', 'OC(=O)C1CCCC1'), ['HI']);
+  assert.deepEqual(on.lines, [S.gives(1, S.unnamed), S.elsewhere(S.unnamed, 'acide cyclopentanecarboxylique')]);
 });
 
 test('every molecule of a route is drawn as its bonds want: an sp carbon in line, any other at an angle (GR-3.2.1)', async () => {
