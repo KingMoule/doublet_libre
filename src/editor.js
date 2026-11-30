@@ -19,7 +19,7 @@ import { DRAWN, LEVELS as MECHANISM_LEVELS, REACTIONS, partnerDrawing, series as
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
-import { LEVELS as SYNTHESIS_LEVELS, drawGiven, drawMap, labelOf, resize, roomOf, series as synthesisSeries } from './synthesis/generate.js';
+import { LEVELS as SYNTHESIS_LEVELS, drawGiven, drawMap, labelOf, resize, roomOf, routeRoom, series as synthesisSeries, zonesOf } from './synthesis/generate.js';
 import { answerMap, answerRoute, kept, revealLetter, solution as synthesisSolution } from './synthesis/exercise.js';
 
 /**
@@ -364,6 +364,8 @@ export function startEditor(root) {
       selection: S.selection, hover: S.hover, preview: S.preview, marquee: S.marquee, warnings: outlined,
       // The marks of the last check, then the ✓ kept from those before: one mark a molecule.
       marks: S.mode === 'exercise' ? [...S.ex?.fb?.marks ?? [], ...S.ex?.keptMarks ?? []].filter((m, i, all) => all.findIndex((n) => n.ids[0] === m.ids[0]) === i) : [],
+      // A route: a dashed zone round each cell to draw in (SPEC).
+      zones: routeShown() ? zonesOf(S.doc.reactionArrows.length) : [],
     });
     content.innerHTML = r.markup;
     S.layout = r.layout;
@@ -394,7 +396,8 @@ export function startEditor(root) {
     const map = S.mode === 'exercise' && S.ex?.kind === 'synthesis' && 'spots' in S.ex.items[S.ex.cur] ? S.ex.items[S.ex.cur] : null;
     const answer = it && docBounds(it.answer.doc, layout(it.answer.doc));
     const more = it?.style === 'substrate' ? { l: (answer?.l ?? 0) - 2 * STYLE.bond } : { r: (answer?.r ?? 0) + 2 * STYLE.bond };
-    const [own, whole] = [docBounds(S.doc, S.layout), answer ? { ...answer, ...more } : map && roomOf(map)];
+    const route = routeShown() ? S.doc.reactionArrows.length : 0;
+    const [own, whole] = [docBounds(S.doc, S.layout), answer ? { ...answer, ...more } : map ? roomOf(map) : route ? routeRoom(route) : null];
     const b = own && whole ? { l: Math.min(own.l, whole.l), t: Math.min(own.t, whole.t), r: Math.max(own.r, whole.r), b: Math.max(own.b, whole.b) } : own ?? whole;
     const minW = 420;
     if (!b) {

@@ -223,27 +223,43 @@ export function centred(doc, mols, at) {
 }
 const APART = 76;
 
-// A route's grid (SPEC, Voie de synthèse): cells of 260, the room 90 % of the molecules take, arrows of 180 that their
-// conditions fit over and under, two arrows a line, a line every 240. Cell 0 is the start's; cell k comes after arrow
-// k. The first line: cell 0, arrow 1, cell 1, arrow 2, cell 2; each line after begins with its arrow: arrow 3, cell 3,
-// arrow 4, cell 4. A cell or an arrow keeps its place when a step is added: only the target moves.
-const CELL = 260, ARROW = 180, ROW = 240;
-
-/** Where arrow k of a route goes (from 1): its two ends' x, and its line's y. @param {number} k */
-export function arrowAt(k) {
-  const line = Math.floor((k - 1) / 2), second = (k - 1) % 2 === 1;
-  const x1 = (line === 0 ? CELL + GAP : 0) + (second ? ARROW + 2 * GAP + CELL : 0);
-  return { x1, x2: x1 + ARROW, y: line * ROW };
-}
+// A route's grid (SPEC, Voie de synthèse): cells of 260 by 160, the room 90 % of the molecules take; arrows of 180
+// across, that their conditions fit over and under, or of 100 down between two lines, a line every 320. It snakes
+// (the teacher, 2026-11-30): cells 0, 1, 2 left to right on the first line, an arrow down to cell 3 under cell 2,
+// cells 4 and 5 to the left on the second, an arrow down to cell 6 under cell 5. Cell 0 is the start's; cell k comes
+// after arrow k. A cell or an arrow keeps its place when a step is added: only the target moves.
+// Two cells' middles 130 + 30 + 180 + 30 + 130 = 500 apart; down, 80 + 30 + 100 + 30 + 80 = 320.
+const CELL = 260, HIGH = 160, ARROW = 180, ROW = 320;
+const SNAKE = [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1], [0, 2]];
 
 /** The middle of cell k of a route: the start's for 0, the one after arrow k otherwise. @param {number} k */
-export const cellAt = (k) => (k === 0 ? { x: CELL / 2, y: 0 } : { x: arrowAt(k).x2 + GAP + CELL / 2, y: arrowAt(k).y });
+export const cellAt = (k) => { const [col, line] = SNAKE[Math.min(k, SNAKE.length - 1)]; return { x: CELL / 2 + col * (CELL + 2 * GAP + ARROW), y: line * ROW }; };
+
+/** Where arrow k of a route goes (from 1): from cell k − 1 to cell k, across a line or down between two. @param {number} k */
+export function arrowAt(k) {
+  const p = cellAt(k - 1), q = cellAt(k), s = Math.sign(q.x - p.x);
+  return p.y === q.y ? { x1: p.x + s * (CELL / 2 + GAP), y1: p.y, x2: q.x - s * (CELL / 2 + GAP), y2: q.y }
+    : { x1: p.x, y1: p.y + HIGH / 2 + GAP, x2: q.x, y2: q.y - HIGH / 2 - GAP };
+}
 
 /**
- * Where a partner is drawn over arrow k (SPEC, Le partenaire dessiné): 60 over its middle, clear of the conditions
- * under it and of the line before, 240 up. @param {number} k
+ * Where a partner is drawn on arrow k (SPEC, Le partenaire dessiné): 60 over the middle of an arrow across, clear of
+ * the conditions under it; 90 left of an arrow down, whose conditions stand on its right. @param {number} k
  */
-export const topAt = (k) => ({ x: (arrowAt(k).x1 + arrowAt(k).x2) / 2, y: arrowAt(k).y - 60 });
+export const topAt = (k) => { const a = arrowAt(k); return a.y1 === a.y2 ? { x: (a.x1 + a.x2) / 2, y: a.y1 - 60 } : { x: a.x1 - 90, y: (a.y1 + a.y2) / 2 }; };
+
+/**
+ * The zones a route's student draws in (SPEC): a dashed frame round each cell between two arrows, 1 to n − 1, that the
+ * molecule's place is plain on a line or the next (the teacher, 2026-11-30). Drawn under the drawing, never in it.
+ * @param {number} n the route's arrows @returns {{x: number, y: number, w: number, h: number}[]}
+ */
+export const zonesOf = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => { const c = cellAt(i + 1); return { x: c.x - 115, y: c.y - 75, w: 230, h: 150 }; });
+
+/** The room a route of n arrows leaves to draw in: its cells, 0 to n, a cell at the end of a line among them. @param {number} n */
+export function routeRoom(n) {
+  const cs = Array.from({ length: n + 1 }, (_, k) => cellAt(k)), xs = cs.map((c) => c.x), ys = cs.map((c) => c.y);
+  return { l: Math.min(...xs) - CELL / 2, t: Math.min(...ys) - HIGH / 2, r: Math.max(...xs) + CELL / 2, b: Math.max(...ys) + HIGH / 2 };
+}
 
 /**
  * A route on its grid: the start in cell 0, then for each step its arrow, with its conditions (« ? » for none), its
@@ -256,7 +272,7 @@ function drawSteps(start, steps) {
   centred(doc, [start], cellAt(0));
   steps.forEach(({ over, partner, docs }, k) => {
     const at = arrowAt(k + 1);
-    M.addReactionArrow(doc, { x1: at.x1, y1: at.y, x2: at.x2, y2: at.y, kind: 'forward', above: over?.[0] ?? '?', below: over?.[1] ?? '' });
+    M.addReactionArrow(doc, { x1: at.x1, y1: at.y1, x2: at.x2, y2: at.y2, kind: 'forward', above: over?.[0] ?? '?', below: over?.[1] ?? '' });
     if (partner) centred(doc, [reduced(partner)], topAt(k + 1));
     if (docs.length) centred(doc, docs, cellAt(k + 1));
   });

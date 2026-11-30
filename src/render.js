@@ -578,9 +578,10 @@ function reactionShape(ra) {
  * @param {Doc} doc
  * @param {{selection?: {kind: string, id: string, ids?: string[]} | null, hover?: {kind: string, id: string} | null,
  *   preview?: {points: Vec[]} | null, marquee?: {l: number, t: number, r: number, b: number} | null,
- *   plain?: boolean, warnings?: string[], marks?: {ids: string[], ok: boolean}[]}} [opts] plain: drawing only, without the
- *   invisible click areas (for export); warnings: ids of objects to outline; marks: molecules an exercise marks, a ✓ or
- *   a ✗ at their top right (a map's letters)
+ *   plain?: boolean, warnings?: string[], marks?: {ids: string[], ok: boolean}[], zones?: {x: number, y: number, w: number, h: number}[]}} [opts]
+ *   plain: drawing only, without the invisible click areas (for export); warnings: ids of objects to outline; marks:
+ *   molecules an exercise marks, a ✓ or a ✗ at their top right (a map's letters); zones: where an exercise wants a
+ *   molecule drawn, dashed frames under everything (a route's cells)
  */
 export function renderDoc(doc, opts = {}) {
   const L = layout(doc);
@@ -595,7 +596,7 @@ export function renderDoc(doc, opts = {}) {
   };
   /** @param {string} kind @param {string} id @param {{lit: boolean, cls: string}} s @param {string} inner */
   const wrap = (kind, id, s, inner) => `<g class="${s.cls}" data-kind="${kind}" data-id="${esc(id)}">${inner}</g>`;
-  let out = '';
+  let out = (opts.zones ?? []).map((z) => `<rect class="zone" x="${n2(z.x)}" y="${n2(z.y)}" width="${n2(z.w)}" height="${n2(z.h)}" rx="10"/>`).join('');
 
   // Glassware first, under the molecules: an outline in the piece's frame, turned and moved.
   for (const g of doc.apparatus) {
