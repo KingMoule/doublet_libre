@@ -44,6 +44,9 @@ function ways() {
   /** @type {{over: string[], way: Way}[]} */
   const out = REACTIONS.filter((r) => !('extend' in NET[r])).flatMap((r) => waysOf(r).map(({ x, over }) => (
     { over, way: { reaction: r, x, family: familyOf(r), make: (/** @type {M.Doc} */ d) => (mixture(d, r, x) ? null : outcome(d, r, x || undefined)), partner: r === 'grignard' ? drawing(x) : undefined } })));
+  // HCl and HI add to an alkene as HBr does (figure 7.6). The Réactifs style of the mechanisms writes the bromide
+  // alone; a route's menu offers HCl and HI for the alcohols, and they must act on an alkene too (reported 2026-11-30).
+  for (const x of ['Cl', 'I']) out.push({ over: [`H${x}`, ''], way: { reaction: 'hx', x, family: familyOf('hx'), make: (/** @type {M.Doc} */ d) => outcome(d, 'hx', x) } });
   out.push({ over: A.alone, way: { reaction: 'acetylide', x: '', family: 'alkyne', make: acetylide } });
   for (const by of /** @type {const} */ (['halide', 'carbonyl'])) for (const n of [1, 2, 3]) {
     const { name, doc } = electrophile(by, n, 'Br');

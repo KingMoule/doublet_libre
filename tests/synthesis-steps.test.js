@@ -43,6 +43,17 @@ test('the table of steps: every reaction with written conditions, each condition
   for (const r of REACTIONS) assert.ok(r in NET, r);
 });
 
+test('HCl and HI add to an alkene as HBr does (Markovnikov, figure 7.6), as well as acting on an alcohol', () => {
+  // Reported 2026-11-30: HCl and HI, in the menu for the alcohols, did nothing to an alkene.
+  assert.deepEqual(made(drawn('CC=C'), 'HCl'), ['2-chloropropane']);
+  assert.deepEqual(made(drawn('CC=C'), 'HI'), ['2-iodopropane']);
+  assert.deepEqual(made(drawn('CC(C)=C'), 'HCl'), ['2-chloro-2-méthylpropane']);
+  // An alcohol still: 2-méthylpropan-2-ol and HCl, SN1.
+  assert.deepEqual(made(drawn('CC(C)(C)O'), 'HCl'), ['2-chloro-2-méthylpropane']);
+  // Pent-2-ène gives two halides the course does not decide between: no step, as with HBr.
+  assert.deepEqual([made(drawn('CCC=CC'), 'HCl'), made(drawn('CCC=CC'), 'HBr')], [null, null]);
+});
+
 test('a step gives a product to go on with: a chlorination only when all the H are alike; a bromination is selective (example 6.2, figure 6.15)', () => {
   // Pentane and Cl₂: 2-chloropentane leads, at 53 %, among three: a mixture, not a step.
   assert.equal(made(drawn('CCCCC'), 'Cl₂, hν ou Δ'), null);
