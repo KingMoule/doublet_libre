@@ -289,7 +289,7 @@ export function extension(d, by, n) {
  * A double dehydrohalogenation (9.6, figure 9.29): two X and two H away, a C≡C drawn straight (its sp carbons, each
  * neighbour turned in line). Vicinal, X on two neighbours each with an H: between them. Geminal, two X on one carbon:
  * toward a neighbour with two H, a CH₂ inside the chain before a CH₃ (the internal alkyne: 2,2-dibromobutane gives
- * but-2-yne, exercise 9.30). Null when two ways give different alkynes (3,3-dibromohexane), or on another molecule
+ * but-2-yne, exercise 9.30). Null when two ways give different alkynes (3,3-dibromohexane), in a ring, or on another molecule
  * (two X of Cl, Br or I and carbons alone, all bonds single).
  * @param {M.Doc} d @returns {{doc: M.Doc, c: M.Atom, x: M.Atom} | null}
  */
@@ -301,7 +301,8 @@ export function dehydrohalogenation(d) {
   const two = p === q ? carbons(d, p).filter((n) => hs(n) >= 2) : [];
   const inner = two.filter((n) => carbons(d, n).length > 1);
   const ends = !p || !q ? [] : p !== q ? (M.bondBetween(d, p, q) && hs(p) && hs(q) ? [q] : []) : inner.length ? inner : two;
-  const outs = ends.map((b) => {
+  // Never in a ring: a triple bond wants its two neighbours in line (7.2).
+  const outs = ends.filter((b) => !cyclic(d, p, b)).map((b) => {
     const e = structuredClone(d);
     for (const t of xs) M.removeAtom(e, t.id);
     M.setBondOrder(e, /** @type {M.Bond} */ (M.bondBetween(e, p, b)).id, 3);

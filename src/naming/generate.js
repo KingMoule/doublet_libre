@@ -23,7 +23,7 @@ const ALKYLS = ['C', 'C', 'C', 'CC', 'CC', 'CCC', 'C(C)C', 'CCCC', 'CC(C)C', 'C(
 const HALOGENS = ['F', 'Cl', 'Br', 'I'];
 
 /** Numbers from a seed (mulberry32), the same series for everyone. @param {number} seed */
-function random(seed) {
+export function random(seed) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
