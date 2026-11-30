@@ -5,7 +5,7 @@ import { fromSmiles, sameMolecule, toGraph } from '../src/naming/graph.js';
 import { label, parts } from '../src/mechanism/check.js';
 import { fr } from '../src/i18n/fr.js';
 import { anchorOf, drawMap, mapOf, nameOf, series } from '../src/synthesis/generate.js';
-import { answerMap, revealLetter, solution } from '../src/synthesis/exercise.js';
+import { answerMap, kept, revealLetter, solution } from '../src/synthesis/exercise.js';
 
 // Phase 33: the puzzle (SPEC, Voies de synthèse et casse-têtes): a map of reactions, its letters to find.
 
@@ -124,6 +124,17 @@ test('one letter at a time (SPEC): Vérifier judges it alone; its answer, shown,
   // Two molecules for G + H, side by side with a + between.
   const both = revealLetter(item, drawMap(item), 'G + H');
   assert.deepEqual([answerMap(item, both, 'G + H').verdict, both.texts.filter((t) => t.text === '+').length], ['right', 1]);
+});
+
+test('a letter checked right keeps its ✓ while it stays as it was: it is not to change (SPEC)', () => {
+  // The teacher, 2026-11-30: the ✓ of a letter checked alone stays when the next one is checked.
+  const item = teacher(), doc = filled(item, { D: RIGHT.D, C: ['CCC(O)C'] });
+  // D and C checked: D right is kept, C wrong is not.
+  const once = kept(item, doc, ['D', 'C']);
+  assert.deepEqual([once.letters, marked(doc, { verdict: 'right', title: '', lines: [], ids: [], marks: once.marks })], [['D'], ['✓ BrBrBrBrCCC']]);
+  // D redrawn wrong: its ✓ goes, until it is checked again.
+  const changed = filled(item, { D: ['CC(Br)C(Br)Br'], C: ['CCC(O)C'] });
+  assert.deepEqual(kept(item, changed, ['D']), { letters: [], marks: [] });
 });
 
 test('a map with mistakes: a wrong letter named and marked, a missing one, one molecule where two are expected', () => {
