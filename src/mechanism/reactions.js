@@ -1,6 +1,6 @@
 // @ts-check
 import * as M from '../model.js';
-import { add, angleOf, fromAngle, mid, nextBondAngle, scale, sub } from '../geometry.js';
+import { add, angleOf, fromAngle, mid, nextBondAngle, scale, sub, zigzag } from '../geometry.js';
 import { sameMolecule, toGraph } from '../naming/graph.js';
 import { side } from './stereo.js';
 
@@ -244,6 +244,45 @@ export function oxidation(d, strong) {
   /** @type {M.Bond} */ (M.bondBetween(doc, s.c.id, s.x.id)).order = 2;
   if (strong && s.n === 1) hang(doc, s.c.id, 'O');
   return { doc, c: s.c, x: s.x, cation: s.n === 1 ? 'primary' : 'secondary' };
+}
+
+/**
+ * The acetylide ion of a terminal alkyne (7.7, figure 7.41): NaNH₂ takes the H of its triple bond, that carbon left
+ * with a −. Null on another molecule: carbons alone, one C≡C, an H on it.
+ * @param {M.Doc} d @returns {M.Doc | null}
+ */
+export function acetylide(d) {
+  const a = d.atoms.every((t) => t.element === 'C') ? addition(d, 'alkynealkylation') : null;
+  if (!a || !M.hydrogenCount(d, a.h)) return null;
+  const e = structuredClone(d);
+  /** @type {M.Atom} */ (M.findAtom(e, a.h.id)).charge = -1;
+  return e;
+}
+
+/**
+ * The chain an acetylide ion grows (figure 7.39, p. 351): on its C⁻, a primary halide's n carbons in place of X
+ * (SN2), or the carbon of an aldehyde or a ketone, its O become an OH once H₃O⁺ is added, with its n − 1 other
+ * carbons (méthanal, éthanal, propanone). The new carbon in line with the triple bond, then R in zigzag, or O above.
+ * Null without a C⁻ on a triple bond.
+ * @param {M.Doc} d the ion @param {'halide' | 'carbonyl'} by @param {number} n
+ * @returns {M.Doc | null}
+ */
+export function extension(d, by, n) {
+  const h = d.atoms.find((t) => t.element === 'C' && t.charge === -1);
+  const pi = h && d.bonds.find((b) => b.order === 3 && (b.a === h.id || b.b === h.id));
+  if (!h || !pi) return null;
+  const c = /** @type {M.Atom} */ (M.findAtom(d, pi.a === h.id ? pi.b : pi.a));
+  const dir = angleOf(sub(h, c)), ahead = add(h, fromAngle(dir, L));
+  // Above or below the triple bond, whichever is up.
+  const up = fromAngle(dir + 60, L).y < fromAngle(dir - 60, L).y ? 1 : -1;
+  const e = structuredClone(d);
+  /** @type {M.Atom} */ (M.findAtom(e, h.id)).charge = 0;
+  const first = M.addAtom(e, ahead);
+  M.addBond(e, h.id, first.id);
+  const more = (/** @type {M.Atom} */ from, /** @type {{x: number, y: number}} */ p, el = 'C') => { const t = M.addAtom(e, { element: el, ...p }); M.addBond(e, from.id, t.id); return t; };
+  if (by === 'halide') zigzag(first, dir + 30 * up, n - 1, L, up).reduce((/** @type {M.Atom} */ prev, p) => more(prev, p), first);
+  else [dir + 60 * up, dir - 60 * up, dir].slice(0, n).forEach((deg, k) => more(first, add(first, fromAngle(deg, L)), k ? 'C' : 'O'));
+  return e;
 }
 
 /**

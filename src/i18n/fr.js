@@ -529,6 +529,9 @@ export const fr = {
     // line: the ion, then the SN2 or the addition to C=O and the protonation.
     acetylide: {
       base: '1) NaNH₂, NH₃(l)',
+      // As steps of a synthesis, each on its own arrow: the base that makes the ion; an aldehyde or a ketone, then H₃O⁺.
+      alone: ['NaNH₂', 'NH₃(l)'],
+      /** @param {string} name */ carbonyl: (name) => [`1) ${name}`, '2) H₃O⁺'],
       /** @param {string} name what the ion attacks @param {boolean} carbonyl */
       then: (name, carbonyl) => `2) ${name}${carbonyl ? ' 3) H₃O⁺' : ''}`,
       // Not « SN2 »: a title is drawn as a formula, its 2 set below.

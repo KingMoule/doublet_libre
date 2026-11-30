@@ -6,7 +6,7 @@ import { STYLE, textWidth } from '../render.js';
 import { atomsOf, label, named, parts, sameProducts, sameSet } from './check.js';
 import { series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
-import { ELECTROPHILES, NET, apex, dehydrohalogenation, displacement, elimination, familyOf, fixes, grignard, outcome, oxidation, pathOf, substitution, addition as sides } from './reactions.js';
+import { ELECTROPHILES, NET, apex, dehydrohalogenation, displacement, elimination, extension, familyOf, fixes, grignard, outcome, oxidation, pathOf, substitution, addition as sides } from './reactions.js';
 import { alkynes } from './alkynes.js';
 import { NamingError, nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
@@ -71,7 +71,7 @@ const CHOOSING = /** @type {Style[]} */ (['arrows', 'arrows', 'structures', 'str
 /** What each reaction adds to a series, by reaction; the others are global reactions that take every substrate. */
 const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
   // Cl₂ and Br₂ take turns, hν ou Δ written with them (figures 6.14, 6.15).
-  alkanehalogenation: { x: halogen, draw: drawSubstitution, reagent: ({ x }) => `${x}₂ (${fr.mechanism.radical.energy})`, progressive: CHOOSING },
+  alkanehalogenation: { x: halogen, draw: drawSubstitution, reagent: ({ x }) => `${x}₂ (${fr.mechanism.radical.energy})`, conditions: (x) => [`${x}₂`, fr.mechanism.radical.energy], progressive: CHOOSING },
   hx: { x: halide, draw: drawHX, reagent: ({ x }) => `H${x}` },
   // An oxonium needs room for its two H.
   hydration: { skip: (d, a) => !a.hs, draw: drawHydration, reagent: () => fr.mechanism.water },
@@ -111,6 +111,17 @@ const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
   cleavage: { skip: (d, a) => M.hydrogenCount(d, a.c) === 2 },
   alkyneoxidation: { skip: (d, a) => M.hydrogenCount(d, a.h) > 0 },
 });
+/**
+ * The ways to run a reaction, each with what it takes (x) and its conditions over and under the arrow: one per
+ * halogen, nucleophile, oxidant or electrophile of its turns (24 items: longer than any turn); none for a reaction
+ * without written conditions (the Voie). What a synthesis takes its steps from (synthesis/steps.js).
+ * @param {Reaction} reaction @returns {{x: string, over: string[]}[]}
+ */
+export function waysOf(reaction) {
+  const way = WAYS[reaction] ?? {}, { conditions } = way;
+  if (conditions) return [...new Set(Array.from({ length: 24 }, (_, k) => way.x?.(k) ?? ''))].map((x) => ({ x, over: conditions(x) }));
+  return (/** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[reaction] ?? []).map((over) => ({ x: '', over }));
+}
 export const STYLES = ['progressive', 'arrows', 'structures', 'complete', 'product', 'reagents', 'substrate'];
 /**
  * The styles of a reaction: those of a mechanism, or the product, the conditions and the substrate of a global
@@ -733,7 +744,7 @@ function drawAlkyneHydration({ d, bent, a, short }) {
  * @param {'halide' | 'carbonyl'} by @param {number} n @param {string} x
  * @typedef {ReturnType<typeof electrophile>} Prey
  */
-function electrophile(by, n, x) {
+export function electrophile(by, n, x) {
   const e = M.emptyDoc();
   const c = M.addAtom(e, { x: 0, y: 0 });
   const hang = (/** @type {M.Atom} */ from, /** @type {{x: number, y: number}} */ p, el = 'C', /** @type {M.Bond['order']} */ order = 1) => { const t = M.addAtom(e, { element: el, ...p }); M.addBond(e, from.id, t.id, order); return t; };
@@ -762,25 +773,15 @@ function drawAcetylide({ d, a, prey: what, x, short }) {
   // Ethyne's two ends both carry an H: the one that leaves faces the reagents, on the right once the pen turns it.
   const turned = pen(d, a).turn;
   if (turned(a.h).x < turned(a.c).x) a = { ...a, h: a.c, c: a.h };
-  const dir = angleOf(sub(a.h, a.c)), ahead = add(a.h, fromAngle(dir, L));
-  // Above or below the triple bond, whichever is up.
-  const up = fromAngle(dir + 60, L).y < fromAngle(dir - 60, L).y ? 1 : -1;
+  const ahead = add(a.h, fromAngle(angleOf(sub(a.h, a.c)), L));
   const withH = structuredClone(d);
   const hid = M.addAtom(withH, { element: 'H', ...ahead }).id;
   const ch = M.addBond(withH, a.h.id, hid).id;
   const ion = structuredClone(d);
   /** @type {M.Atom} */ (M.findAtom(ion, a.h.id)).charge = -1;
-  // The grown chain: the new carbon in line, then R in zigzag, or that carbon's O above (charged, then not), R below.
-  const grown = (/** @type {number} */ charge) => {
-    const e = structuredClone(d);
-    const first = M.addAtom(e, ahead);
-    M.addBond(e, a.h.id, first.id);
-    const hang = (/** @type {M.Atom} */ from, /** @type {number} */ deg, el = 'C') => { const t = M.addAtom(e, { element: el, ...add(from, fromAngle(deg, L)), charge: el === 'O' ? charge : 0 }); M.addBond(e, from.id, t.id); return t; };
-    if (by === 'halide') zigzag(first, dir + 30 * up, n - 1, L, up).reduce((/** @type {M.Atom} */ prev, p) => { const t = M.addAtom(e, p); M.addBond(e, prev.id, t.id); return t; }, first);
-    else [dir + 60 * up, dir - 60 * up, dir].slice(0, n).forEach((deg, k) => hang(first, deg, k ? 'C' : 'O'));
-    return e;
-  };
-  const out = grown(0), alkoxide = grown(-1);
+  // The grown chain (reactions.js extension); before H₃O⁺, an aldehyde's or a ketone's O still carries its −.
+  const out = /** @type {M.Doc} */ (extension(ion, by, n)), alkoxide = structuredClone(out);
+  for (const t of alkoxide.atoms) if (t.element === 'O') t.charge = -1;
   if (crowded(out)) return null;
   const A = fr.mechanism.acetylide;
   if (short) {
@@ -1304,7 +1305,7 @@ const fixed = (d, reaction, ids, drawn) => fixes(d, reaction).flatMap((id) => {
 });
 
 /** Conditions over and under an arrow as a title writes them: « 1) BH₃ 2) H₂O₂, OH⁻ », « H₂, Pt ». @param {string[]} conditions */
-const written = (conditions) => conditions.filter(Boolean).join(conditions[0].startsWith('1)') ? ' ' : ', ');
+export const written = (conditions) => conditions.filter(Boolean).join(conditions[0].startsWith('1)') ? ' ' : ', ');
 
 /**
  * The four conditions of a Réactifs item: the reaction's, and those of three other reactions of its family that do

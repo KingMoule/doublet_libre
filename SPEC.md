@@ -399,7 +399,7 @@ Deux exercices qui enchaînent plusieurs réactions, sans mécanisme (choix de l
 |---|---|---|---|
 | A | propyne | NH₂⁻ ; NH₃(l) | l'ion acétylure CH₃–C≡C⁻ |
 | B | A | CH₃Cl | but-2-yne |
-| C | B | H₂O ; H₂SO₄, HgSO₄ | butan-2-one |
+| C | B | H₂O ; H₂SO₄, HgSO₄ | butanone |
 | D | propyne | Br₂ excès | 1,1,2,2-tétrabromopropane |
 | E | propyne | H₂ ; Lindlar | propène |
 | F | E | HBr | 2-bromopropane |
@@ -408,8 +408,9 @@ Deux exercices qui enchaînent plusieurs réactions, sans mécanisme (choix de l
 La carte écrit « NH₂⁻ », « Br₂ excès » et « Zn/H₃O⁺ » ; l'app garde ses écritures, tirées du manuel (« NaNH₂ », « Br₂ (2 éq.) », « Zn, H₃O⁺ »), tant que l'enseignant ne demande pas les siennes.
 
 **Le moteur.** Il enchaîne ce que `reactions.js` sait déjà : le produit majoritaire de chaque réaction, ou rien quand la molécule ne réagit pas ou que le cours ne tranche pas.
-- **La table des étapes** : une étape, c'est des conditions écrites et ce qu'elles font à une molécule. La table se construit à partir des réactions et de ce que chacune prend (HCl, HBr, HI ; chaque nucléophile ; chaque oxydant) ; ses textes sont ceux du style Réactifs, écrits à partir du même réactif que le produit.
-- **L'ion acétylure** est une molécule comme les autres (la lettre A) : « NaNH₂, NH₃(l) » fait d'un alcyne terminal son ion ; l'ion attaque ensuite un halogénure primaire (CH₃X, CH₃CH₂X, CH₃CH₂CH₂X), ou un aldéhyde ou une cétone suivi de H₃O⁺ (méthanal, éthanal, propanone).
+- **La table des étapes** : une étape, c'est des conditions écrites et ce qu'elles font à une molécule. La table se construit à partir des réactions et de ce que chacune prend (HCl, HBr, HI ; chaque nucléophile ; chaque oxydant) ; ses textes sont ceux du style Réactifs, écrits à partir du même réactif que le produit. Des conditions écrites pareil pour plusieurs réactions sont une seule étape (« HBr » : sur un alcène, sur un alcool) ; la molécule décide laquelle agit, et jamais deux à la fois. 59 étapes à la phase 30.
+- Une réaction n'est une étape que telle qu'elle est écrite aujourd'hui : un alcène prend « HBr » et « Br₂, CH₂Cl₂ », pas encore HCl, HI ni Cl₂ (son style Réactifs n'écrit que le bromure).
+- **L'ion acétylure** est une molécule comme les autres (la lettre A) : « NaNH₂, NH₃(l) » fait d'un alcyne terminal son ion ; l'ion attaque ensuite un halogénure primaire (bromométhane, bromoéthane, 1-bromopropane), ou un aldéhyde ou une cétone suivi de H₃O⁺ (méthanal, éthanal, propanone). Le 1-bromo-2-méthylpropane de l'exemple 7.4 n'en fait pas partie.
 - **Les familles se relient d'elles-mêmes**, parce que chaque réaction exige sa molécule (un seul C=C, un seul X, un seul OH) : alcane → halogénure ; halogénure ↔ alcène ↔ alcool ; alcène → dihalogénure → alcyne ; alcyne → alcène, alcane ou cétone ; alcool → aldéhyde, cétone ou acide. Un diol, une cétone ou un acide ne réagissent à rien : ce sont des fins de voie.
 - **La marche en avant** fabrique : depuis un substrat, tirer au sort, avec la graine, une étape parmi celles qui s'appliquent, puis recommencer.
 - **La recherche en largeur** vérifie : elle explore toutes les étapes, niveau par niveau, jusqu'à 4, et rend la voie la plus courte. Une molécule déjà vue n'est pas reprise.
@@ -470,7 +471,7 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 27 | Alcools, SN2 (HBr, HI ; HCl avec ZnCl₂) | La figure 10.9 construite à la main, Zn dessiné et accepté par les avertissements ; dans l'app, la flèche vers Zn | faite |
 | 28 | Alcools, E1 (H₂SO₄ dilué) et E2 (H₂SO₄ conc.) | Les figures 10.13 et 10.14 construites à la main, H₂SO₄ dessiné ; Zaïtsev et l'isomère E ; dans l'app, la flèche de l'eau vers le H β et la flèche concertée | faite |
 | 29 | Alcools, oxydation douce et forte | Les produits des figures 10.18 et 10.19 ; chaque numéro Produit d'un primaire offre le choix ; dans l'app, PCC et Jones sur un primaire, chacun avec le retour de l'autre | faite |
-| 30 | Synthèses, le moteur : la table des étapes, l'ion acétylure comme molécule, appliquer une étape, la voie la plus courte | Chaque lettre de la carte de l'enseignant sort du moteur ; l'exemple 7.4 rejoué depuis l'éthyne ; la recherche retrouve propan-1-ol → propène et → acide propanoïque (exercice 11 du chapitre 10) | à faire |
+| 30 | Synthèses, le moteur : la table des étapes, l'ion acétylure comme molécule, appliquer une étape, la voie la plus courte | Chaque lettre de la carte de l'enseignant sort du moteur ; les exemples 7.5 et 7.4 rejoués depuis l'éthyne (le 7.4 avec un propyle à la place de son isobutyle) ; la recherche retrouve propan-1-ol → propène et → acide propanoïque en une étape, → propan-2-ol en deux (exercice 11 du chapitre 10) | faite |
 | 31 | Voies de synthèse : générateur et correction, sans interface | Chaque numéro se résout par sa propre solution ; aucun ne se résout en une étape ; chaque sorte d'erreur a son message ; graines 1 à 40 sans plantage, le temps mesuré | à faire |
 | 32 | Voies de synthèse dans l'app : la sorte « Synthèses », le panneau des étapes, la voie rejouée en dessin | D'abord en image ; dans l'app, une voie juste, une plus longue (juste avec remarque), une étape qui ne s'applique pas, une voie qui arrive ailleurs | à faire |
 | 33 | Casse-tête : générateur, carte et correction | La carte de l'enseignant construite à la main et montrée en image, puis le générateur ; chaque carte passe sa propre correction ; l'erreur reportée a son message | à faire |
