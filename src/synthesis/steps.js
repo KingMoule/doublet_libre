@@ -3,7 +3,7 @@ import * as M from '../model.js';
 import { fr } from '../i18n/fr.js';
 import { sameMolecule, toGraph } from '../naming/graph.js';
 import { label, parts } from '../mechanism/check.js';
-import { NET, acetylide, extension, familyOf, outcome, substitution, untangle } from '../mechanism/reactions.js';
+import { NET, acetylide, couple, extension, familyOf, outcome, partnerOf, substitution, untangle } from '../mechanism/reactions.js';
 import { REACTIONS, electrophile, waysOf, written } from '../mechanism/generate.js';
 
 /**
@@ -11,9 +11,11 @@ import { REACTIONS, electrophile, waysOf, written } from '../mechanism/generate.
  * chain. A step is conditions as written over and under an arrow, and the ways they act: the reactions written so,
  * each on the molecules of its family (HBr: on an alkene, on an alcohol), with what it takes. No chemistry of its
  * own: a molecule is taken from one step to the next, and a search finds the shortest route between two.
- * @typedef {{reaction: string, x: string, family: string, make: (d: M.Doc) => M.Doc | null}} Way
- *   reaction: a key of NET, or 'acetylide' for the ion's forming; family: what it acts on (kindOf)
- * @typedef {{text: string, over: string[], ways: Way[]}} Step text: its conditions as a title writes them
+ * @typedef {{reaction: string, x: string, family: string, make: (d: M.Doc, partner?: M.Doc) => M.Doc | null, partner?: M.Doc}} Way
+ *   reaction: a key of NET, or 'acetylide' for the ion's forming; family: what it acts on (kindOf); partner: the
+ *   drawing of the partner a step names (bromoéthane, propanone), as a solution draws it over its arrow
+ * @typedef {{text: string, over: string[], ways: Way[], drawn?: boolean}} Step text: its conditions as a title writes
+ *   them, or the menu's entry of a step whose partner is drawn over the arrow (drawn: SPEC, Le partenaire dessiné)
  */
 
 /**
@@ -41,16 +43,58 @@ function ways() {
   const mixture = (/** @type {M.Doc} */ d, /** @type {string} */ r, /** @type {string} */ x) => r === 'alkanehalogenation' && x === 'Cl' && (substitution(d, x)?.length ?? 0) > 1;
   /** @type {{over: string[], way: Way}[]} */
   const out = REACTIONS.filter((r) => !('extend' in NET[r])).flatMap((r) => waysOf(r).map(({ x, over }) => (
-    { over, way: { reaction: r, x, family: familyOf(r), make: (/** @type {M.Doc} */ d) => (mixture(d, r, x) ? null : outcome(d, r, x || undefined)) } })));
+    { over, way: { reaction: r, x, family: familyOf(r), make: (/** @type {M.Doc} */ d) => (mixture(d, r, x) ? null : outcome(d, r, x || undefined)), partner: r === 'grignard' ? drawing(x) : undefined } })));
   out.push({ over: A.alone, way: { reaction: 'acetylide', x: '', family: 'alkyne', make: acetylide } });
   for (const by of /** @type {const} */ (['halide', 'carbonyl'])) for (const n of [1, 2, 3]) {
-    const { name } = electrophile(by, n, 'Br');
-    out.push({ over: by === 'halide' ? [name, ''] : A.carbonyl(name), way: { reaction: by === 'halide' ? 'alkynealkylation' : 'alkynecarbonyl', x: 'Br', family: 'ion', make: (d) => extension(d, by, n) } });
+    const { name, doc } = electrophile(by, n, 'Br');
+    out.push({ over: by === 'halide' ? [name, ''] : A.carbonyl(name), way: { reaction: by === 'halide' ? 'alkynealkylation' : 'alkynecarbonyl', x: 'Br', family: 'ion', make: (d) => extension(d, by, n), partner: doc } });
   }
   return out;
 }
 
-/** The steps a synthesis chooses from: one per conditions, with every way written so. */
+/**
+ * A Grignard reagent's electrophile (table 9.12) drawn, as a solution shows it over its arrow: methanal, ethanal and
+ * propanone as the acetylide's carbonyls (electrophile()); oxirane a triangle; CO₂ in line; a methyl ester in zigzag,
+ * its C=O up. Undefined for water, which is no partner.
+ * @param {string} e one of ELECTROPHILES
+ */
+function drawing(e) {
+  const n = { methanal: 1, ethanal: 2, propanone: 3 }[e];
+  if (n) return electrophile('carbonyl', n, '').doc;
+  // Atoms (element, x, y) and bonds (two atoms, an order): a zigzag's vertices are 34.64 apart, 20 up or down.
+  /** @type {Record<string, [[string, number, number][], [number, number, 1 | 2][]]>} */
+  const plans = {
+    oxirane: [[['C', 0, 0], ['C', 40, 0], ['O', 20, -34.64]], [[0, 1, 1], [1, 2, 1], [2, 0, 1]]],
+    co2: [[['O', -40, 0], ['C', 0, 0], ['O', 40, 0]], [[0, 1, 2], [1, 2, 2]]],
+    acetate: [[['C', 0, 0], ['C', 34.64, -20], ['O', 34.64, -60], ['O', 69.28, 0], ['C', 103.92, -20]], [[0, 1, 1], [1, 2, 2], [1, 3, 1], [3, 4, 1]]],
+    propanoate: [[['C', 0, -20], ['C', 34.64, 0], ['C', 69.28, -20], ['O', 69.28, -60], ['O', 103.92, 0], ['C', 138.56, -20]], [[0, 1, 1], [1, 2, 1], [2, 3, 2], [2, 4, 1], [4, 5, 1]]],
+  };
+  if (!plans[e]) return undefined;
+  const d = M.emptyDoc(), [atoms, bonds] = plans[e];
+  const ids = atoms.map(([element, x, y]) => M.addAtom(d, { element, x, y }).id);
+  for (const [a, b, order] of bonds) M.addBond(d, ids[a], ids[b], order);
+  return d;
+}
+
+/**
+ * The three steps whose partner the student draws over the arrow (SPEC, Le partenaire dessiné): the acetylide ion on
+ * a halide, or on an aldehyde or a ketone; a Grignard reagent on its electrophile. Any partner the course allows
+ * (couple); each step its own kind.
+ * @returns {Step[]}
+ */
+function drawnSteps() {
+  const P = fr.synthesis.partners;
+  const only = (/** @type {string} */ kind) => (/** @type {M.Doc} */ d, /** @type {M.Doc | undefined} */ p) => (p && partnerOf(p)?.kind === kind ? couple(d, p) : null);
+  /** @param {{text: string, over: string[]}} t @param {Way} way */
+  const step = (t, way) => ({ text: t.text, over: t.over, ways: [way], drawn: true });
+  return [
+    step(P.halide, { reaction: 'alkynealkylation', x: '', family: 'ion', make: only('halide') }),
+    step(P.carbonyl, { reaction: 'alkynecarbonyl', x: '', family: 'ion', make: only('carbonyl') }),
+    step(P.grignard, { reaction: 'grignard', x: '', family: 'halide', make: (d, p) => (p ? couple(d, p) : null) }),
+  ];
+}
+
+/** The steps a synthesis chooses from: one per conditions, with every way written so; then those of a drawn partner. */
 export const STEPS = (() => {
   /** @type {Map<string, Step>} */
   const by = new Map();
@@ -59,7 +103,7 @@ export const STEPS = (() => {
     if (!by.has(text)) by.set(text, { text, over: [over[0], over[1] ?? ''], ways: [] });
     /** @type {Step} */ (by.get(text)).ways.push(way);
   }
-  return [...by.values()];
+  return [...by.values(), ...drawnSteps()];
 })();
 
 /**
@@ -68,12 +112,14 @@ export const STEPS = (() => {
  * step acts on it: no reaction, products the course would not decide, or nothing organic left (éthyne oxidized to
  * CO₂ and H₂O).
  * @typedef {{step: Step, way: Way, docs: M.Doc[]}} Move
- * @param {M.Doc} d @param {Step} step @returns {Move | null}
+ * A step whose partner is drawn acts only with one.
+ * @param {M.Doc} d @param {Step} step @param {M.Doc} [partner] @returns {Move | null}
  */
-export function act(d, step) {
+export function act(d, step, partner) {
+  if (step.drawn && !partner) return null;
   const kind = kindOf(d);
   for (const way of step.ways) {
-    const out = way.family === kind ? way.make(d) : null, docs = out ? molecules(out) : [];
+    const out = way.family === kind ? way.make(d, partner) : null, docs = out ? molecules(out) : [];
     if (docs.length) return { step, way, docs };
   }
   return null;
