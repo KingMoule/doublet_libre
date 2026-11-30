@@ -160,7 +160,7 @@ Na⁺ n'est pas dessiné (p. 407). La stéréo n'est pas demandée : la solution
 
 **Substitution nucléophile d'ordre 2** (figure 9.8)
 - Une étape : le doublet du nucléophile va vers le carbone lié à X (rôle `sn2`), et la liaison C–X vers X.
-- Substrats : un composé méthylique, primaire ou secondaire ; X = Cl, Br ou I.
+- Substrats : un composé méthylique ou primaire ; X = Cl, Br ou I. Sur un secondaire, le tableau du cours (Compétition SN/E) donne l'E2 majoritaire et la SN2 minoritaire : l'exercice ne le propose pas.
 - Nucléophiles, avec leurs conditions comme le titre les écrit : le réactif, puis son solvant polaire aprotique, seul écrit sur la flèche (le nucléophile y est dessiné, sans Na⁺) :
   - « NaOH (DMSO) » → l'alcool ;
   - « CH₃ONa (DMF) » ou « CH₃CH₂ONa (DMF) » → l'éther ;
@@ -184,7 +184,7 @@ Na⁺ n'est pas dessiné (p. 407). La stéréo n'est pas demandée : la solution
 
 **Élimination d'ordre 2** (figure 9.17)
 - Une étape, trois flèches : le doublet de la base vers un H d'un carbone β, la liaison C–H vers la liaison C–C (elle devient π), la liaison C–X vers X → l'alcène + l'acide conjugué de la base + X⁻.
-- Conditions, comme le titre les écrit, ce qui suit la base écrit sur la flèche : « NaOH (Δ) » ou « CH₃CH₂ONa (CH₃CH₂OH, Δ) ».
+- Conditions, comme le titre les écrit, ce qui suit la base écrit sur la flèche : « NaOH (DMSO, Δ) » ou « CH₃CH₂ONa (DMF, Δ) », un solvant polaire aprotique chauffé comme dans le tableau du cours (Compétition SN/E), là où la figure 9.17 écrit l'éthanol.
 - Substrats : un primaire, un secondaire ou un tertiaire qui a un H β ; un primaire chauffé fait une E2, comme le dit le tableau du cours (Compétition SN/E), là où la figure 9.27 montre une SN2 à 25 °C.
 
 **Élimination d'ordre 1** (figure 9.23)
