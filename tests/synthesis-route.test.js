@@ -5,7 +5,7 @@ import { fromSmiles, toGraph } from '../src/naming/graph.js';
 import { label } from '../src/mechanism/check.js';
 import { fr } from '../src/i18n/fr.js';
 import { STEPS, kindOf, route } from '../src/synthesis/steps.js';
-import { cellAt, drawGiven, resize, routeOf, series } from '../src/synthesis/generate.js';
+import { cellAt, drawGiven, inCells, resize, routeOf, series, topAt } from '../src/synthesis/generate.js';
 import { answerRoute, solution } from '../src/synthesis/exercise.js';
 
 // Phases 31 and 35: routes of synthesis (SPEC, Voies de synthèse et casse-têtes): a start, a target, and the route
@@ -23,18 +23,27 @@ function drawn(smiles) {
 const item = (from, to) => /** @type {NonNullable<ReturnType<typeof routeOf>>} */ (routeOf(drawn(from), drawn(to)));
 const S = fr.synthesis;
 /**
- * A student's route: the drawing given with an arrow for each conditions ('' for none chosen), and in each cell
- * after an arrow (1 to n − 1) its molecules (a SMILES, several, or none), a little off the cell's middle.
- * @param {NonNullable<ReturnType<typeof routeOf>>} it @param {string[]} texts @param {(string | string[] | null)[]} cells
+ * A student's route: the drawing given with an arrow for each conditions ('' for none chosen), in each cell after
+ * an arrow (1 to n − 1) its molecules (a SMILES or a drawing, several, or none), a little off the cell's middle, and
+ * over each arrow its partners drawn (SPEC, Le partenaire dessiné).
+ * @param {NonNullable<ReturnType<typeof routeOf>>} it @param {string[]} texts @param {(string | M.Doc | (string | M.Doc)[] | null)[]} cells
+ * @param {(string | string[] | null)[]} [partners]
  */
-function answered(it, texts, cells) {
+function answered(it, texts, cells, partners = []) {
   const doc = drawGiven(it, texts.length);
   texts.forEach((text, k) => {
     const step = STEPS.find((s) => s.text === text);
     if (step) Object.assign(doc.reactionArrows[k], { above: step.over[0], below: step.over[1] });
   });
-  cells.forEach((smiles, k) => [smiles ?? []].flat().forEach((s, j) => { const at = cellAt(k + 1); M.paste(doc, drawn(s), at.x - 40, at.y - 30 + 60 * j); }));
+  cells.forEach((m, k) => [m ?? []].flat().forEach((s, j) => { const at = cellAt(k + 1); M.paste(doc, typeof s === 'string' ? drawn(s) : s, at.x - 40, at.y - 30 + 60 * j); }));
+  partners.forEach((m, k) => [m ?? []].flat().forEach((s, j) => { const at = topAt(k + 1); M.paste(doc, drawn(s), at.x - 40 + 90 * j, at.y - 20); }));
   return doc;
+}
+/** A terminal alkyne's acetylide ion as a student draws it: the − on atom i. @param {string} smiles @param {number} i */
+function ion(smiles, i) {
+  const d = drawn(smiles);
+  d.atoms[i].charge = -1;
+  return d;
 }
 
 test('a series of routes: four in two steps, four in three, two in four; none that one step solves (the choice of this style)', () => {
@@ -95,6 +104,33 @@ test('each mistake its line, the molecule lit; the next step judged from what th
   const withH = answered(it, ['H₂SO₄ conc., Δ', 'H₂O, H₂SO₄'], ['CC=C']), c = /** @type {M.Atom} */ (withH.atoms.at(-1));
   M.addBond(withH, c.id, M.addAtom(withH, { element: 'H', x: c.x + 20, y: c.y - 30 }).id);
   assert.equal(answerRoute(it, withH).verdict, 'right');
+});
+
+test('a partner drawn over its arrow (SPEC, Le partenaire dessiné): any the course allows; each mistake its line', () => {
+  const P = S.partners;
+  // Ethyne to butane: the ion, bromoethane drawn over the arrow, then H₂ in excess.
+  const it = item('C#C', 'CCCC');
+  const check = (/** @type {string[]} */ texts, /** @type {(string | string[] | null)[]} */ partners) => answerRoute(it, answered(it, texts, [ion('C#C', 1), 'CCC#C'], partners));
+  const texts = ['NaNH₂, NH₃(l)', P.halide.text, 'H₂ (excès), Pt'];
+  const right = check(texts, [null, 'CCBr', null]);
+  assert.deepEqual([right.verdict, right.lines], ['right', []]);
+  // A partner out of the generator's list: the ion of propyne and 1-bromobutane, hept-2-yne (figure 7.39).
+  const hept = { ...item('CC#C', 'CC#CC'), target: drawn('CC#CCCCC') };
+  assert.equal(answerRoute(hept, answered(hept, ['NaNH₂, NH₃(l)', P.halide.text], [ion('CC#C', 2)], [null, 'CCCCBr'])).verdict, 'right');
+  // No partner; two; one the step does not take (a carbonyl on the halide's arrow), lit; a secondary halide, E2.
+  assert.deepEqual(check(texts, []).lines, [S.noPartner(2)]);
+  assert.deepEqual(check(texts, [null, ['CCBr', 'CBr']]).lines, [S.onePartner(2)]);
+  const carbonyl = check(texts, [null, 'CC=O']);
+  assert.deepEqual([carbonyl.lines, carbonyl.ids.length], [[S.badPartner(2, 'éthanal')], 3]);
+  assert.deepEqual(check(texts, [null, 'CC(Br)C']).lines, [S.eliminates(2)]);
+  // A partner over an arrow that takes none.
+  assert.deepEqual(check(texts, ['CCBr', 'CCBr']).lines, [S.notDrawn(1)]);
+  // A Grignard on the ion: conditions that do nothing here, whatever the partner.
+  assert.deepEqual(check(['NaNH₂, NH₃(l)', P.grignard.text, 'H₂ (excès), Pt'], [null, 'CC=O']).lines, [S.nothing(2, 'l’ion acétylure')]);
+  // A Grignard: bromoethane and oxirane, butan-1-ol; propanone drawn instead, 2-méthylbutan-2-ol, is not the target.
+  const mg = item('CCBr', 'CCCCO');
+  const grignard = (/** @type {string} */ partner) => answerRoute(mg, answered(mg, [P.grignard.text], [], [partner]));
+  assert.deepEqual([grignard('C1CO1').verdict, grignard('CC(C)=O').lines], ['right', [S.notTarget(1)]]);
 });
 
 test('a step that gives two molecules ends a route: right when one is the target, wrong when the route goes on', () => {
@@ -201,10 +237,10 @@ test('a route drawn: what is given, a step added or taken off with what is drawn
   // Given: the start, two arrows marked « ? » with an empty cell between them, the target.
   const given = drawGiven(it, 2);
   assert.deepEqual(read(given), { arrows: ['?', '?'], molecules: 2 });
-  // A student's route of two steps, then a third: the conditions and the molecule drawn kept where they were.
-  const two = answered(it, ['NaNH₂, NH₃(l)', 'bromoéthane'], ['CC#C']);
+  // A student's route of two steps, then a third: the conditions, the molecule and the partner drawn kept where they were.
+  const two = answered(it, ['NaNH₂, NH₃(l)', S.partners.halide.text], ['CC#C'], [null, 'CCBr']);
   const three = resize(it, two, 3);
-  assert.deepEqual(read(three), { arrows: ['NaNH₂ / NH₃(l)', 'bromoéthane', '?'], molecules: 3 });
+  assert.deepEqual(read(three), { arrows: ['NaNH₂ / NH₃(l)', 'NH₃(l)', '?'], molecules: 4 });
   const mine = (/** @type {M.Doc} */ d) => d.atoms.filter((t) => !given.atoms.some((g) => g.id === t.id)).map((t) => [Math.round(t.x), Math.round(t.y)]);
   assert.deepEqual(mine(three), mine(two));
   // The target moves to the new last cell; taken off, the step's cell and what is drawn in it go too.
@@ -212,9 +248,11 @@ test('a route drawn: what is given, a step added or taken off with what is drawn
   assert.ok(Math.abs(targetX(three) - targetX(two)) > 100);
   assert.deepEqual(read(resize(it, three, 2)), read(two));
   assert.deepEqual(read(resize(it, two, 1)), { arrows: ['NaNH₂ / NH₃(l)'], molecules: 2 });
-  // The solution: the whole route on the same grid, three arrows on two lines, the ion with its lone pair.
+  // The solution: the whole route on the same grid, three arrows on two lines, the ion with its lone pair; its
+  // partner, bromoéthane, drawn over its arrow, as a student draws it.
   const sol = solution(it).doc;
-  assert.deepEqual(read(sol).arrows, ['NaNH₂ / NH₃(l)', 'bromoéthane', 'H₂ (excès) / Pt']);
+  assert.deepEqual(read(sol).arrows, ['NaNH₂ / NH₃(l)', 'NH₃(l)', 'H₂ (excès) / Pt']);
+  assert.deepEqual(inCells(sol, 3).filter((m) => m.top).map((m) => [m.cell, label(toGraph(M.extract(sol, new Set(m.ids))))]), [[2, 'bromoéthane']]);
   assert.equal(new Set(sol.reactionArrows.map((r) => r.y1)).size, 2);
   assert.equal(sol.marks.filter((m) => m.kind === 'lonePair').length, 1);
   assert.deepEqual([given, two, three, sol].map((d) => M.validateDoc(d)), [[], [], [], []]);

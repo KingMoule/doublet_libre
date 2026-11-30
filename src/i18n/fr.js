@@ -987,6 +987,18 @@ export const fr = {
     split: (n) => `L’étape ${n} donne deux molécules différentes : une voie ne se poursuit pas après elle.`,
     /** @param {number} n */
     shorter: (n) => `Votre voie est juste. Une voie en ${n} étapes existe aussi.`,
+    // A partner drawn over arrow k (SPEC, Le partenaire dessiné), and the panel's line once such a step is chosen.
+    /** @param {number} n */
+    noPartner: (n) => `Flèche ${n} : dessinez son partenaire au-dessus.`,
+    /** @param {number} n */
+    onePartner: (n) => `Flèche ${n} : un seul partenaire au-dessus.`,
+    /** @param {number} n @param {string} name the partner drawn */
+    badPartner: (n, name) => `Étape ${n} : le partenaire dessiné (${name}) ne convient pas à cette réaction.`,
+    /** @param {number} n */
+    eliminates: (n) => `Étape ${n} : sur un halogénure secondaire ou tertiaire, l’ion acétylure, base forte, fait une élimination (E2), pas un allongement.`,
+    /** @param {number} n */
+    notDrawn: (n) => `Flèche ${n} : ces conditions ne prennent pas de partenaire dessiné.`,
+    drawPartner: 'Dessinez le partenaire au-dessus de la flèche.',
     // A step of the solution, in a numbered list.
     /** @param {string} text its conditions @param {string} reaction @param {string} names */
     step: (text, reaction, names) => `${reaction} : ${text} → ${names}.`,

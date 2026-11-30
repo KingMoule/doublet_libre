@@ -42,6 +42,15 @@ const CHECK = `(async () => {
       const menu = document.querySelector('.panel #ex-arrow');
       menu?.scrollIntoView({ block: 'nearest' });
       if (!menu || !inScreen(menu.getBoundingClientRect()) || menu.getBoundingClientRect().width < 140) problems.push('menu d’une flèche de voie absent, hors écran ou trop étroit');
+      // A step whose partner is drawn over the arrow (the Grignard's): the line that says so, in view.
+      if (menu) {
+        menu.value = [...menu.options].find((o) => o.textContent.startsWith('Grignard'))?.value ?? '';
+        menu.dispatchEvent(new Event('change', { bubbles: true }));
+        await wait(30);
+      }
+      const partner = [...document.querySelectorAll('.panel p')].find((p) => p.textContent.includes('partenaire au-dessus'));
+      partner?.scrollIntoView({ block: 'nearest' });
+      if (!partner || !inScreen(partner.getBoundingClientRect())) problems.push('aide du partenaire dessiné absente ou hors écran');
       const [add, drop, check] = ['add-step', 'drop-step', 'check'].map((act) => document.querySelector('[data-ex="' + act + '"]'));
       check.scrollIntoView({ block: 'nearest' });
       if (!inScreen(check.getBoundingClientRect())) problems.push('bouton Vérifier d’une voie inaccessible');

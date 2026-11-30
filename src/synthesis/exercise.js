@@ -3,7 +3,8 @@ import * as M from '../model.js';
 import { fr } from '../i18n/fr.js';
 import { sameMolecule, toGraph } from '../naming/graph.js';
 import { label, parts, sameSet } from '../mechanism/check.js';
-import { STEPS, act } from './steps.js';
+import { eliminates } from '../mechanism/reactions.js';
+import { STEPS, act, kindOf } from './steps.js';
 import { anchorOf, drawMap, drawRoute, inCells, nameOf } from './generate.js';
 
 /**
@@ -31,28 +32,42 @@ function own(doc, ids) {
  * the first): the conditions over arrow k, taken on it, give the molecule of cell k, or the target for the last
  * arrow (among two, for a cut). A line for each mistake, in the route's order: no conditions, an empty cell or two
  * molecules in one, conditions that do nothing here, a drawing that is not what they give (its atoms lit), a cut
- * that the route goes on after, a last arrow that does not lead to the target. A mistake is not carried: the next
- * step starts from the student's drawing. Right without one, with a remark when longer than the shortest route
- * (« plusieurs solutions possibles », p. 352); empty with nothing chosen nor drawn.
+ * that the route goes on after, a last arrow that does not lead to the target. An arrow whose partner is drawn over
+ * it (SPEC, Le partenaire dessiné) wants one, and one its step takes: none, two, one it does not take (lit), the
+ * ion's E2 on a secondary or tertiary halide; a partner over an arrow that takes none is told. A mistake is not
+ * carried: the next step starts from the student's drawing. Right without one, with a remark when longer than the
+ * shortest route (« plusieurs solutions possibles », p. 352); empty with nothing chosen nor drawn.
  * @param {RouteItem} item @param {M.Doc} doc @returns {Answer}
  */
 export function answerRoute(item, doc) {
   const arrows = doc.reactionArrows, n = arrows.length;
   const steps = arrows.map((a) => STEPS.find((s) => s.over[0] === a.above && s.over[1] === a.below) ?? null);
-  /** The molecules the student drew in each cell, 1 to n − 1. @type {string[][][]} */
-  const cells = Array.from({ length: n }, () => []);
-  for (const { ids, cell } of inCells(doc, n)) if (cell > 0 && cell < n) cells[cell].push(ids);
-  if (cells.every((c) => !c.length) && steps.every((s) => !s)) return { verdict: 'empty', title: S.pick, lines: [], ids: [] };
+  /** The molecules the student drew in each cell, 1 to n − 1, and over each arrow, 1 to n. @type {string[][][]} */
+  const cells = Array.from({ length: n }, () => []), tops = Array.from({ length: n + 1 }, () => []);
+  for (const { ids, cell, top } of inCells(doc, n)) if (top) tops[cell].push(ids); else if (cell > 0 && cell < n) cells[cell].push(ids);
+  if ([...cells, ...tops].every((c) => !c.length) && steps.every((s) => !s)) return { verdict: 'empty', title: S.pick, lines: [], ids: [] };
   const goal = toGraph(item.target);
   /** @type {string[]} */ const lines = [];
   /** @type {string[]} */ const ids = [];
   /** The molecule before arrow k, as the student drew it; null when it cannot be told. @type {M.Doc | null} */
   let before = item.start;
   for (let k = 1; k <= n; k++) {
-    const step = steps[k - 1], mine = cells[k] ?? [], last = k === n;
-    const move = step && before ? act(before, step) : null;
+    const step = steps[k - 1], mine = cells[k] ?? [], over = tops[k], last = k === n;
+    /** @type {import('./steps.js').Move | null} */
+    let move = null;
     if (!step) lines.push(S.noConditions(k));
-    else if (before && !move) lines.push(S.nothing(k, nameOf(before)));
+    else if (!step.drawn) {
+      if (over.length) lines.push(S.notDrawn(k));
+      move = before && act(before, step);
+      if (before && !move) lines.push(S.nothing(k, nameOf(before)));
+    } else if (over.length !== 1) lines.push(over.length ? S.onePartner(k) : S.noPartner(k));
+    else if (before) {
+      const partner = own(doc, over[0]);
+      move = act(before, step, partner);
+      // Not this step's molecule, whatever the partner; or a partner it does not take.
+      if (!move && step.ways[0].family !== kindOf(before)) lines.push(S.nothing(k, nameOf(before)));
+      else if (!move) { lines.push(eliminates(before, partner) ? S.eliminates(k) : S.badPartner(k, nameOf(partner))); ids.push(...over[0]); }
+    }
     if (last) { if (move && !move.docs.some((d) => sameMolecule(toGraph(d), goal))) lines.push(S.notTarget(k)); break; }
     if (mine.length !== 1) { lines.push(mine.length ? S.oneCell(k) : S.missingCell(k)); before = null; continue; }
     const drew = own(doc, mine[0]);
