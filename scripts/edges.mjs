@@ -66,11 +66,13 @@ const CHECK = `(async () => {
       // A text per letter, or per pair (« G + H »).
       if (!document.querySelector('#canvas text.txt')) problems.push('lettres de la carte absentes');
       if (!document.querySelector('.tool[data-tool="charge"]:not([hidden])')) problems.push('outil Charge absent du casse-tête');
-      // An arrow to find, « ? », touched: the menu of its conditions, in view and wide enough.
-      const ask = [...document.querySelectorAll('#canvas [data-kind="rxn"]')].find((g) => g.textContent.trim() === '?')?.querySelector('line')?.getBoundingClientRect();
-      if (ask) {
+      // An arrow to find, « ? », touched: the menu of its conditions, in view and wide enough. The touch goes to the
+      // arrow itself: on a phone, the map's middle may lie under the panel, and what is checked here is the menu.
+      const askArrow = [...document.querySelectorAll('#canvas [data-kind="rxn"]')].find((g) => g.textContent.trim() === '?');
+      const ask = askArrow?.querySelector('line')?.getBoundingClientRect();
+      if (askArrow && ask) {
         const x = ask.left + ask.width / 2, y = ask.top + ask.height / 2;
-        document.elementFromPoint(x, y)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, buttons: 1 }));
+        askArrow.querySelector('line')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, buttons: 1 }));
         await wait(20);
       }
       const asked = document.querySelector('.panel #ex-arrow');
