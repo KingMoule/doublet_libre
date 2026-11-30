@@ -13,13 +13,16 @@ import { stereoWrong } from './stereo.js';
  * @typedef {import('../model.js').Doc} Doc
  * @typedef {import('../model.js').CurvedArrow} CurvedArrow
  * @typedef {import('../naming/graph.js').Graph} Graph
- * @typedef {{doc: Doc, roles: Record<string, string>, forms?: Record<string, [string, string]>, titles?: string[], names?: string[], stereo?: string[], optional?: string[]}} Mechanism
+ * @typedef {{doc: Doc, roles: Record<string, string>, forms?: Record<string, [string, string]>, titles?: string[], names?: string[], stereo?: string[], optional?: string[], product?: number,
+ *   again?: number[]}} Mechanism
  *   roles: what each expected curved arrow does (pi, leaving, attack); forms: the bond an arrow drawn to an atom
  *   forms, where it matters (π drawn to the H, as in the textbooks, forms the C–H bond on the carbon with more H);
  *   titles: how the textbook names each step, one per reaction arrow (Amorçage, Propagation, étape 1…); names: each
  *   state's, where neither its steps nor their titles say it (the resonance forms of a benzenium ion);
  *   stereo: the centres and the C=C whose stereo the reaction fixes (syn, anti), by their ids (stereo.js);
- *   optional: the atoms of species that may be left out (the H–X beside a halogenation's product, figure 6.4)
+ *   optional: the atoms of species that may be left out (the H–X beside a halogenation's product, figure 6.4);
+ *   product: the state of the product, when it is not the last (a benzenium ion's forms come after it); again: the
+ *   states that draw again what a step makes, which the student draws too (generate.js series)
  * @typedef {{code: string, at: 'state' | 'step', step: number, role?: string, ids: string[], params: Record<string, string | number>}} Finding
  *   at, step: a species' state (0: the reactants) or an arrow's step (1: the first); ids: what to outline
  * @typedef {{kind: 'pair' | 'bond' | 'atom' | 'new', atoms: string[]}} End where an arrow starts or ends, in the expected
@@ -162,7 +165,11 @@ const FORMULAS = /** @type {Record<string, string>} */ ({ COO0: 'CO₂', OORR0: 
   ...Object.fromEntries(['Br', 'Cl'].flatMap((x) => ['Fe', 'Al'].flatMap((m) => {
     const key = (/** @type {number} */ n, /** @type {number} */ c) => `${[...Array(n).fill(x), m].sort().join('')}${c}`;
     return [[key(3, 0), `${m}${x}₃`], [key(4, -1), `${m}${x}₄⁻`], [key(5, 0), `${x}–${x}–${m}${x}₃`]];
-  }))) });
+  }))),
+  // The other electrophiles (figures 8.12 to 8.14): NO₂⁺, HSO₃⁺, a primary halide's complex with AlCl₃.
+  NOO1: 'NO₂⁺', OOOS1: 'HSO₃⁺', AlCClClClCl0: 'CH₃–Cl–AlCl₃', AlCCClClClCl0: 'CH₃CH₂–Cl–AlCl₃',
+  // The sulfonation's product, which the namer leaves out.
+  CCCCCCOOOS0: fr.mechanism.aromatic.sulfonic });
 
 /**
  * How a species is called in a message: HBr, Br⁻, Br•, H₂O, H₃O⁺, CO₂, RO•, or its name; what it is when the namer

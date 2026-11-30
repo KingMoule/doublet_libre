@@ -78,6 +78,71 @@ const L = 40;
 /** The carbon atoms bonded to an atom. @param {M.Doc} d @param {string} id */
 const carbons = (d, id) => M.neighbors(d, id).filter((n) => M.findAtom(d, n)?.element === 'C');
 
+/** A substituent's atom at angle a (degrees) from its first atom, in units of a bond. @param {number} a @returns {[number, number]} */
+const fan = (a) => [1 + Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)];
+/**
+ * The groups an aromatic substitution puts on benzene (the teacher's table « Types de SE+ »), in units of a bond, the
+ * ring's carbon at the origin and the group's first atom at (1, 0): [element, x, y, charge, bond order, the atom it
+ * hangs on (its index; −1: the ring)]. The others of the first atom spread at −60°, 0° and 60° (GR-3.2.1, 120°).
+ * @type {Record<string, [string, number, number, number, 1 | 2, number][]>}
+ */
+const GROUPS = {
+  Br: [['Br', 1, 0, 0, 1, -1]], Cl: [['Cl', 1, 0, 0, 1, -1]],
+  NO2: [['N', 1, 0, 1, 1, -1], ['O', ...fan(-60), 0, 2, 0], ['O', ...fan(60), -1, 1, 0]],
+  SO3H: [['S', 1, 0, 0, 1, -1], ['O', ...fan(-60), 0, 2, 0], ['O', ...fan(60), 0, 2, 0], ['O', ...fan(0), 0, 1, 0]],
+  Me: [['C', 1, 0, 0, 1, -1]], Et: [['C', 1, 0, 0, 1, -1], ['C', ...fan(-60), 0, 1, 0]],
+  iPr: [['C', 1, 0, 0, 1, -1], ['C', ...fan(-60), 0, 1, 0], ['C', ...fan(60), 0, 1, 0]],
+  tBu: [['C', 1, 0, 0, 1, -1], ['C', ...fan(-60), 0, 1, 0], ['C', ...fan(0), 0, 1, 0], ['C', ...fan(60), 0, 1, 0]],
+  COMe: [['C', 1, 0, 0, 1, -1], ['O', ...fan(-60), 0, 2, 0], ['C', ...fan(60), 0, 1, 0]],
+  // The ethyl's CH₃ one bond right of its CH₂: 120° at the CH₂.
+  COEt: [['C', 1, 0, 0, 1, -1], ['O', ...fan(-60), 0, 2, 0], ['C', ...fan(60), 0, 1, 0], ['C', fan(60)[0] + 1, fan(60)[1], 0, 1, 2]],
+};
+/**
+ * The group of a substitution's variant x (generate.js WAYS): the halogen of X₂ + its Lewis acid (BrFe, ClFe, ClAl), the
+ * alkyl of an alkylation (Me, Et, iPr, tBu), the acyl of an acylation (Me, Et: COMe, COEt). @param {string} sear @param {string} x
+ */
+export const groupOf = (sear, x) => (sear === 'X' ? x.slice(0, 2) : sear === 'R' ? x : sear === 'COR' ? `CO${x}` : sear);
+
+/**
+ * Benzene in Kekulé as the app draws a ring (GR-3.2.1), C0 at (0, 0) and the ring on its left, carbon k at 60k°
+ * around (−40, 0): with nothing on it (group ''); the product of a substitution, its group straight right (form 0);
+ * or a resonance form of the benzenium ion (figure 8.11), C0 sp³ with the group up right (−30°) and its H down right
+ * (30°), the + on C1, C3 or C5 (form 1, 2, 3) and the two double bonds of the other four carbons. Null for a group not
+ * in GROUPS. c: the ring's carbons, ring: its bonds (ring[k] from carbon k to k + 1), e: the group's first atom, h
+ * and ch: the H of a form and its bond to C0.
+ * @param {string} group @param {0 | 1 | 2 | 3} form
+ */
+export function arene(group, form) {
+  const spec = group ? GROUPS[group] : [];
+  if (!spec) return null;
+  const d = M.emptyDoc();
+  const plus = [0, 1, 3, 5][form];
+  const c = [0, 1, 2, 3, 4, 5].map((k) => M.addAtom(d, { element: 'C', x: M.r2(-L + L * Math.cos((k * Math.PI) / 3)), y: M.r2(L * Math.sin((k * Math.PI) / 3)), charge: plus && k === plus ? 1 : 0 }).id);
+  const doubles = [[0, 2, 4], [2, 4], [1, 4], [1, 3]][form];
+  const ring = c.map((id, k) => M.addBond(d, id, c[(k + 1) % 6], doubles.includes(k) ? 2 : 1).id);
+  // The group along −30° on a form, 0° on the product: x' = x cos θ − y sin θ, y' = x sin θ + y cos θ.
+  const t = form ? -Math.PI / 6 : 0;
+  /** @type {string[]} */
+  const ids = [];
+  for (const [element, x, y, charge, order, on] of spec) {
+    const id = M.addAtom(d, { element, x: M.r2(L * (x * Math.cos(t) - y * Math.sin(t))), y: M.r2(L * (x * Math.sin(t) + y * Math.cos(t))), charge }).id;
+    M.addBond(d, on < 0 ? c[0] : ids[on], id, order);
+    ids.push(id);
+  }
+  const h = form ? M.addAtom(d, { element: 'H', x: M.r2(L * Math.cos(Math.PI / 6)), y: M.r2(L / 2) }).id : '';
+  const ch = h ? M.addBond(d, c[0], h).id : '';
+  return { doc: d, c, ring, e: ids[0] ?? '', h, ch };
+}
+
+/**
+ * Whether a drawing is benzene: six carbons, each with two neighbours and one double bond (a ring of six, as two rings
+ * of three cannot share their double bonds out). @param {M.Doc} d
+ */
+const isBenzene = (d) => d.atoms.length === 6 && d.atoms.every((t) => {
+  const own = d.bonds.filter((b) => b.a === t.id || b.b === t.id);
+  return t.element === 'C' && !t.charge && own.length === 2 && own.reduce((s, b) => s + b.order, 0) === 3;
+});
+
 /**
  * Which carbon of an alkene's double bond takes what, or null when the textbook would not decide: two C=C or a
  * C≡C; two different carbons with as many H when the reaction puts two different groups
@@ -120,7 +185,7 @@ export function outcome(d, reaction, x = 'Br') {
   if ('unsaturate' in net) return dehydrohalogenation(d)?.doc ?? null;
   if ('grignard' in net) return grignard(d, x)?.doc ?? null;
   if ('oxidize' in net) return oxidation(d, net.oxidize === 'strong')?.doc ?? null;
-  if ('sear' in net) return null;
+  if ('sear' in net) return isBenzene(d) ? arene(groupOf(net.sear, x), 0)?.doc ?? null : null;
   const a = addition(d, reaction);
   return a && !('extend' in NET[reaction]) ? made(d, NET[reaction], a.h, a.c, x) : null;
 }

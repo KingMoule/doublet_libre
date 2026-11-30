@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
 import { fromSmiles, toGraph } from '../src/naming/graph.js';
 import { label } from '../src/mechanism/check.js';
-import { NET } from '../src/mechanism/reactions.js';
+import { NET, familyOf } from '../src/mechanism/reactions.js';
 import { REACTIONS } from '../src/mechanism/generate.js';
 import { series as namingSeries } from '../src/naming/generate.js';
 import { STEPS, apply, kindOf, route } from '../src/synthesis/steps.js';
@@ -31,8 +31,9 @@ function chain(smiles, texts) {
 test('the table of steps: every reaction with written conditions, each conditions once; the acetylide ion and what it attacks', () => {
   assert.equal(new Set(STEPS.map((s) => s.text)).size, STEPS.length);
   const used = new Set(STEPS.flatMap((s) => s.ways.map((w) => w.reaction)));
-  // The Voie has no conditions of its own; the two elongations are the ion's steps.
-  for (const r of REACTIONS) if (r !== 'competition') assert.ok(used.has(r), r);
+  // The Voie has no conditions of its own; the two elongations are the ion's steps. Benzene's substitutions are
+  // mechanisms only (SPEC, Composés aromatiques).
+  for (const r of REACTIONS) if (r !== 'competition') assert.equal(used.has(r), familyOf(r) !== 'aromatic', r);
   assert.ok(used.has('acetylide'));
   // HBr: on an alkene, and on an alcohol by either path, the molecule deciding.
   assert.deepEqual(step('HBr').ways.map((w) => w.reaction).sort(), ['alcoholsn1', 'alcoholsn2', 'hx']);

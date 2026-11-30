@@ -6,7 +6,7 @@ import { STYLE, textWidth } from '../render.js';
 import { atomsOf, label, named, parts, sameProducts, sameSet } from './check.js';
 import { series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
-import { ELECTROPHILES, NET, apex, dehydrohalogenation, displacement, elimination, extension, familyOf, fixes, grignard, outcome, oxidation, pathOf, substitution, addition as sides } from './reactions.js';
+import { ELECTROPHILES, NET, apex, arene, dehydrohalogenation, displacement, elimination, extension, familyOf, fixes, grignard, groupOf, outcome, oxidation, pathOf, substitution, addition as sides } from './reactions.js';
 import { alkynes } from './alkynes.js';
 import { NamingError, nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
@@ -24,20 +24,22 @@ import { ELEMENTS as ATOMS } from '../chem.js';
  * @typedef {'alkanehalogenation' | 'hx' | 'hydration' | 'halogenation' | 'radical' | 'hydroboration' | 'hydrogenation' | 'dihydroxylation' | 'ozonolysis' | 'cleavage'
  *   | 'alkynehx' | 'alkynehalogenation' | 'alkynehydration' | 'alkynealkylation' | 'alkynecarbonyl' | 'alkynehydrogenation'
  *   | 'alkynelindlar' | 'alkynesodium' | 'alkynehydroboration' | 'alkyneoxidation' | 'sn2' | 'sn1' | 'e2' | 'e1' | 'competition' | 'dehydrohalogenation' | 'grignard'
- *   | 'alcoholsn1' | 'alcoholsn2' | 'alcohole1' | 'alcohole2' | 'alcoholmild' | 'alcoholstrong'} Reaction
+ *   | 'alcoholsn1' | 'alcoholsn2' | 'alcohole1' | 'alcohole2' | 'alcoholmild' | 'alcoholstrong'
+ *   | 'aromatichalogenation' | 'nitration' | 'sulfonation' | 'alkylation' | 'acylation'} Reaction
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate' | 'pathway'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'methyl' | 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
- *   choices?: {reaction: Reaction, text: string, x?: string}[], once?: boolean, heated?: boolean}} Item
+ *   choices?: {reaction: Reaction, text: string, x?: string}[], once?: boolean, heated?: boolean, also?: Mechanism[]}} Item
  *   reagent: as the title writes it (HBr, H₂O (H₂SO₄), 1) O₃ 2) Zn, H₃O⁺); x: the halogen of HX; substrate: the
  *   alkene as the nomenclature drew it; given: the drawing the student starts from; steps: the steps whose arrows are asked; choices: the conditions to
  *   choose from (Réactifs); once: one equivalent of HX or Br₂ on an alkyne, the first addition only; heated: a Voie
- *   item's conditions, Δ
+ *   item's conditions, Δ; also: other mechanisms the teacher accepts (the sulfonation's HSO₄⁻ as the base)
  */
 
 export const REACTIONS = /** @type {Reaction[]} */ (['alkanehalogenation', 'hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage',
   'alkynehx', 'alkynehalogenation', 'alkynehydration', 'alkynealkylation', 'alkynecarbonyl', 'alkynehydrogenation', 'alkynelindlar', 'alkynesodium', 'alkynehydroboration', 'alkyneoxidation',
-  'sn2', 'sn1', 'e2', 'e1', 'competition', 'dehydrohalogenation', 'grignard', 'alcoholsn1', 'alcoholsn2', 'alcohole1', 'alcohole2', 'alcoholmild', 'alcoholstrong']);
+  'sn2', 'sn1', 'e2', 'e1', 'competition', 'dehydrohalogenation', 'grignard', 'alcoholsn1', 'alcoholsn2', 'alcohole1', 'alcohole2', 'alcoholmild', 'alcoholstrong',
+  'aromatichalogenation', 'nitration', 'sulfonation', 'alkylation', 'acylation']);
 const HALIDES = ['Br', 'Cl', 'Br', 'I'];
 const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ does not add
 
@@ -50,19 +52,21 @@ const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ doe
  *   conditions: string[], reaction: Reaction}} Draft
  * @typedef {{x?: (k: number) => string, once?: boolean, prey?: 'halide' | 'carbonyl', skip?: (d: M.Doc, a: Addition) => boolean,
  *   draw?: (draft: Draft) => Mechanism | null, reagent?: (draft: Draft) => string, progressive?: Style[], conditions?: (x: string) => string[],
- *   styles?: Style[]}} Way
+ *   styles?: Style[], also?: (draft: Draft) => Mechanism | null}} Way
  *   x: the halogen of item k (a nucleophile, a base, an electrophile for a halide); once: one equivalent every other
  *   item; prey: what an acetylide ion attacks; skip: the substrates the reaction leaves out; draw: its mechanism (a
  *   global reaction has none: drawPlain); reagent: as a title writes it (a global reaction's conditions otherwise);
  *   progressive: its own Progressif, when its other styles already show what it teaches; conditions: a global
  *   reaction's over and under its arrow when they hang on x (a Grignard reagent's electrophile); styles: those of a
- *   mechanism that leaves one out (Produit, with nothing to choose)
+ *   mechanism that leaves one out (Produit, with nothing to choose); also: another mechanism the teacher accepts
  */
 const halide = (/** @type {number} */ k) => HALIDES[k % HALIDES.length], halogen = (/** @type {number} */ k) => HALOGENS[k % 2], bromine = () => 'Br';
 /** An acetylide ion needs an H on the triple bond; its chain grows by three carbons at most, to ten. @param {M.Doc} d @param {Addition} a */
 const acetylide = (d, a) => M.hydrogenCount(d, a.h) === 0 || d.atoms.filter((t) => t.element === 'C').length > 7;
 /** « 1) NaNH₂, NH₃(l) 2) bromoéthane », « … 2) éthanal 3) H₃O⁺ ». @param {Draft} draft */
 const grown = ({ prey }) => { const A = fr.mechanism.acetylide, p = /** @type {Prey} */ (prey); return `${A.base} ${A.then(p.name, p.by === 'carbonyl')}`; };
+
+const AR = fr.mechanism.aromatic;
 
 // The Progressif of a reaction whose mechanism shows the H that leaves: the major product is chosen in the Produit
 // style alone, four items in ten.
@@ -110,6 +114,13 @@ const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
   // Figure 7.28 cuts alkenes with an R (not éthène); figure 7.38 oxidizes R–C≡C–R only, no H on the triple bond.
   cleavage: { skip: (d, a) => M.hydrogenCount(d, a.c) === 2 },
   alkyneoxidation: { skip: (d, a) => M.hydrogenCount(d, a.h) > 0 },
+  // Benzene's substitutions (chapter 8): the variants the teacher chose (x: reactions.js groupOf), the conditions as the
+  // exam scheme writes them; an acyl chloride is drawn over the arrow. The sulfonation's base: H₂O, or HSO₄⁻ (also).
+  aromatichalogenation: { x: (k) => ['BrFe', 'ClFe', 'ClAl'][k % 3], draw: drawAromatic, reagent: ({ x }) => AR.halogen[x], conditions: (x) => [AR.halogen[x], ''] },
+  nitration: { draw: drawAromatic, reagent: () => AR.nitration, conditions: () => [AR.nitration, ''] },
+  sulfonation: { draw: drawAromatic, reagent: () => AR.sulfonation, conditions: () => [AR.sulfonation, ''], also: (draft) => drawAromatic(draft, true) },
+  alkylation: { x: (k) => ['Me', 'Et', 'iPr', 'tBu'][k % 4], draw: drawAromatic, reagent: ({ x }) => `${AR.alkyl[x]} + ${AR.aluminium}`, conditions: (x) => [`${AR.alkyl[x]} + ${AR.aluminium}`, ''] },
+  acylation: { x: (k) => ['Me', 'Et'][k % 2], draw: drawAromatic, reagent: ({ x }) => `${AR.acyl[x]} + ${AR.aluminium}`, conditions: () => ['', `+ ${AR.aluminium}`] },
 });
 /**
  * The ways to run a reaction, each with what it takes (x) and its conditions over and under the arrow: one per
@@ -164,7 +175,9 @@ function addition(d, reaction, x) {
   // Their pi is never read, nor a halide's x, xh and top.
   /** @param {M.Atom} p @param {M.Atom} q @param {string} cation */
   const cast = (p, q, cation) => /** @type {NonNullable<ReturnType<typeof sides>>} */ (/** @type {unknown} */ ({ h: p, c: q, cation }));
-  const a = s ? cast(s[0].c, s[0].c, s[0].cation) : h ? cast(h.x, h.c, h.cation) : u ? cast(u.x, u.c, 'primary') : sides(d, reaction);
+  // Benzene: its first carbon, whose benzenium ion is a secondary carbocation (figure 8.11); drawAromatic draws the rest.
+  const a = s ? cast(s[0].c, s[0].c, s[0].cation) : h ? cast(h.x, h.c, h.cation) : u ? cast(u.x, u.c, 'primary')
+    : 'sear' in net ? cast(d.atoms[0], d.atoms[0], 'secondary') : sides(d, reaction);
   if (!a) return null;
   const free = (/** @type {{x: number, y: number}} */ pt) => d.atoms.every((t) => Math.hypot(t.x - pt.x, t.y - pt.y) >= 0.75 * L);
   const out = (/** @type {M.Atom} */ t) => beyond(t, M.neighbors(d, t.id).map((n) => /** @type {M.Atom} */ (M.findAtom(d, n))));
@@ -1337,6 +1350,133 @@ function drawE1({ d, a, x: nu, short, choice }) {
 }
 
 /**
+ * A small molecule, its atoms [element, x, y, charge] and bonds [atom, atom, order], in units of a bond.
+ * @param {[string, number, number, number?][]} atoms @param {[number, number, (1 | 2)?][]} bonds
+ */
+function small(atoms, bonds) {
+  const doc = M.emptyDoc();
+  const ids = atoms.map(([element, x, y, charge = 0]) => M.addAtom(doc, { element, x: M.r2(x * L), y: M.r2(y * L), charge }).id);
+  return { doc, ids, bonds: bonds.map(([i, j, order = 1]) => M.addBond(doc, ids[i], ids[j], order).id) };
+}
+/** FeX₃ or AlCl₃, its X up, right and down; FeX₄⁻ or AlCl₄⁻ with a fourth on the left (ids[4], bonds[3]). @param {string} x @param {string} m @param {boolean} [four] */
+const lewis = (x, m, four = false) => small([[m, 0, 0, four ? -1 : 0], [x, 0, -1], [x, 1, 0], [x, 0, 1], ...(four ? [/** @type {[string, number, number]} */ ([x, -1, 0])] : [])],
+  [[0, 1], [0, 2], [0, 3], ...(four ? [/** @type {[number, number]} */ ([4, 0])] : [])]);
+// sin 60° and cos 60°, for the 120° of a carbocation or a C=O (GR-3.2.1).
+const S60 = Math.sqrt(3) / 2;
+
+/**
+ * What benzene attacks in each variant (SPEC, Composés aromatiques; the teacher's table « Types de SE+ »), drawn
+ * already made, its attacked atom on the left (to): the complex X–X⁺–MX₃⁻ (figure 8.11) or R–Cl⁺–AlCl₃⁻ of a primary
+ * halide (figure 8.14), whose bond to X⁺ or Cl⁺ breaks toward it (breaks, gets); NO₂⁺, a π bond of N=O toward an O
+ * (figure 8.12); HSO₃⁺ (figure 8.13); a carbocation or an acylium ion, R–C⁺=O, with AlCl₄⁻ beside it (spectator).
+ * @param {string} sear @param {string} x the variant
+ */
+function electrophileOf(sear, x) {
+  if (sear === 'X') {
+    const [h, m] = [x.slice(0, 2), x.slice(2)];
+    const e = small([[h, -2, 0], [h, -1, 0, 1], [m, 0, 0, -1], [h, 0, -1], [h, 1, 0], [h, 0, 1]], [[0, 1], [1, 2], [2, 3], [2, 4], [2, 5]]);
+    return { e, to: e.ids[0], breaks: e.bonds[0], gets: e.ids[1], spectator: null };
+  }
+  if (sear === 'NO2') {
+    const e = small([['O', 0, 0], ['N', 1, 0, 1], ['O', 2, 0]], [[0, 1, 2], [1, 2, 2]]);
+    return { e, to: e.ids[1], breaks: e.bonds[1], gets: e.ids[2], spectator: null };
+  }
+  if (sear === 'SO3H') {
+    const e = small([['S', 0, 0, 1], ['O', 0, -1], ['O', 0, 1], ['O', 1, 0]], [[0, 1, 2], [0, 2, 2], [0, 3]]);
+    return { e, to: e.ids[0], breaks: '', gets: '', spectator: null };
+  }
+  if (sear === 'R' && (x === 'Me' || x === 'Et')) {
+    // The CH₃ of the ethyl up left of its CH₂, 120° from the C–Cl bond.
+    const e = small([['C', 0, 0], ['Cl', 1, 0, 1], ['Al', 2, 0, -1], ['Cl', 2, -1], ['Cl', 3, 0], ['Cl', 2, 1], ...(x === 'Et' ? [/** @type {[string, number, number]} */ (['C', -0.5, -S60])] : [])],
+      [[0, 1], [1, 2], [2, 3], [2, 4], [2, 5], ...(x === 'Et' ? [/** @type {[number, number]} */ ([0, 6])] : [])]);
+    return { e, to: e.ids[0], breaks: e.bonds[0], gets: e.ids[1], spectator: null };
+  }
+  // A carbocation, its methyls at 120°; an acylium ion straight (sp), R–C⁺=O as the teacher's table writes it: its +
+  // above or below C⁺, where render.js finds room, not left of it against the + before it.
+  const e = sear === 'R' ? small([['C', 0, 0, 1], ['C', 0.5, -S60], ['C', 0.5, S60], ...(x === 'tBu' ? [/** @type {[string, number, number]} */ (['C', -1, 0])] : [])],
+    [[0, 1], [0, 2], ...(x === 'tBu' ? [/** @type {[number, number]} */ ([0, 3])] : [])])
+    : small([['C', 0, 0, 1], ['O', 1, 0], ['C', -1, 0], ...(x === 'Et' ? [/** @type {[string, number, number]} */ (['C', -1.5, -S60])] : [])],
+      [[0, 1, 2], [0, 2], ...(x === 'Et' ? [/** @type {[number, number]} */ ([2, 3])] : [])]);
+  return { e, to: e.ids[0], breaks: '', gets: '', spectator: lewis('Cl', 'Al', true) };
+}
+
+/**
+ * An aromatic substitution, step 2, as the teacher wants it (SPEC, Composés aromatiques; figures 8.8, 8.11 to 8.15),
+ * on two lines titled as the textbook's:
+ * - benzene + what it attacks (electrophileOf) → (a π bond of the ring toward its atom; the bond that breaks, if any)
+ *   form 1 of the benzenium ion + the base → (the base to the H of the sp³ carbon; C–H to C–C⁺) the product + what
+ *   the base became, and the Lewis acid given back. The base: what is left of a complex, MX₄⁻ or AlCl₄⁻; AlCl₄⁻
+ *   beside a carbocation or an acylium ion; H₂O, as the table writes it, for NO₂⁺ and HSO₃⁺, or HSO₄⁻ (hso4), which
+ *   the teacher accepts for HSO₃⁺;
+ * - form 1 ↔ form 2 ↔ form 3, the double bond next to C⁺ toward the bond it makes with it.
+ * The product is the last state of the first line (Mechanism.product). Short (Produit): benzene, the conditions over
+ * the arrow, an acyl chloride drawn there and AlCl₃ under it, → the product + HX or H₂O, optional.
+ * @param {Draft} draft @param {boolean} [hso4] @returns {Mechanism}
+ */
+function drawAromatic({ x, short, conditions: [above, below], reaction }, hso4 = false) {
+  const sear = /** @type {{sear: string}} */ (NET[reaction]).sear, group = groupOf(sear, x);
+  const at = (/** @type {number} */ form) => /** @type {NonNullable<ReturnType<typeof arene>>} */ (arene(form ? group : '', /** @type {0 | 1 | 2 | 3} */ (form)));
+  const bz = at(0), forms = [1, 2, 3].map(at), out = /** @type {NonNullable<ReturnType<typeof arene>>} */ (arene(group, 0));
+  // pen() wants an alkene: benzene's C0, on its right, faces the reagents.
+  const c0 = /** @type {M.Atom} */ (M.findAtom(bz.doc, bz.c[0]));
+  const page = () => pen(bz.doc, /** @type {Addition} */ (/** @type {unknown} */ ({ h: c0, c: c0 })));
+  const halogen = sear === 'X' ? x.slice(0, 2) : 'Cl', metal = sear === 'X' ? x.slice(2) : 'Al';
+  const water = sear === 'NO2' || sear === 'SO3H';
+  if (short) {
+    const p = page();
+    p.molecule(bz.doc, undefined, true);
+    // The acyl chloride over the arrow, as the exam scheme draws it: C=O up, Cl down right, R down left.
+    const acyl = sear === 'COR' ? small([['C', 0, 0], ['O', 0, -1], ['Cl', S60, 0.5], ['C', -S60, 0.5], ...(x === 'Et' ? [/** @type {[string, number, number]} */ (['C', -2 * S60, 0])] : [])],
+      [[0, 1, 2], [0, 2], [0, 3], ...(x === 'Et' ? [/** @type {[number, number]} */ ([3, 4])] : [])]).doc : undefined;
+    p.step(above, 'forward', below, acyl && reduced(acyl));
+    p.molecule(out.doc, undefined, true); p.plus();
+    const by = water ? [p.water().id] : (({ h, x: hal }) => [h.id, hal.id])(p.hx(halogen));
+    return { ...mechanism(p.done(), [], null), optional: by };
+  }
+  const A = fr.mechanism.aromatic;
+  // Line 1: step 2a, then 2b.
+  const l1 = page();
+  const ben = l1.molecule(bz.doc, undefined, true);
+  l1.plus();
+  const { e, to, breaks, gets, spectator } = electrophileOf(sear, x);
+  const el = l1.molecule(e.doc, undefined, true);
+  if (spectator) { l1.plus(); l1.molecule(spectator.doc, undefined, true); }
+  l1.step(fr.mechanism.slow);
+  const f1 = l1.molecule(forms[0].doc, undefined, true);
+  l1.plus();
+  // The base and the atom whose electrons go to the H: a lone pair of H₂O or of HSO₄⁻'s O⁻, or the M–X bond of MX₄⁻.
+  const acid = hso4 ? sulfuric(-1) : null, four = water ? null : lewis(halogen, metal, true);
+  const base = acid ? l1.molecule(acid.doc, undefined, true) : four ? l1.molecule(four.doc, undefined, true) : null;
+  const w = base ? null : l1.water();
+  l1.step(fr.mechanism.fast);
+  l1.molecule(out.doc, undefined, true); l1.plus();
+  if (water) { if (acid) l1.molecule(sulfuric(0).doc, undefined, true); else l1.hydronium(); } else { l1.hx(halogen); l1.plus(); l1.molecule(lewis(halogen, metal).doc, undefined, true); }
+  const h = f1.atom(forms[0].h).id;
+  /** @type {[string, import('../model.js').Anchor, import('../model.js').Anchor, [string, string] | null][]} */
+  const moves = [
+    ['ring', { bond: ben.bond(bz.ring[0]) }, { atom: el.atom(to).id }, [ben.atom(bz.c[0]).id, el.atom(to).id]],
+    ...(breaks ? [/** @type {typeof moves[number]} */ ([sear === 'NO2' ? 'nitronium' : 'leaving', { bond: el.bond(breaks) }, { atom: el.atom(gets).id }, null])] : []),
+    !base ? ['proton', { mark: /** @type {{lp: string[]}} */ (w).lp[0] }, { atom: h }, [/** @type {{id: string}} */ (w).id, h]]
+      : acid ? ['proton', { mark: base.atom(acid.o).lp[0] }, { atom: h }, [base.atom(acid.o).id, h]]
+        : ['proton', { bond: base.bond(/** @type {{bonds: string[]}} */ (four).bonds[3]) }, { atom: h }, [base.atom(/** @type {{ids: string[]}} */ (four).ids[4]).id, h]],
+    ['aromatic', { bond: f1.bond(forms[0].ch) }, { bond: f1.bond(forms[0].ring[0]) }, [f1.atom(forms[0].c[0]).id, f1.atom(forms[0].c[1]).id]],
+  ];
+  for (const [, from, to2] of moves) l1.b.arrow(from, to2);
+  // Line 2: the three forms; the + moves from C1 to C3 to C5.
+  const l2 = page();
+  const g = forms.map((f, k) => { if (k) l2.step('', 'resonance'); return l2.molecule(f.doc, undefined, true); });
+  /** @type {[number, number, number][]} */
+  const shifts = [[0, 2, 1], [1, 4, 3]]; // form, the C=C that moves, the C–C⁺ it becomes
+  for (const [k, from, to2] of shifts) l2.b.arrow({ bond: g[k].bond(forms[k].ring[from]) }, { bond: g[k].bond(forms[k].ring[to2]) });
+  const { doc, at: id } = stack([l1.done(), l2.done()], A.lines);
+  const pairs = [...moves.map(([, , , p]) => (p ? /** @type {[string, string]} */ ([id(0, p[0]), id(0, p[1])]) : null)),
+    ...shifts.map(([k, , to2]) => /** @type {[string, string]} */ ([id(1, g[k].atom(forms[k].c[to2]).id), id(1, g[k].atom(forms[k].c[to2 + 1]).id)]))];
+  const ch = Object.fromEntries(pairs.flatMap((p, i) => (p ? [[i, p]] : [])));
+  // Form 1 of the second line draws again what step 2a makes: given, it would tell it (SPEC).
+  return { ...mechanism(doc, [...moves.map(([role]) => role), 'shift', 'shift'], ch), titles: A.steps, names: A.states, product: 2, again: [3] };
+}
+
+/**
  * A reaction whose mechanism the course leaves out, as its global reaction: the alkene or alkyne, the conditions
  * over and under the arrow as the textbook writes them, the products that reactions.js makes, left to right with +
  * between, from the substrate drawn in zigzag (bent: an alkyne's products have no sp carbon left).
@@ -1487,6 +1627,8 @@ export function series(level, seed, count = 10) {
   /** @type {Item[]} */
   const items = [];
   const seen = new Set();
+  // Benzene's substitutions take benzene alone (SPEC, Composés aromatiques): their items differ by their variant only.
+  const arene0 = familyOf(reaction) === 'aromatic' ? /** @type {M.Doc} */ (arene('', 0)?.doc) : null;
   for (let chunk = 0; items.length < count; chunk++) {
     if (chunk > 50) throw new Error(`mechanism: no ${level} after ${chunk} chunks`);
     // The alkenes of the nomenclature generator, or alkynes drawn twice (alkynes.js).
@@ -1494,12 +1636,13 @@ export function series(level, seed, count = 10) {
     // One substrate in three, while there are some, a cycloalkene whose two centres the reaction fixes (figure 7.21),
     // and only those: the other alkenes leave the stereo out.
     const fixing = (/** @type {{doc: M.Doc}} */ s) => onRing && fixes(s.doc, reaction).length > 0;
-    const rings = from('cycloalkenes').filter(fixing);
-    const substrates = familyOf(reaction) === 'alkane' ? from('simpleAlkanes') : reaction === 'dehydrohalogenation' ? dihalides(seed * 53 + chunk)
+    const rings = onRing ? from('cycloalkenes').filter(fixing) : [];
+    const substrates = arene0 ? Array(count).fill({ doc: arene0, bent: arene0, name: nameOf(toGraph(arene0)).name })
+      : familyOf(reaction) === 'alkane' ? from('simpleAlkanes') : reaction === 'dehydrohalogenation' ? dihalides(seed * 53 + chunk)
       : familyOf(reaction) === 'halide' ? from('haloalkanes') : familyOf(reaction) === 'alcohol' ? from('simpleAlcohols') : familyOf(reaction) === 'alkyne' ? alkynes(seed * 53 + chunk, 10)
       : from('alkenes').filter((s) => !fixing(s)).flatMap((s, k) => (k % 2 && rings.length ? [s, /** @type {typeof s} */ (rings.shift())] : [s]));
     for (const { doc: d, bent, name } of substrates) {
-      if (items.length >= count || seen.has(name) || d.atoms.filter((t) => t.element === 'C').length > 8) continue;
+      if (items.length >= count || (seen.has(name) && !arene0) || d.atoms.filter((t) => t.element === 'C').length > 8) continue;
       const i = items.length;
       const x = way.x?.(seed + i) ?? '';
       const a = addition(d, reaction, x);
@@ -1523,8 +1666,10 @@ export function series(level, seed, count = 10) {
       const draft = { d, bent, a, x, short: style === 'product' || style === 'pathway', choice: style === 'product', once, prey, conditions, reaction };
       const answer = (way.draw ?? drawPlain)(draft);
       if (!answer) continue;
+      const also = way.also && !draft.short ? way.also(draft) : null;
       const { states: all, steps: arrows } = M.regions(answer.doc);
-      const later = arrows.map((_, k) => k + 1), made = arrows.map((s) => s.to);
+      // What a step makes, and a state that draws it again (a benzenium ion's form 1 on its own line), drawn by the student.
+      const later = arrows.map((_, k) => k + 1), made = [...arrows.map((s) => s.to), ...(answer.again ?? [])];
       // What each style takes away: the curved arrows, what each step makes, the product or the alkene. The arrows
       // given are those that leave a state still drawn: step 1's on one line, each line's on several.
       const states = { arrows: [], structures: made, complete: made, product: [all.length - 1], pathway: [all.length - 1], reagents: [], substrate: [0] }[style];
@@ -1535,7 +1680,7 @@ export function series(level, seed, count = 10) {
         Object.assign(given.reactionArrows[0], { above: '?', below: '' });
         for (const t of [...given.atoms]) if (!all.some((s) => s.includes(t.id))) M.removeAtom(given, t.id);
       }
-      const last = all[all.length - 1];
+      const last = all[answer.product ?? all.length - 1];
       // A mechanism names its organic product; a global reaction all its products, as the messages call them.
       const organic = M.component(answer.doc, /** @type {string} */ (last.find((id) => M.findAtom(answer.doc, id)?.element === 'C')));
       const called = plain ? named(answer.doc, last) : label(toGraph(answer.doc, organic));
@@ -1548,7 +1693,8 @@ export function series(level, seed, count = 10) {
       // Réactifs wants three conditions at least: with fewer reactions that apply (an alkyne), another substrate.
       if (choices && choices.length < 3) continue;
       seen.add(name);
-      items.push({ reaction, style, alkene: name, reagent, x, product, cation: a.cation, substrate: d, given, answer, steps: style === 'arrows' || style === 'complete' ? later : [], choices, once });
+      items.push({ reaction, style, alkene: name, reagent, x, product, cation: a.cation, substrate: d, given, answer, steps: style === 'arrows' || style === 'complete' ? later : [], choices, once,
+        ...(also ? { also: [also] } : {}) });
     }
   }
   return { level, seed, items };

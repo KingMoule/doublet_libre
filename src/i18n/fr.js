@@ -411,7 +411,7 @@ export const fr = {
     // The two menus of the panel: the reaction, then the style.
     reactionMenu: 'Réaction', styleMenu: 'Style',
     // The headings of the Réaction menu.
-    families: { alkane: 'Alcanes', alkene: 'Alcènes', alkyne: 'Alcynes', halide: 'Composés halogénés', alcohol: 'Alcools' },
+    families: { alkane: 'Alcanes', alkene: 'Alcènes', alkyne: 'Alcynes', halide: 'Composés halogénés', alcohol: 'Alcools', aromatic: 'Composés aromatiques' },
     reactions: {
       alkanehalogenation: 'Halogénation radicalaire',
       hx: 'Addition de HX', hydration: 'Hydratation acide', halogenation: 'Addition de X₂', radical: 'Hydrobromation radicalaire', hydroboration: 'Hydroboration-oxydation', hydrogenation: 'Hydrogénation catalytique',
@@ -422,6 +422,7 @@ export const fr = {
       sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)', competition: 'Substitution ou élimination ?', dehydrohalogenation: 'Déshydrohalogénation double', grignard: 'Réactifs de Grignard',
       alcoholsn1: 'Alcool + HX (SN1)', alcoholsn2: 'Alcool + HX (SN2)', alcohole1: 'Déshydratation (E1)', alcohole2: 'Déshydratation (E2)',
       alcoholmild: 'Oxydation douce', alcoholstrong: 'Oxydation forte',
+      aromatichalogenation: 'Halogénation', nitration: 'Nitration', sulfonation: 'Sulfonation', alkylation: 'Alkylation de Friedel-Crafts', acylation: 'Acylation de Friedel-Crafts',
       // A step of a synthesis, not a reaction of the menu: the ion alone, before what it attacks.
       acetylide: 'Formation de l’ion acétylure',
     },
@@ -437,6 +438,8 @@ export const fr = {
       alcoholsn1: 'de la substitution (SN1) de l’alcool', alcoholsn2: 'de la substitution (SN2) de l’alcool',
       alcohole1: 'de la déshydratation (E1)', alcohole2: 'de la déshydratation (E2)',
       alcoholmild: 'de l’oxydation douce de l’alcool', alcoholstrong: 'de l’oxydation forte de l’alcool',
+      aromatichalogenation: 'de l’halogénation du benzène', nitration: 'de la nitration', sulfonation: 'de la sulfonation',
+      alkylation: 'de l’alkylation de Friedel-Crafts', acylation: 'de l’acylation de Friedel-Crafts',
     },
     // Over and under the arrow of a global reaction, as the textbook writes them (figures 7.15, 7.19, 7.26, 7.28,
     // 7.30, 7.31); a reaction with two ways to run it has both, the series takes turns.
@@ -493,6 +496,16 @@ export const fr = {
       lines: ['Étape 2 : substitution électrophile', 'Stabilisation de l’ion benzénium par résonance'],
       steps: ['Étape 2a', 'Étape 2b', 'Forme limite 1', 'Forme limite 2'],
       states: ['Réactifs', 'Ion benzénium', 'Produits', 'Forme limite 1', 'Forme limite 2', 'Forme limite 3'],
+      // The conditions as the teacher's exam scheme writes them (« Schéma benzène »), by variant (generate.js WAYS).
+      halogen: { BrFe: 'Br₂ + FeBr₃', ClFe: 'Cl₂ + FeCl₃', ClAl: 'Cl₂ + AlCl₃' },
+      nitration: 'HNO₃ + H₂SO₄', sulfonation: 'H₂SO₄ + H₂SO₄',
+      alkyl: { Me: 'CH₃Cl', Et: 'CH₃CH₂Cl', iPr: '(CH₃)₂CHCl', tBu: '(CH₃)₃CCl' },
+      acyl: { Me: 'CH₃COCl', Et: 'CH₃CH₂COCl' },
+      // The halides and acyl chlorides by name, as a solution says them: « le Cl du chloroéthane ».
+      named: { Me: 'du chlorométhane', Et: 'du chloroéthane', iPr: 'du 2-chloropropane', tBu: 'du 2-chloro-2-méthylpropane', COMe: 'du chlorure d’éthanoyle', COEt: 'du chlorure de propanoyle' },
+      aluminium: 'AlCl₃',
+      // The product the namer leaves out (figure 8.13).
+      sulfonic: 'acide benzènesulfonique',
     },
     // A Grignard reagent (table 9.12): each electrophile by its name, and the conditions over and under the arrow.
     grignard: {
@@ -673,6 +686,34 @@ export const fr = {
         hofmann: 'Avec une base encombrée, comme le tert-butanolate, l’alcène le moins substitué serait majoritaire (règle de Hofmann, figure 9.18).',
       },
       // The reactions of an alcohol (chapter 10): its OH, a poor leaving group, protonated first (10.3.1).
+      // An aromatic substitution (figures 8.8 to 8.15): step 1, which the exercise gives done, then step 2.
+      aromatic: {
+        /** @param {string} x the halogen @param {string} m the metal */
+        halogen: (x, m) => `Étape 1 (donnée) : ${m}${x}₃, un acide de Lewis, se lie à un ${x} de ${x}₂. La liaison ${x}–${x} se polarise, et le ${x} du bout devient très électrophile ; l’ion ${x}⁺ ne se forme pas (figure 8.11).`,
+        nitration: 'Étape 1 (donnée) : H₂SO₄ protone HNO₃, qui perd une molécule d’eau : il se forme l’ion nitronium NO₂⁺, un électrophile très puissant (figure 8.12).',
+        sulfonation: 'Étape 1 (donnée) : une molécule de H₂SO₄ en protone une autre, qui perd une molécule d’eau : il se forme l’ion HSO₃⁺, un électrophile puissant, et HSO₄⁻ (figure 8.13).',
+        /** @param {string} name the halide, « du … » */
+        primary: (name) => `Étape 1 (donnée) : AlCl₃, un acide de Lewis, se lie au Cl ${name}. La liaison C–Cl se polarise sans se rompre : un carbocation primaire serait trop instable (figure 8.14).`,
+        /** @param {string} name the halide, « du … » @param {string} cation its class */
+        cation: (name, cation) => `Étape 1 (donnée) : AlCl₃, un acide de Lewis, arrache le Cl ${name} : il se forme le carbocation ${cation} et AlCl₄⁻ (figure 8.14).`,
+        /** @param {string} name the acyl chloride, « du … » */
+        acylium: (name) => `Étape 1 (donnée) : AlCl₃ arrache le Cl ${name} : il se forme l’ion acylium, stabilisé par résonance, et AlCl₄⁻ (figure 8.15).`,
+        // What a π bond of the ring attacks, as step 2a says it.
+        electrophile: {
+          /** @param {string} x @param {string} m */ halogen: (x, m) => `le ${x} du bout de ${x}–${x}–${m}${x}₃, rendu δ+ par induction`,
+          nitration: 'l’azote de NO₂⁺', sulfonation: 'le soufre de HSO₃⁺', primary: 'le carbone lié au Cl du complexe avec AlCl₃, rendu δ+',
+          cation: 'le carbocation', acylium: 'le carbone de l’ion acylium',
+        },
+        /** @param {string} e the electrophile */
+        attack: (e) => `Étape 2a, lente : une double liaison du benzène (nucléophile) attaque l’électrophile, ${e}. Le cycle perd son aromaticité : il se forme l’ion benzénium, un carbocation secondaire.`,
+        forms: 'L’ion benzénium est stabilisé par résonance : la charge + passe deux carbones plus loin d’une forme limite à l’autre, en ortho puis en para puis dans l’autre ortho du carbone sp³. Leur hybride porte une charge partielle + sur ces trois carbones.',
+        /** @param {string} base @param {string} product */
+        base: (base, product) => `Étape 2b, rapide : ${base}, la base, arrache le H du carbone sp³ ; la liaison C–H reforme la double liaison, et le cycle redevient aromatique. Produit : ${product}.`,
+        why: 'La base arrache le H plutôt que d’attaquer le C⁺ : une addition ferait perdre l’aromaticité pour de bon (figure 8.10).',
+        /** @param {string} catalyst */ catalyst: (catalyst) => `Le catalyseur ${catalyst} est régénéré.`,
+        /** @param {string} conditions @param {string} product */
+        product: (conditions, product) => `Avec ${conditions}, un H du benzène est remplacé : une substitution électrophile aromatique. Produit : ${product}.`,
+      },
       alcohol: {
         protonation: 'Étape rapide : un doublet de l’oxygène de l’alcool capte un H de H₃O⁺ ; la liaison H–O se rompt vers l’oxygène et libère H₂O. Il se forme un ion alkyloxonium : l’OH, un mauvais groupe partant, devient H₂O, un bon groupe partant (10.3.1).',
         /** @param {string} cation */
@@ -935,6 +976,8 @@ export const fr = {
         /** @param {{source: string}} p */ proton: ({ source }) => `Il manque la flèche de la base, ${source}, vers le H du carbone sp³ du cycle : en partant, ce H rend au cycle son aromaticité.`,
         aromatic: () => 'Il manque la flèche de la liaison C–H vers la liaison C–C⁺ : ses électrons reforment la double liaison, et le cycle redevient aromatique.',
         shift: () => 'Il manque la flèche de la double liaison voisine du carbocation vers la liaison C–C⁺ : la charge + passe deux carbones plus loin, ce qui donne la forme limite suivante.',
+        // NO₂⁺ attacked (figure 8.12): a π bond of N=O goes to its O, or N would make five bonds.
+        nitronium: () => 'Il manque la flèche d’une liaison π N=O vers son oxygène : sans elle, l’azote aurait cinq liaisons.',
       },
       wrongTarget: {
         /** @param {{el: string, bond: string}} p */ homolysis: ({ el, bond }) => `Un électron de la liaison ${bond} reste sur ${ELEMENTS[el] ?? el}.`,
@@ -971,6 +1014,7 @@ export const fr = {
         /** @param {{source: string}} p */ proton: ({ source }) => `La base, ${source}, arrache le H du carbone sp³, celui qui porte aussi l’électrophile : sa flèche pointe vers ce H.`,
         aromatic: () => 'Les électrons de la liaison C–H reforment la double liaison avec le carbone qui porte la charge + : la flèche pointe vers la liaison C–C⁺.',
         shift: () => 'Les électrons de la double liaison voisine vont vers le carbone qui porte la charge + : la flèche pointe vers la liaison qu’ils forment avec lui.',
+        nitronium: () => 'Les électrons d’une liaison π N=O partent vers l’oxygène, plus électronégatif, qui porte alors la charge −.',
       },
       // A reaction arrow of the wrong kind: → between two resonance forms, or ↔ for a step (resonance: what is expected).
       /** @param {{resonance: number}} p */

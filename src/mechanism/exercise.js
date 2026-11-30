@@ -72,9 +72,10 @@ function shares(item, name) {
 export function answerMechanism(item, doc) {
   // An alkane's halogenation has a mechanism, hence no Substrat style.
   const [f] = item.style === 'substrate' ? checkSubstrate(doc, item.answer, (d) => outcome(d, item.reaction), /** @type {'alkene' | 'alkyne'} */ (familyOf(item.reaction))) : checkMechanism(doc, item.answer, item.steps);
-  if (!f) return { verdict: 'right', title: fr.exercise.right, lines: [], ids: [] };
+  // Another mechanism the teacher accepts (the sulfonation's HSO₄⁻): right too; otherwise, what the first one says.
+  if (!f || item.also?.some((m) => !checkMechanism(doc, m, item.steps).length)) return { verdict: 'right', title: fr.exercise.right, lines: [], ids: [] };
   const { states, steps } = M.regions(item.answer.doc);
-  const product = f.at === 'state' && f.step === states.length - 1;
+  const product = f.at === 'state' && f.step === (item.answer.product ?? states.length - 1);
   // A wrong product that another reaction gives: that reaction is named, rather than what is wrong with it.
   const other = product && item.style === 'product' && f.code !== 'steps' ? otherReaction(item, doc) : undefined;
   const params = { ...f.params, reaction: item.reaction, family: familyOf(item.reaction), last: product, x: item.x, ...(f.code === 'isomer' && familyOf(item.reaction) === 'alkane' ? shares(item, String(f.params.name)) : {}),
@@ -116,6 +117,23 @@ function eliminated(item) {
   return [...steps, S.zaitsev(minors), ...(reaction === 'e2' ? [S.hofmann] : [])];
 }
 
+/**
+ * An aromatic substitution (SPEC, Composés aromatiques): step 1, given done (figures 8.11 to 8.15), step 2 and the
+ * resonance forms, why the base takes the H (figure 8.10); a Produit item in a sentence.
+ * @param {Item} item
+ */
+function substituted({ reaction, x, product, style, reagent }) {
+  const S = X.solution.aromatic, A = fr.mechanism.aromatic, E = S.electrophile, sear = /** @type {{sear: string}} */ (NET[reaction]).sear;
+  if (style === 'product') return [S.product(reagent, product)];
+  const [h, m] = sear === 'X' ? [x.slice(0, 2), x.slice(2)] : ['Cl', 'Al'];
+  const primary = sear === 'R' && (x === 'Me' || x === 'Et');
+  const [first, e] = sear === 'X' ? [S.halogen(h, m), E.halogen(h, m)] : sear === 'NO2' ? [S.nitration, E.nitration] : sear === 'SO3H' ? [S.sulfonation, E.sulfonation]
+    : sear === 'COR' ? [S.acylium(A.named[`CO${x}`]), E.acylium] : primary ? [S.primary(A.named[x]), E.primary]
+      : [S.cation(A.named[x], X.solution.cations[x === 'tBu' ? 'tertiary' : 'secondary']), E.cation];
+  const water = sear === 'NO2' || sear === 'SO3H';
+  return [first, S.attack(e), S.base(water ? 'H₂O' : `${m}${h}₄⁻`, product), ...(water ? [] : [S.catalyst(`${m}${h}₃`)]), S.forms, S.why];
+}
+
 /** The whole mechanism, and how it goes, step by step; a global reaction in a sentence, and the way back to its alkene. @param {Item} item */
 export function solution(item) {
   const { x, product, style, reaction } = item;
@@ -151,6 +169,7 @@ export function solution(item) {
           : reaction === 'alcohole1' ? [...(short ? [S.alcohol.e1Product(product)] : [S.alcohol.protonation, S.alcohol.water(cation), S.alcohol.e1(product)]), S.halide.zaitsev(minorsOf(item))]
           : reaction === 'alcohole2' ? [S.alcohol.e2Protonation, S.alcohol.e2(product), S.alcohol.ether]
           : reaction === 'grignard' ? [S.grignard(x, product)]
+          : familyOf(reaction) === 'aromatic' ? substituted(item)
           : [/** @type {Record<string, any>} */ (S)[reaction](product),
           ...(style === 'substrate' ? [(/** @type {Record<string, (s: string) => string>} */ (S.back)[reaction] ?? S.back[reaction === 'hydrogenation' ? 'any' : 'cut' in net ? 'cut' : 'add'])(item.alkene)] : [])];
   // The stereo the reaction fixes on a ring, and the enantiomer formed as much (stereo.js).

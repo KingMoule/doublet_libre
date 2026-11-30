@@ -42,7 +42,8 @@ function ways() {
   // 2-chloropentane, example 6.2): a mixture, unless all its H are alike (cyclohexane). A bromination is selective.
   const mixture = (/** @type {M.Doc} */ d, /** @type {string} */ r, /** @type {string} */ x) => r === 'alkanehalogenation' && x === 'Cl' && (substitution(d, x)?.length ?? 0) > 1;
   /** @type {{over: string[], way: Way}[]} */
-  const out = REACTIONS.filter((r) => !('extend' in NET[r])).flatMap((r) => waysOf(r).map(({ x, over }) => (
+  // Benzene's substitutions are mechanisms only (SPEC, Composés aromatiques).
+  const out = REACTIONS.filter((r) => !('extend' in NET[r]) && familyOf(r) !== 'aromatic').flatMap((r) => waysOf(r).map(({ x, over }) => (
     { over, way: { reaction: r, x, family: familyOf(r), make: (/** @type {M.Doc} */ d) => (mixture(d, r, x) ? null : outcome(d, r, x || undefined)), partner: r === 'grignard' ? partnerDrawing(x) : undefined } })));
   // HCl and HI add to an alkene as HBr does (figure 7.6). The Réactifs style of the mechanisms writes the bromide
   // alone; a route's menu offers HCl and HI for the alcohols, and they must act on an alkene too (reported 2026-11-30).
