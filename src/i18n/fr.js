@@ -228,7 +228,7 @@ export const fr = {
       'Mécanismes, alcanes : l’halogénation radicalaire (chapitre 6), Cl₂ et Br₂ en alternance, en demi-flèches sur trois lignes (amorçage, propagation). Dessinez le produit majoritaire : la chloration compte chaque sorte de H (nombre × vitesse 1,0 ; 3,8 ; 5,0), la bromation passe par le radical le plus stable ; un produit minoritaire a son retour, et la solution donne les pourcentages.',
       'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻, I⁻, CN⁻ ou HS⁻ ; NH₃ en excès en deux, par l’ion alkylammonium) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (le tableau Compétition SN/E de l’examen), puis dessiner le produit. La déshydrohalogénation double donne l’alcyne (NaNH₂ en excès), et les réactifs de Grignard l’alcane, l’alcool ou l’acide (H₂O, un aldéhyde, une cétone, l’oxirane, CO₂, un ester), en réactions globales.',
       'Mécanismes, alcools (chapitre 10), sous leur propre en-tête du menu Réaction : un alcool secondaire ou tertiaire + HCl, HBr ou HI, en trois étapes (SN1) : H₃O⁺ protone l’OH, l’eau part, puis X⁻ attaque le carbocation ; un alcool primaire + HBr ou HI (SN2), ou + HCl avec ZnCl₂ (test de Lucas), Zn étant un nouvel élément de l’outil Atome ; la déshydratation, E1 par H₂SO₄ dilué (règle de Zaïtsev) ou E2 d’un alcool primaire par H₂SO₄ concentré, dessiné en entier ; l’oxydation douce (PCC, Swern) jusqu’à l’aldéhyde ou forte (Jones, KMnO₄, K₂Cr₂O₇) jusqu’à l’acide, en réactions globales.',
-      'Menu Exercice, Synthèses : des voies de synthèse (section 7.8). Une molécule de départ, un produit : choisissez les conditions de chaque étape dans les menus ; Vérifier rejoue votre voie et dessine ce que donne chaque étape. Toute voie qui mène au produit est juste.',
+      'Menu Exercice, Synthèses : des voies de synthèse (section 7.8). Une molécule de départ, un produit : choisissez les conditions de chaque étape dans les menus ; Vérifier rejoue votre voie et dessine ce que donne chaque étape. Toute voie qui mène au produit est juste. Et des casse-têtes (menu Type) : une carte de réactions autour d’une molécule, chaque flèche avec ses conditions ; dessinez la molécule de chaque lettre.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -990,8 +990,9 @@ export const fr = {
     letter: (letters, names, reaction) => `${letters} : ${names}. Réaction : ${reaction}.`,
     // The exercise in the panel (editor.js KINDS).
     title: 'Exercice de synthèse',
-    /** @param {number} n */ seriesOf: (n) => `Série de ${n} voies de synthèse`,
-    levels: { route: 'Voie de synthèse' },
+    /** @param {number} n ten routes, or five maps */ seriesOf: (n) => `Série de ${n} synthèses`,
+    type: 'Type',
+    levels: { route: 'Voie de synthèse', puzzle: 'Casse-tête' },
     /** @param {string} from @param {string} to */ target: (from, to) => `${from} → ${to}`,
     prompt: 'Trouvez les conditions de chaque étape, du départ au produit.',
     help: 'Vérifier montre ce que donne chaque étape. Plusieurs voies peuvent être justes.',
@@ -1003,6 +1004,11 @@ export const fr = {
     addStepTitle: 'Ajouter une étape',
     dropStepTitle: 'Enlever la dernière étape',
     /** @param {number} n how long the shortest route is, as the recap says it */ steps: (n) => `${n} étapes`,
+    // A map (a casse-tête): what it starts from, what to do, and how the recap says it.
+    /** @param {string} from */ mapTarget: (from) => `Carte de réactions : ${from}`,
+    mapPrompt: 'Dessinez la molécule de chaque lettre, à côté de sa lettre.',
+    mapHelp: 'Chaque flèche porte ses conditions. Dessinez avec les outils Chaîne, Cycle, Liaison et Atome ; le − d’un ion se pose avec l’outil Charge, réglé sur − dans sa petite fenêtre. Vérifier corrige toutes les lettres.',
+    /** @param {number} n */ letters: (n) => `${n} lettres`,
   },
   // The Exercice mode: a series of molecules to name or to draw (naming/exercise.js).
   exercise: {

@@ -19,8 +19,8 @@ import { LEVELS as MECHANISM_LEVELS, REACTIONS, series as mechanismSeries, style
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
-import { LEVELS as SYNTHESIS_LEVELS, drawRoute, series as synthesisSeries } from './synthesis/generate.js';
-import { answerRoute, solution as routeSolution } from './synthesis/exercise.js';
+import { LEVELS as SYNTHESIS_LEVELS, drawMap, drawRoute, series as synthesisSeries } from './synthesis/generate.js';
+import { answerMap, answerRoute, solution as synthesisSolution } from './synthesis/exercise.js';
 
 /**
  * Interactive editor: tools, pointer and keyboard handling, properties panel.
@@ -101,22 +101,25 @@ const KINDS = {
       : /** @type {Record<string, unknown>} */ (MX.prompts)[it.style], target: it.style === 'reagents' ? MX.reaction(it.alkene, '?') : MX.reaction(it.style === 'substrate' ? '?' : it.alkene, it.reagent),
       help: it.style === 'pathway' ? MX.helpPathway : it.choices ? MX.helpPick : it.style === 'product' || it.style === 'substrate' ? MX.helpDraw : MX.help, how: /** @type {Record<string, string>} */ (MX.levels)[it.style] }),
   },
-  // A route of synthesis is answered in the panel, step by step: the canvas shows it, with nothing to draw.
+  // A synthesis. A route (it.route) is answered in the panel, step by step: the canvas shows it, with nothing to
+  // draw (readOnly). A map, a casse-tête, is drawn: each molecule beside its letter, a − for an ion (Charge).
   synthesis: {
     levels: SYNTHESIS_LEVELS, series: synthesisSeries, link: 'synthese', title: SX.title, seriesOf: SX.seriesOf, clear: MX.restart,
-    tools: ['select'],
-    /** No menu: one type of synthesis so far. @param {string} level @returns {Menu[]} */
-    menus: (level) => [],
+    tools: ['select', 'bond', 'chain', 'ring', 'atom', 'charge', 'erase'],
+    /** One menu, the type: a route or a map. @param {string} level @returns {Menu[]} */
+    menus: (level) => [{ id: 'ex-type', label: SX.type, value: level, options: named(SX.levels, SYNTHESIS_LEVELS) }],
     /** @param {string[]} values */ join: ([level]) => level,
     /** @param {string} l */ levelName: (l) => /** @type {Record<string, string>} */ (SX.levels)[l],
     typed: () => false,
-    /** @param {any} it the start, a « ? », the target */ start: (it) => drawRoute(it.start, [], it.target),
-    /** @param {any} it @param {M.Doc} doc @param {string} picked the conditions of each step, a line each */
-    answer: (it, doc, picked) => answerRoute(it, picked.split('\n')),
-    /** @param {any} it */ solution: (it) => routeSolution(it),
-    /** @param {any} it */ tool: (it) => 'select',
+    /** @param {any} it a route: the start, a « ? », the target; a map: its start, its arrows, its letters */
+    start: (it) => (it.route ? drawRoute(it.start, [], it.target) : drawMap(it)),
+    /** @param {any} it @param {M.Doc} doc @param {string} picked a route: the conditions of each step, a line each */
+    answer: (it, doc, picked) => (it.route ? answerRoute(it, picked.split('\n')) : answerMap(it, doc)),
+    /** @param {any} it */ solution: (it) => synthesisSolution(it),
+    /** @param {any} it */ tool: (it) => (it.route ? 'select' : 'chain'),
     /** @param {any} it */
-    ask: (it) => ({ prompt: SX.prompt, target: SX.target(it.from, it.to), help: SX.help, how: SX.steps(it.route.length) }),
+    ask: (it) => (it.route ? { prompt: SX.prompt, target: SX.target(it.from, it.to), help: SX.help, how: SX.steps(it.route.length) }
+      : { prompt: SX.mapPrompt, target: SX.mapTarget(it.from), help: SX.mapHelp, how: SX.letters(it.spots.reduce((/** @type {number} */ n, /** @type {any} */ s) => n + s.move.docs.length, 0)) }),
   },
 };
 /**
