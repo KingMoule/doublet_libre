@@ -54,6 +54,12 @@ test('HCl and HI add to an alkene as HBr does (Markovnikov, figure 7.6), as well
   assert.deepEqual([made(drawn('CCC=CC'), 'HCl'), made(drawn('CCC=CC'), 'HBr')], [null, null]);
 });
 
+test('Cl₂ adds to an alkene as Br₂ does (the vicinal dihalide, 7.4); not to an alkyne (a carbocation, p. 346), nor an alkane', () => {
+  assert.deepEqual(made(drawn('CC=C'), 'Cl₂, CH₂Cl₂'), ['1,2-dichloropropane']);
+  assert.deepEqual(made(drawn('C1CCCC=C1'), 'Cl₂, CH₂Cl₂'), ['1,2-dichlorocyclohexane']);
+  assert.deepEqual([made(drawn('CC#CC'), 'Cl₂, CH₂Cl₂'), made(drawn('CCC'), 'Cl₂, CH₂Cl₂')], [null, null]);
+});
+
 test('a step gives a product to go on with: a chlorination only when all the H are alike; a bromination is selective (example 6.2, figure 6.15)', () => {
   // Pentane and Cl₂: 2-chloropentane leads, at 53 %, among three: a mixture, not a step.
   assert.equal(made(drawn('CCCCC'), 'Cl₂, hν ou Δ'), null);
