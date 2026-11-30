@@ -51,7 +51,7 @@ export const NET = /** @type {Record<string, Net>} */ ({
   sn1: { family: 'halide', displace: 1 }, // figure 9.11: through a carbocation, on a secondary or tertiary carbon
   e2: { family: 'halide', eliminate: 2 }, // figure 9.17: one step, a strong base, on a secondary or tertiary carbon
   e1: { family: 'halide', eliminate: 1 }, // figure 9.23: through a carbocation, the solvent a weak base
-  competition: { family: 'halide', pathway: true }, // table 9.11: which of the four, by the conditions (pathOf)
+  competition: { family: 'halide', pathway: true }, // the course's table (Compétition SN/E): which path, by the conditions (pathOf)
   dehydrohalogenation: { family: 'halide', unsaturate: true }, // figure 9.29: NaNH₂ in excess, a dihalide to the alkyne
   grignard: { family: 'halide', grignard: true }, // table 9.12: R–MgX, then an electrophile and H₃O⁺ (grignard())
 });
@@ -188,16 +188,16 @@ export function displacement(d, order, nu) {
 /**
  * An elimination on a halide (9.4): X leaves, and an H of a β carbon (a neighbour of X's carbon, figure 9.14), which
  * makes the C=C between them. One alkene per β carbon that has an H, those alike made one; the most substituted, with
- * the fewest H on its C=C, first (Zaïtsev, figure 9.17). Null on another molecule (site), unless X's carbon is
- * secondary or tertiary for an E2 (order 2: a primary with a base that is not crowded makes an SN2, figure 9.27), a
- * carbocation that stays for an E1; and when two different alkenes are as substituted (hex-2-ène and hex-3-ène).
+ * the fewest H on its C=C, first (Zaïtsev, figure 9.17). Null on another molecule (site), unless X's carbon has a β
+ * carbon for an E2 (order 2: a primary heated too, as the course's table has it, Compétition SN/E), a carbocation that
+ * stays for an E1; and when two different alkenes are as substituted (hex-2-ène and hex-3-ène).
  * Each alkene: its drawing (doc, g), the β carbon whose H leaves, the H left on its C=C; the major's C=C drawn E when
  * it has two isomers (figure 9.21), its id then in bond.
  * @param {M.Doc} d @param {1 | 2} order
- * @returns {{doc: M.Doc, g: import('../naming/graph.js').Graph, beta: M.Atom, c: M.Atom, x: M.Atom, cation: 'secondary' | 'tertiary', hs: number, bond: string | null}[] | null}
+ * @returns {{doc: M.Doc, g: import('../naming/graph.js').Graph, beta: M.Atom, c: M.Atom, x: M.Atom, cation: 'primary' | 'secondary' | 'tertiary', hs: number, bond: string | null}[] | null}
  */
 export function elimination(d, order) {
-  const s = site(d, (n, at) => (order === 2 ? n >= 2 : cationic(d, n, at)));
+  const s = site(d, (n, at) => (order === 2 ? n >= 1 : cationic(d, n, at)));
   if (!s) return null;
   /** @type {NonNullable<ReturnType<typeof elimination>>} */
   const out = [];
@@ -208,7 +208,7 @@ export function elimination(d, order) {
     M.removeAtom(doc, s.x.id);
     M.setBondOrder(doc, /** @type {M.Bond} */ (M.bondBetween(doc, s.c.id, id)).id, 2);
     const g = toGraph(doc);
-    if (!out.some((p) => sameMolecule(p.g, g))) out.push({ doc, g, beta, c: s.c, x: s.x, cation: s.n === 3 ? 'tertiary' : 'secondary', hs: M.hydrogenCount(d, s.c) + M.hydrogenCount(d, beta) - 1, bond: null });
+    if (!out.some((p) => sameMolecule(p.g, g))) out.push({ doc, g, beta, c: s.c, x: s.x, cation: /** @type {const} */ (['primary', 'primary', 'secondary', 'tertiary'])[s.n], hs: M.hydrogenCount(d, s.c) + M.hydrogenCount(d, beta) - 1, bond: null });
   }
   out.sort((p, q) => p.hs - q.hs);
   if (!out.length || (out.length > 1 && out[0].hs === out[1].hs)) return null;
@@ -280,22 +280,22 @@ export function grignard(d, e) {
 }
 
 /**
- * The path a halide takes, as table 9.11 gives it. With the solvent alone (water or an alcohol, polar protic), a weak
- * nucleophile and base: a carbocation, on a secondary or tertiary carbon, then SN1 at 25 °C, E1 heated. With a strong
- * nucleophile in an aprotic solvent at 25 °C: SN2 on a methyl or primary carbon, and on a secondary one when it is not
- * basic (I⁻, HS⁻, CN⁻). With a strong base heated: E2 on a secondary or tertiary carbon. Null when the table would not
- * decide: a primary with the solvent alone, a secondary with a strong base at 25 °C (SN2 and E2 compete), a tertiary
- * with I⁻; and for NH₃, which the table leaves out (table 12.7).
+ * The major path of a halide, as the course's table gives it in bold (« Tableau 1. Compétition SN/E », the one of the
+ * exam, over the textbook's table 9.11). A weak nucleophile in a polar protic solvent (the solvent alone): SN1 on a
+ * secondary or tertiary carbon (E1 minor), no reaction on a primary; the table has no temperature there. A strong
+ * nucleophile, concentrated, in a polar aprotic solvent: SN2 on a methyl or primary carbon (E2 minor), E2 on a
+ * secondary (SN2 minor) or tertiary one; heated, E2 whatever the class, but on a methyl, which has no β carbon. Null
+ * otherwise, and for NH₃, which the table leaves out (table 12.7).
  * @param {string} cation the class of X's carbon @param {string} x the nucleophile, a key of NUCLEOPHILES
  * @param {boolean} solvent whether it is the solvent alone @param {boolean} heated
- * @returns {'sn2' | 'sn1' | 'e2' | 'e1' | null}
+ * @returns {'sn2' | 'sn1' | 'e2' | null}
  */
 export function pathOf(cation, x, solvent, heated) {
   if (x === 'NH3') return null;
-  if (solvent) return cation === 'secondary' || cation === 'tertiary' ? (heated ? 'e1' : 'sn1') : null;
-  if (cation === 'methyl' || cation === 'primary') return heated ? null : 'sn2';
-  if (['I', 'SH', 'CN'].includes(x)) return cation === 'secondary' && !heated ? 'sn2' : null;
-  return heated ? 'e2' : null;
+  const primary = cation === 'methyl' || cation === 'primary';
+  if (solvent) return primary ? null : 'sn1';
+  if (heated) return cation === 'methyl' ? null : 'e2';
+  return primary ? 'sn2' : 'e2';
 }
 
 // Atomic numbers, for the CIP rules.

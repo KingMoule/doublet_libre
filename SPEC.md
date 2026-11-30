@@ -167,7 +167,7 @@ Na⁺ n'est pas dessiné (p. 407). La stéréo n'est pas demandée : la solution
   - « NaI (acétone) » → l'iodoalcane, sur un chlorure ou un bromure ;
   - « NaCN (DMSO) » → le nitrile ;
   - « NaSH (DMF) » → le thiol ;
-  - « NH₃ (excès) », en deux étapes (exemples 9.1 et 9.2) : l'ion alkylammonium + X⁻, puis NH₃ le déprotone → l'amine + NH₄⁺. Sur un composé méthylique ou primaire seulement (« préférablement primaires », tableau 12.7), et hors de la Voie : le tableau 9.11 ne le nomme pas.
+  - « NH₃ (excès) », en deux étapes (exemples 9.1 et 9.2) : l'ion alkylammonium + X⁻, puis NH₃ le déprotone → l'amine + NH₄⁺. Sur un composé méthylique ou primaire seulement (« préférablement primaires », tableau 12.7), et hors de la Voie : le tableau du cours (Compétition SN/E) ne le nomme pas.
 
 **Substitution nucléophile d'ordre 1** (figure 9.11)
 - Trois étapes :
@@ -185,7 +185,7 @@ Na⁺ n'est pas dessiné (p. 407). La stéréo n'est pas demandée : la solution
 **Élimination d'ordre 2** (figure 9.17)
 - Une étape, trois flèches : le doublet de la base vers un H d'un carbone β, la liaison C–H vers la liaison C–C (elle devient π), la liaison C–X vers X → l'alcène + l'acide conjugué de la base + X⁻.
 - Conditions, comme le titre les écrit, ce qui suit la base écrit sur la flèche : « NaOH (Δ) » ou « CH₃CH₂ONa (CH₃CH₂OH, Δ) ».
-- Substrats : un secondaire ou un tertiaire qui a un H β. Un primaire, avec une base peu encombrée, fait une SN2 (figure 9.27).
+- Substrats : un primaire, un secondaire ou un tertiaire qui a un H β ; un primaire chauffé fait une E2, comme le dit le tableau du cours (Compétition SN/E), là où la figure 9.27 montre une SN2 à 25 °C.
 
 **Élimination d'ordre 1** (figure 9.23)
 - Deux étapes :
@@ -206,15 +206,19 @@ Le H dessiné sur le substrat est celui qui part vers ce produit. Comme pour l'h
 
 Ont leur retour : un alcène minoritaire (Zaïtsev), l'isomère Z, et un H arraché ailleurs que sur un carbone β (figure 9.14).
 
-**Substitution ou élimination ?** (tableau 9.11, figures 9.26 à 9.28, exercice 9.8)
+**Substitution ou élimination ?** (exercice 9.8, d'après le tableau du cours)
 - Un numéro donne un composé halogéné et ses conditions. L'étudiant choisit SN2, SN1, E2 ou E1 parmi quatre boutons, puis dessine le produit majoritaire.
-- Vérifier corrige d'abord le choix, puis le produit ; le numéro est juste quand les deux le sont. Un mauvais choix reçoit la raison du tableau.
-- Les conditions suivent le tableau 9.11 :
-  - primaire, nucléophile fort et peu encombré, solvant aprotique, basse température → SN2 ;
-  - secondaire, nucléophile fort et peu basique (I⁻, HS⁻, CN⁻), solvant aprotique, basse température → SN2 ;
-  - secondaire ou tertiaire, base forte, Δ → E2 ;
-  - secondaire ou tertiaire, H₂O ou un alcool, basse température → SN1 ;
-  - les mêmes à température élevée → E1. On suit le tableau, même si la figure 9.26 b montre une SN1 encore majoritaire à 65 °C.
+- Vérifier corrige d'abord le choix, puis le produit ; le numéro est juste quand les deux le sont. Un mauvais choix reçoit la case du tableau ; la voie minoritaire de la case est dite minoritaire.
+- La voie suit le tableau que les étudiants ont à l'examen, « Tableau 1. Compétition SN/E », la voie majoritaire en gras ; il l'emporte sur le tableau 9.11 du manuel (choix de l'enseignant, 2026-11-29) :
+
+  | | Nucléophile faible + solvant polaire protique | Nucléophile fort concentré + solvant polaire aprotique | Nucléophile fort concentré + chauffage + solvant polaire aprotique |
+  |---|---|---|---|
+  | RX 1° | aucune réaction | **SN2** / E2 | **E2** |
+  | RX 2° | **SN1** / E1 | SN2 / **E2** | **E2** |
+  | RX 3° | **SN1** / E1 | **E2** | **E2** |
+
+- Les conditions s'écrivent comme les colonnes : le solvant protique seul (« H₂O », « CH₃OH ») ; le nucléophile fort et son solvant aprotique (« NaOH (DMSO) », « NaI (acétone) »), avec Δ quand il y a chauffage. La flèche du dessin ne porte rien : les conditions sont dans le titre.
+- Les numéros tournent sur les quatre cas qui ont une voie majoritaire : SN2 (1° ou méthylique), SN1, E2 sans chauffage (2° ou 3°), E2 chauffée. L'E1 n'est jamais majoritaire : son bouton reste, jamais juste. Le tableau ne distingue pas un nucléophile peu basique (I⁻, HS⁻, CN⁻) : sur un 2°, il n'apparaît donc pas dans la Voie.
 
 **En réaction globale**
 - **Déshydrohalogénation double**, « NaNH₂ (excès), NH₃(l) » : un dihalogénure vicinal ou géminal → l'alcyne (figure 9.29, exercice 9.30).

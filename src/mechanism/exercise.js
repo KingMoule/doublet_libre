@@ -19,14 +19,14 @@ const X = fr.mechanism;
 const molecules = (d) => parts(d, d.atoms.map((a) => a.id)).map((m) => m.g);
 
 /**
- * A Voie item (table 9.11): the path chosen first, a wrong one told why; then the product drawn, as in the Produit
+ * A Voie item (the course's table, Compétition SN/E): the path chosen first, a wrong one told why; then the product drawn, as in the Produit
  * style of that path.
  * @param {Item} item @param {M.Doc} doc @param {string} picked a path, or nothing yet @returns {Answer}
  */
 export function answerPathway(item, doc, picked) {
   const P = X.pathway;
   if (!picked) return { verdict: 'empty', title: P.pick, lines: [], ids: [] };
-  if (picked !== item.reaction) return { verdict: 'wrong', title: X.wrong, lines: [P.wrong(picked, item.reaction, item.cation, item.x)], ids: [] };
+  if (picked !== item.reaction) return { verdict: 'wrong', title: X.wrong, lines: [P.wrong(picked, item.reaction, item.cation, item.heated)], ids: [] };
   return answerMechanism(item, doc);
 }
 
@@ -117,7 +117,7 @@ export function solution(item) {
   const { x, product, style, reaction } = item;
   const S = X.solution, cation = S.cations[item.cation];
   const net = NET[reaction];
-  // A Voie item: its path's product, as in the Produit style, after the line of table 9.11 that gives that path.
+  // A Voie item: its path's product, as in the Produit style, after the case of the course's table that gives that path.
   const short = style === 'product' || style === 'pathway';
   const steps = reaction === 'alkanehalogenation' ? [...(short ? [S.alkane.product(x, product)] : [S.alkane.initiation(x), S.alkane.first(x, cation), S.alkane.second(x, product)]), regioselectivity(item)]
     : reaction === 'hx' ?(short ? [S.hx.product(x, product)] : [S.hx.first(x, cation), S.hx.second(x, product)])
@@ -144,5 +144,5 @@ export function solution(item) {
   // The stereo the reaction fixes on a ring, and the enantiomer formed as much (stereo.js).
   const { doc, stereo = [] } = item.answer;
   const faces = stereo.length ? [`${X.findings.stereo({ reaction, group: x })}${chiral(doc, stereo) ? ` ${S.racemic}` : ''}`] : [];
-  return { doc: structuredClone(doc), steps: [...(style === 'pathway' ? [X.pathway.row(reaction, x)] : []), ...steps, ...faces] };
+  return { doc: structuredClone(doc), steps: [...(style === 'pathway' ? [X.pathway.row(reaction, item.cation, item.heated)] : []), ...steps, ...faces] };
 }

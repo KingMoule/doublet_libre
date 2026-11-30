@@ -17,17 +17,17 @@ const GROUPS = { Cl: 'Le Cl', Br: 'Le Br', I: 'L’I', O: 'Le groupe OH' };
 const de = (s) => (s.startsWith('un ') ? `du ${s.slice(3)}` : /^[aeiouyéèêâîôûh]/.test(s) ? `d’${s}` : `de ${s}`);
 /** A species at the start of a sentence: « Éthanol attaque… ». @param {string} s */
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-/** The four paths of a halide (table 9.11). @type {Record<string, string>} */
+/** The four paths of a halide. @type {Record<string, string>} */
 const PATHS = { sn2: 'SN2', sn1: 'SN1', e2: 'E2', e1: 'E1' };
-// The strong nucleophiles that are weak bases, which make an SN2 on a secondary halide too (table 9.11).
-const WEAK_BASES = /** @type {Record<string, string>} */ ({ I: 'I⁻', SH: 'HS⁻', CN: 'CN⁻' });
-/** The line of table 9.11 that gives a path, its nucleophile said for an SN2. @param {string} path @param {string} x */
-const ROW = (path, x) => ({
-  sn2: WEAK_BASES[x] ? `Nucléophile fort mais peu basique (${WEAK_BASES[x]}), solvant aprotique, basse température : SN2 (tableau 9.11).` : 'Composé primaire, nucléophile fort et peu encombré, solvant aprotique, basse température : SN2 (tableau 9.11).',
-  e2: 'Base forte, température élevée : l’élimination en une seule étape, E2 (tableau 9.11).',
-  sn1: 'Nucléophile faible, le solvant polaire protique, basse température : le carbocation, puis la substitution, SN1 (tableau 9.11).',
-  e1: 'Base faible, le solvant polaire protique, température élevée : le carbocation, puis l’élimination, E1 (tableau 9.11).',
-})[path] ?? '';
+const CLASSES = /** @type {Record<string, string>} */ ({ methyl: 'méthylique', primary: 'primaire', secondary: 'secondaire', tertiary: 'tertiaire' });
+/**
+ * The case of the course's table (« Tableau 1. Compétition SN/E ») that gives a path, its major one.
+ * @param {string} path @param {string} cation @param {boolean} [heated]
+ */
+const ROW = (path, cation, heated) => `${heated ? 'Nucléophile fort concentré, chauffage : E2, quel que soit le composé'
+  : `Composé ${CLASSES[cation]}, ${path === 'sn1' ? 'nucléophile faible, solvant polaire protique' : 'nucléophile fort concentré, solvant polaire aprotique'} : ${PATHS[path]}`} (tableau Compétition SN/E).`;
+/** The minor path of that case, when the table gives one. @param {string} path @param {string} cation @param {boolean} [heated] */
+const MINOR = (path, cation, heated) => (path === 'sn1' ? 'e1' : heated ? '' : path === 'sn2' && cation === 'primary' ? 'e2' : path === 'e2' && cation === 'secondary' ? 'sn2' : '');
 // The regioselectivity of a radical halogenation (6.3.2): a chlorination counts every kind of H (table 6.3), a
 // bromination goes by the most stable radical alone (figure 6.15).
 const CHLORINATION = 'chaque sorte de H compte, selon son nombre × la vitesse de formation de son radical (primaire 1,0 ; secondaire 3,8 ; tertiaire 5,0)';
@@ -221,7 +221,7 @@ export const fr = {
       'Mécanismes, stéréo sur un cycle : H₂, l’hydroboration et KMnO₄ dilué s’additionnent du même côté (syn), X₂ de part et d’autre (anti). Montrez-le par des coins pleins et hachés (outil Liaison), le cycle à plat ; un seul énantiomère suffit. Simple sur un coin le rend simple.',
       'Mécanismes, alcynes réduits à moitié : le catalyseur de Lindlar donne l’alcène cis, Na dans NH₃ l’alcène trans (figure 7.37), nommés (Z) ou (E) ; la géométrie de l’alcène est corrigée, comme celle du dibromoalcène de Br₂ à 1 éq.',
       'Mécanismes, alcanes : l’halogénation radicalaire (chapitre 6), Cl₂ et Br₂ en alternance, en demi-flèches sur trois lignes (amorçage, propagation). Dessinez le produit majoritaire : la chloration compte chaque sorte de H (nombre × vitesse 1,0 ; 3,8 ; 5,0), la bromation passe par le radical le plus stable ; un produit minoritaire a son retour, et la solution donne les pourcentages.',
-      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻, I⁻, CN⁻ ou HS⁻ ; NH₃ en excès en deux, par l’ion alkylammonium) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (tableau 9.11), puis dessiner le produit. La déshydrohalogénation double donne l’alcyne (NaNH₂ en excès), et les réactifs de Grignard l’alcane, l’alcool ou l’acide (H₂O, un aldéhyde, une cétone, l’oxirane, CO₂, un ester), en réactions globales.',
+      'Mécanismes, composés halogénés (chapitre 9), sous leur propre en-tête du menu Réaction : la SN2 en une étape (HO⁻, CH₃O⁻, CH₃CH₂O⁻, I⁻, CN⁻ ou HS⁻ ; NH₃ en excès en deux, par l’ion alkylammonium) et la SN1 en trois, par le carbocation (solvolyse par H₂O ou un alcool) ; l’E2 et l’E1, dont le produit majoritaire suit la règle de Zaïtsev, l’isomère E quand l’alcène en a deux ; et « Substitution ou élimination ? » : choisir la voie d’après les conditions (le tableau Compétition SN/E de l’examen), puis dessiner le produit. La déshydrohalogénation double donne l’alcyne (NaNH₂ en excès), et les réactifs de Grignard l’alcane, l’alcool ou l’acide (H₂O, un aldéhyde, une cétone, l’oxirane, CO₂, un ester), en réactions globales.',
       'Interface revue : ce panneau explique chaque outil ; boutons de zoom ; Copier l’image en haut à droite. Doublet, Charge, δ, Flèche courbe et Flèche de réaction ont leur petite fenêtre. L’outil δ pose le signe choisi, et un second clic l’enlève.',
     ],
     shortcutsTitle: 'Raccourcis clavier',
@@ -477,16 +477,17 @@ export const fr = {
       /** @param {string} x */
       conditions: (x) => ['1) Mg, (CH₃CH₂)₂O anhydre', x === 'water' ? '2) H₂O' : `2) ${fr.mechanism.grignard.names[x]} 3) H₂O, H₃O⁺`],
     },
-    // The Voie style (table 9.11): the four paths to choose, then the product; a wrong path told why, from the
-    // halide's class first (figure 9.10; no carbocation on a primary), from the table's line otherwise.
+    // The Voie style (the course's table, Compétition SN/E): the four paths to choose, then the product; a wrong path
+    // told why, from the halide's class first (figure 9.10; no carbocation on a primary), from the table's case
+    // otherwise, the minor path of that case said so.
     pathway: {
       names: PATHS,
-      cold: '25 °C',
       pick: 'Choisissez d’abord la voie : SN2, SN1, E2 ou E1.',
       row: ROW,
-      /** @param {string} picked @param {string} right @param {string} cation @param {string} x */
-      wrong: (picked, right, cation, x) => `${PATHS[picked]} n’est pas la voie majoritaire. ${picked === 'sn2' && cation === 'tertiary' ? 'Un composé tertiaire ne fait pas de SN2 : son carbone est trop encombré pour l’attaque du nucléophile (figure 9.10).'
-        : ['sn1', 'e1'].includes(picked) && ['methyl', 'primary'].includes(cation) ? 'Un composé primaire ne forme pas de carbocation : ni SN1 ni E1 (tableau 9.11).' : ROW(right, x)}`,
+      /** @param {string} picked @param {string} right @param {string} cation @param {boolean} [heated] */
+      wrong: (picked, right, cation, heated) => `${PATHS[picked]} ${picked === MINOR(right, cation, heated) ? 'se fait aussi, mais elle est minoritaire.' : 'n’est pas la voie majoritaire.'} ${
+        picked === 'sn2' && cation === 'tertiary' ? 'Un composé tertiaire ne fait pas de SN2 : son carbone est trop encombré pour l’attaque du nucléophile (figure 9.10).'
+          : ['sn1', 'e1'].includes(picked) && ['methyl', 'primary'].includes(cation) ? 'Un composé primaire ne forme pas de carbocation : ni SN1 ni E1.' : ROW(right, cation, heated)}`,
     },
     // The substitutions of a halide (chapter 9), by nucleophile: an SN2's reagent, Na⁺ left out of the drawing, and its
     // polar aprotic solvent (tables 9.2 and 9.9); an SN1's polar protic solvent, its nucleophile (figure 9.11).

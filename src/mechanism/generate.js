@@ -26,10 +26,11 @@ import { fr } from '../i18n/fr.js';
  * @typedef {'arrows' | 'structures' | 'complete' | 'product' | 'reagents' | 'substrate' | 'pathway'} Style
  * @typedef {{reaction: Reaction, style: Style, alkene: string, reagent: string, x: string, product: string,
  *   cation: 'methyl' | 'primary' | 'secondary' | 'tertiary', substrate: M.Doc, given: M.Doc, answer: Mechanism, steps: number[],
- *   choices?: {reaction: Reaction, text: string, x?: string}[], once?: boolean}} Item
+ *   choices?: {reaction: Reaction, text: string, x?: string}[], once?: boolean, heated?: boolean}} Item
  *   reagent: as the title writes it (HBr, H₂O (H₂SO₄), 1) O₃ 2) Zn, H₃O⁺); x: the halogen of HX; substrate: the
  *   alkene as the nomenclature drew it; given: the drawing the student starts from; steps: the steps whose arrows are asked; choices: the conditions to
- *   choose from (Réactifs); once: one equivalent of HX or Br₂ on an alkyne, the first addition only
+ *   choose from (Réactifs); once: one equivalent of HX or Br₂ on an alkyne, the first addition only; heated: a Voie
+ *   item's conditions, Δ
  */
 
 export const REACTIONS = /** @type {Reaction[]} */ (['alkanehalogenation', 'hx', 'hydration', 'halogenation', 'radical', 'hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage',
@@ -40,9 +41,10 @@ const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ doe
 
 /**
  * What drawing an item takes: the substrate as the nomenclature drew it (d) and in zigzag (bent, for an alkyne's
- * products), what the reaction does to it (a), the halogen (x), the product alone (short: the Produit style), one
+ * products), what the reaction does to it (a), the halogen (x), the product alone (short: the Produit and Voie styles),
+ * whether that product is asked for its choice (choice: the Produit style; a Voie item's choice is the path), one
  * equivalent (once), what an acetylide ion attacks (prey), the conditions of a global reaction, and the reaction.
- * @typedef {{d: M.Doc, bent: M.Doc, a: Addition, x: string, short: boolean, once: boolean, prey: Prey | null,
+ * @typedef {{d: M.Doc, bent: M.Doc, a: Addition, x: string, short: boolean, choice: boolean, once: boolean, prey: Prey | null,
  *   conditions: string[], reaction: Reaction}} Draft
  * @typedef {{x?: (k: number) => string, once?: boolean, prey?: 'halide' | 'carbonyl', skip?: (d: M.Doc, a: Addition) => boolean,
  *   draw?: (draft: Draft) => Mechanism | null, reagent?: (draft: Draft) => string, progressive?: Style[], conditions?: (x: string) => string[]}} Way
@@ -396,13 +398,13 @@ function drawHalogen({ d, a, x, short }) {
  * leaves drawn on its carbon (figure 6.13), + X• → the radical + H–X; propagation, étape 2, the radical + X–X → the
  * product, X where the H was, + X•. A new bond takes an electron from each side (two half arrows to it). Short: the
  * alkane + X–X, hν ou Δ over the arrow, → the product + H–X, which may be left out (figure 6.4). Null for a
- * chlorination whose minor products the namer leaves out: the solution names them all; and, short, for an alkane
- * whose H are all equivalent: one product, no major one to choose (figure 6.7).
+ * chlorination whose minor products the namer leaves out: the solution names them all; and, its product asked for its
+ * choice, for an alkane whose H are all equivalent: one product, no major one to choose (figure 6.7).
  * @param {Draft} draft @returns {Mechanism | null}
  */
-function drawSubstitution({ d, a, x, short }) {
+function drawSubstitution({ d, a, x, short, choice }) {
   const all = /** @type {NonNullable<ReturnType<typeof substitution>>} */ (substitution(d, x));
-  if ((x === 'Cl' && all.some((p) => !label(p.g))) || (short && all.length === 1)) return null;
+  if ((x === 'Cl' && all.some((p) => !label(p.g))) || (choice && all.length === 1)) return null;
   const R = fr.mechanism.radical, held = { el: x, charge: 0, pairs: 3 };
   if (short) {
     const p = pen(d, a);
@@ -952,13 +954,13 @@ function withH(d, at) {
 }
 
 /**
- * The alkenes of an elimination on the turned halide, its major checked: null without one, when crowded, or for the
- * Produit style (short) when there is nothing to choose: a single alkene without E and Z.
- * @param {M.Doc} s @param {1 | 2} order @param {boolean} short
+ * The alkenes of an elimination on the turned halide, its major checked: null without one, when crowded, or when the
+ * product is asked for its choice (the Produit style) and there is nothing to choose: a single alkene without E and Z.
+ * @param {M.Doc} s @param {1 | 2} order @param {boolean} choice
  */
-function alkenesOf(s, order, short) {
+function alkenesOf(s, order, choice) {
   const all = elimination(s, order);
-  return !all || crowded(all[0].doc) || (short && all.length === 1 && !all[0].bond) ? null : all;
+  return !all || crowded(all[0].doc) || (choice && all.length === 1 && !all[0].bond) ? null : all;
 }
 
 /**
@@ -968,9 +970,9 @@ function alkenesOf(s, order, short) {
  * Short: without arrows, the acid and X⁻ optional. Null when crowded or without a choice to make (alkenesOf).
  * @param {Draft} draft @returns {Mechanism | null}
  */
-function drawE2({ d, a, x: nu, short }) {
+function drawE2({ d, a, x: nu, short, choice }) {
   const s = aligned(d, a.c, a.h);
-  const all = s && alkenesOf(s, 2, short);
+  const all = s && alkenesOf(s, 2, choice);
   if (!s || !all) return null;
   const [major] = all, x = /** @type {M.Atom} */ (M.findAtom(s, a.h.id));
   const r0 = withH(s, major.beta.id);
@@ -1001,9 +1003,9 @@ function drawE2({ d, a, x: nu, short }) {
  * the acid and X⁻ optional. Null when crowded or without a choice to make (alkenesOf).
  * @param {Draft} draft @returns {Mechanism | null}
  */
-function drawE1({ d, a, x: nu, short }) {
+function drawE1({ d, a, x: nu, short, choice }) {
   const s = aligned(d, a.c, a.h);
-  const all = s && alkenesOf(s, 1, short);
+  const all = s && alkenesOf(s, 1, choice);
   if (!s || !all) return null;
   const [major] = all, x = /** @type {M.Atom} */ (M.findAtom(s, a.h.id));
   const bare = structuredClone(s);
@@ -1133,13 +1135,17 @@ function dihalides(seed) {
   });
 }
 
-// The paths a Voie item asks for in turn, all four of table 9.11, in the order of its buttons.
+// The four paths of a Voie item, in the order of its buttons.
 const PATHS = /** @type {Reaction[]} */ (['sn2', 'sn1', 'e2', 'e1']);
+// The cases of the course's table (Compétition SN/E) a Voie item asks for in turn, by their major path, heated or not:
+// SN2 (a strong nucleophile on a primary), SN1 (the solvent alone), E2 (a strong nucleophile on a secondary or tertiary),
+// E2 heated (whatever the class). E1 is never the major one: its button stays, never right.
+const CASES = /** @type {[Reaction, boolean][]} */ ([['sn2', false], ['sn1', false], ['e2', false], ['e2', true]]);
 
 /**
- * A Voie series (table 9.11, exercise 9.8): each item a halide and its conditions, taken from the Produit style of
- * the path they make the major one (reactions.js pathOf), the temperature written (25 °C for a substitution; an
- * elimination's has its Δ); the four paths to choose from, then that product to draw.
+ * A Voie series (exercise 9.8, by the course's table): each item a halide and its conditions, taken from its path drawn
+ * as its product (no alkene to choose asked: a primary's E2 has one), when the table makes that path the major one
+ * (reactions.js pathOf); the four paths to choose from, then that product to draw.
  * @param {number} seed @param {number} count @returns {Item[]}
  */
 function pathways(seed, count) {
@@ -1147,13 +1153,15 @@ function pathways(seed, count) {
   const items = [];
   for (let k = 0; items.length < count; k++) {
     if (k > 100 * count) throw new Error('mechanism: no competition-pathway');
-    // An elimination is heated, a substitution not.
-    const path = PATHS[(seed + items.length) % PATHS.length], heated = path[0] === 'e';
-    const [it] = series(`${path}-product`, seed * 31 + k, 1).items;
-    if (items.some((u) => u.alkene === it.alkene) || pathOf(it.cation, it.x, path === 'sn1' || path === 'e1', heated) !== path) continue;
-    const cold = fr.mechanism.pathway.cold;
-    const reagent = heated ? it.reagent : path === 'sn2' ? `${it.reagent.slice(0, -1)}, ${cold})` : `${it.reagent} (${cold})`;
-    items.push({ ...it, style: 'pathway', reagent, choices: PATHS.map((r) => ({ reaction: r, text: fr.mechanism.pathway.names[r] })) });
+    const [path, heated] = CASES[(seed + items.length) % CASES.length];
+    const [it] = series(`${path}-pathway`, seed * 31 + k, 1).items;
+    if (items.some((u) => u.alkene === it.alkene) || pathOf(it.cation, it.x, path === 'sn1', heated) !== path) continue;
+    // The conditions as the table's columns write them, in the title: the protic solvent alone; a strong nucleophile in
+    // its aprotic solvent (an SN2's), Δ when heated. Nothing over the arrow, which the path's own drawing wrote.
+    const [nu, solvent] = fr.mechanism.halide.sn2[it.x] ?? [];
+    const reagent = path === 'sn1' ? fr.mechanism.halide.sn1[it.x] : `${nu} (${solvent}${heated ? `, ${fr.mechanism.heat}` : ''})`;
+    for (const doc of [it.given, it.answer.doc]) doc.reactionArrows[0].above = '';
+    items.push({ ...it, style: 'pathway', reagent, heated, choices: PATHS.map((r) => ({ reaction: r, text: fr.mechanism.pathway.names[r] })) });
   }
   return items;
 }
@@ -1206,14 +1214,14 @@ export function series(level, seed, count = 10) {
       // Methyl, ethyl or propyl; methanal, ethanal or propanone.
       const prey = way.prey ? electrophile(way.prey, 1 + ((seed + i) % 3), x) : null;
       /** @type {Draft} */
-      const draft = { d, bent, a, x, short: style === 'product', once, prey, conditions, reaction };
+      const draft = { d, bent, a, x, short: style === 'product' || style === 'pathway', choice: style === 'product', once, prey, conditions, reaction };
       const answer = (way.draw ?? drawPlain)(draft);
       if (!answer) continue;
       const { states: all, steps: arrows } = M.regions(answer.doc);
       const later = arrows.map((_, k) => k + 1), made = arrows.map((s) => s.to);
       // What each style takes away: the curved arrows, what each step makes, the product or the alkene. The arrows
       // given are those that leave a state still drawn: step 1's on one line, each line's on several.
-      const states = { arrows: [], structures: made, complete: made, product: [all.length - 1], reagents: [], substrate: [0] }[style];
+      const states = { arrows: [], structures: made, complete: made, product: [all.length - 1], pathway: [all.length - 1], reagents: [], substrate: [0] }[style];
       const keep = style === 'structures' ? later.filter((s) => !states.includes(arrows[s - 1].from)) : [];
       const given = hide(answer.doc, states, keep);
       // Réactifs: the whole reaction, a « ? » over its arrow.
