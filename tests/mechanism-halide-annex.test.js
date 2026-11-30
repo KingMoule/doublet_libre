@@ -25,7 +25,7 @@ const made = (smiles, nu) => { const out = outcome(drawn(smiles), 'sn2', nu); re
 
 test('SN2: CN⁻ makes a nitrile, HS⁻ a thiol (table 9.2); NH₃ in excess an amine, on a primary carbon (table 12.7)', () => {
   assert.equal(made('CCBr', 'CN'), 'propanenitrile');
-  assert.equal(made('CC(C)Br', 'SH'), 'propane-2-thiol');
+  assert.equal(made('CC(C)CBr', 'SH'), '2-méthylpropane-1-thiol');
   assert.equal(made('CCCl', 'NH3'), 'éthanamine'); // exemple 9.2 a
   assert.equal(made('CBr', 'NH3'), 'méthanamine');
   assert.equal(made('CC(C)Br', 'NH3'), null); // « préférablement primaires » (table 12.7)

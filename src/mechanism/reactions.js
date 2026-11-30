@@ -167,14 +167,14 @@ const cationic = (d, n, at) => n === 3 || (n === 2 && !carbons(d, at).some((id) 
 
 /**
  * A nucleophilic substitution on a halide (9.3): the nucleophile's atoms where X was, then the rest of its chain. Null
- * on another molecule (site), unless its carbon is methyl, primary or secondary for an SN2 (order 2, figure 9.10), a
- * carbocation that stays for an SN1; for I⁻ on an iodide, which changes nothing; and for NH₃ past a primary carbon
- * (« préférablement primaires », table 12.7).
+ * on another molecule (site), unless its carbon is methyl or primary for an SN2 (order 2: a secondary makes an E2 in
+ * the course's table, Compétition SN/E, the SN2 minor; a tertiary is too crowded, figure 9.10), a carbocation that
+ * stays for an SN1; and for I⁻ on an iodide, which changes nothing.
  * @param {M.Doc} d @param {1 | 2} order @param {string} nu a key of NUCLEOPHILES
  * @returns {{doc: M.Doc, c: M.Atom, x: M.Atom, cation: 'methyl' | 'primary' | 'secondary' | 'tertiary'} | null}
  */
 export function displacement(d, order, nu) {
-  const group = NUCLEOPHILES[nu], s = site(d, (n, at) => (order === 2 ? n <= (nu === 'NH3' ? 1 : 2) : cationic(d, n, at)));
+  const group = NUCLEOPHILES[nu], s = site(d, (n, at) => (order === 2 ? n <= 1 : cationic(d, n, at)));
   if (!group || !s || (nu === 'I' && s.x.element === 'I')) return null;
   const doc = structuredClone(d);
   const head = /** @type {M.Atom} */ (M.findAtom(doc, s.x.id));

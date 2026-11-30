@@ -223,7 +223,8 @@ test('each generated E2 and E1 passes its own check, drawn as the app draws: bon
 
 test('E2: a strong base, one step, three arrows (figure 9.17); E1: the carbocation, then the solvent takes a β H (figure 9.23)', () => {
   const e2 = SEEDS.flatMap((s) => series('e2-arrows', s).items), e1 = SEEDS.flatMap((s) => series('e1-arrows', s).items);
-  assert.deepEqual(new Set(e2.map((i) => i.reagent)), new Set(['NaOH (Δ)', 'CH₃CH₂ONa (CH₃CH₂OH, Δ)']));
+  // A strong nucleophile, heated, in a polar aprotic solvent: the course's table (Compétition SN/E).
+  assert.deepEqual(new Set(e2.map((i) => i.reagent)), new Set(['NaOH (DMSO, Δ)', 'CH₃CH₂ONa (DMF, Δ)']));
   assert.deepEqual(new Set(e1.map((i) => i.reagent)), new Set(['H₂O (Δ)', 'CH₃OH (Δ)']));
   // E2 heated on a primary too (the course's table, Compétition SN/E); E1 through a carbocation that stays.
   for (const i of e2) assert.ok(['primary', 'secondary', 'tertiary'].includes(i.cation), i.alkene);

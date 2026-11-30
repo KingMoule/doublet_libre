@@ -30,11 +30,13 @@ test('SN2 and SN1: a halide’s own reactions, under its own heading (chapter 9)
   for (const s of ['C=CBr', 'CCF', 'BrCCBr', 'CC', 'CCO']) for (const r of ['sn2', 'sn1']) assert.equal(outcome(drawn(s), r, 'OH'), null, `${s} ${r}`);
 });
 
-test('SN2: the nucleophile in place of X, on a methyl, primary or secondary carbon (figure 9.6, tables 9.2 and 9.9)', () => {
+test('SN2: the nucleophile in place of X, on a methyl or primary carbon (figure 9.6, tables 9.2 and 9.9; the course’s table)', () => {
   assert.equal(made('CCBr', 'sn2', 'OH'), 'éthanol'); // figure 9.6
   assert.equal(made('CCCI', 'sn2', 'OCH3'), '1-méthoxypropane'); // exercise 9.1 b
   assert.equal(made('CBr', 'sn2', 'OCH2CH3'), 'méthoxyéthane');
-  assert.equal(made('CC(C)Br', 'sn2', 'I'), '2-iodopropane'); // exercise 9.27, reaction 1
+  assert.equal(made('CCCBr', 'sn2', 'I'), '1-iodopropane');
+  // A secondary: E2 in bold in the course's table (Compétition SN/E), SN2 the minor path; exercise 9.27 had an SN2.
+  assert.equal(made('CC(C)Br', 'sn2', 'I'), null);
   assert.equal(made('CCI', 'sn2', 'I'), null); // I⁻ on an iodide: nothing changes
   assert.equal(made('CC(C)(C)Br', 'sn2', 'OH'), null); // tertiary: too crowded (figure 9.10)
 });
@@ -180,10 +182,10 @@ test('each generated SN2 and SN1 passes its own check, drawn as the app draws: b
   }
 });
 
-test('SN2: the nucleophile takes turns, on methyl, primary and secondary halides, in one step (figure 9.8)', () => {
+test('SN2: the nucleophile takes turns, on methyl and primary halides, in one step (figure 9.8)', () => {
   const items = SEEDS.flatMap((s) => series('sn2-arrows', s).items);
   assert.deepEqual(new Set(items.map((i) => i.x)), new Set(['OH', 'OCH3', 'I', 'OCH2CH3', 'CN', 'SH', 'NH3']));
-  assert.ok(items.every((i) => ['methyl', 'primary', 'secondary'].includes(i.cation)));
+  assert.ok(items.every((i) => ['methyl', 'primary'].includes(i.cation)));
   assert.ok(items.every((i) => /^(NaOH \(DMSO\)|CH₃ONa \(DMF\)|NaI \(acétone\)|CH₃CH₂ONa \(DMF\)|NaCN \(DMSO\)|NaSH \(DMF\)|NH₃ \(excès\))$/.test(i.reagent)), items.map((i) => i.reagent).join());
   // NH₃ in two steps, the ammonium ion between them (mechanism-halide-annex.test.js).
   assert.ok(items.every((i) => i.x === 'NH3' || (i.answer.doc.reactionArrows.length === 1 && Object.values(i.answer.roles).join() === 'sn2,leaving')));

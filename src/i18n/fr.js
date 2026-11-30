@@ -497,7 +497,8 @@ export const fr = {
         CN: ['NaCN', 'DMSO'], SH: ['NaSH', 'DMF'], NH3: ['NH₃ (excès)', ''] }),
       sn1: /** @type {Record<string, string>} */ ({ OH: 'H₂O', OCH3: 'CH₃OH', OCH2CH3: 'CH₃CH₂OH' }),
       // An E2's strong base, not crowded, and what is written over the arrow (figure 9.17, exercise 9.21).
-      e2: /** @type {Record<string, [string, string]>} */ ({ OH: ['NaOH', 'Δ'], OCH2CH3: ['CH₃CH₂ONa', 'CH₃CH₂OH, Δ'] }),
+      // In a polar aprotic solvent, heated: the course's table (Compétition SN/E), where figure 9.17 has ethanol.
+      e2: /** @type {Record<string, [string, string]>} */ ({ OH: ['NaOH', 'DMSO, Δ'], OCH2CH3: ['CH₃CH₂ONa', 'DMF, Δ'] }),
       // An SN2's nucleophile or an E2's base, as the solution names it.
       ion: /** @type {Record<string, string>} */ ({ OH: 'HO⁻', OCH3: 'CH₃O⁻', OCH2CH3: 'CH₃CH₂O⁻', I: 'I⁻', CN: 'CN⁻', SH: 'HS⁻', NH3: 'NH₃' }),
     },
