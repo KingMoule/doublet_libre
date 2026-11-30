@@ -305,9 +305,12 @@ test('warned objects get an outline, never in an export', () => {
   const d = sampleSN2();
   assert.equal(count(renderDoc(d, { warnings: ['a3', 'a4', 'ca1', 'ra1'] }).markup, /class="warn"/g), 4);
   assert.equal(count(renderDoc(d, { plain: true }).markup, /class="warn"/g), 0);
-  // What an exercise found right, outlined green (a map's right letters, SPEC): its own class, apart from the red.
-  const both = renderDoc(d, { warnings: ['a4'], good: ['a1', 'a3'] }).markup;
-  assert.deepEqual([count(both, /class="good"/g), count(both, /class="warn"/g)], [2, 1]);
+  // A map's molecules marked (SPEC): a ✓ by a right one, a ✗ by a wrong one, at its top right; nothing circled.
+  const marked = renderDoc(d, { marks: [{ ids: ['a2', 'a3', 'a4'], ok: true }, { ids: ['a5', 'a6', 'a7'], ok: false }] }).markup;
+  assert.deepEqual([count(marked, /class="tick"/g), count(marked, /class="cross"/g), count(marked, /class="warn"/g)], [1, 1, 0]);
+  // The ✓ beside the C–C–Br molecule: right of its Br (x 240), over its top.
+  const [, x, y] = /** @type {RegExpMatchArray} */ (marked.match(/class="tick" d="M([\d.]+) ([\d.]+)/));
+  assert.ok(Number(x) > 240 && Number(y) < 100, `${x}, ${y}`);
 });
 
 test('selecting a curved arrow shows its two handles', () => {

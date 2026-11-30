@@ -157,8 +157,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #canvas .ghost, #canvas .ghost-dot, #canvas .marquee, #canvas .warn { pointer-events: none; }
 #canvas .warn { fill: none; stroke: var(--warn); stroke-width: 1.6; stroke-dasharray: 3 2; }
 #canvas path.warn { stroke-width: 7; stroke-dasharray: none; opacity: 0.35; stroke-linecap: round; }
-/* What an exercise found right (a map's right letters), outlined in the colour of a right answer. */
-#canvas .good { fill: none; stroke: var(--ok); stroke-width: 1.6; pointer-events: none; }
+/* A map's molecule marked as on paper: a ✓ in the colour of a right answer, a ✗ in that of a wrong one. */
+#canvas .tick, #canvas .cross { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#canvas .tick { stroke: var(--ok); }
+#canvas .cross { stroke: var(--danger); }
 .panel .warnings { border-left: 3px solid var(--warn); background: var(--warn-bg); border-radius: 0 6px 6px 0; padding: 0.5rem 0.7rem; display: grid; gap: 0.3rem; }
 .panel .warnings h3 { margin: 0; color: var(--warn); }
 .panel .warnings ul { font-size: 0.85rem; }
