@@ -19,7 +19,7 @@ import { LEVELS as MECHANISM_LEVELS, REACTIONS, series as mechanismSeries, style
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
-import { LEVELS as SYNTHESIS_LEVELS, drawGiven, drawMap, resize, series as synthesisSeries } from './synthesis/generate.js';
+import { LEVELS as SYNTHESIS_LEVELS, drawGiven, drawMap, resize, roomOf, series as synthesisSeries } from './synthesis/generate.js';
 import { answerMap, answerRoute, solution as synthesisSolution } from './synthesis/exercise.js';
 
 /**
@@ -102,7 +102,7 @@ const KINDS = {
       help: it.style === 'pathway' ? MX.helpPathway : it.choices ? MX.helpPick : it.style === 'product' || it.style === 'substrate' ? MX.helpDraw : MX.help, how: /** @type {Record<string, string>} */ (MX.levels)[it.style] }),
   },
   // A synthesis, drawn: a route (it.route), the conditions of each arrow chosen by touching it and each molecule
-  // between two arrows drawn; a map, a casse-tête, each molecule beside its letter. A − for an ion (Charge).
+  // between two arrows drawn; a map, a casse-tête, each letter replaced by its molecule. A − for an ion (Charge).
   synthesis: {
     levels: SYNTHESIS_LEVELS, series: synthesisSeries, link: 'synthese', title: SX.title, seriesOf: SX.seriesOf, clear: MX.restart,
     tools: ['select', 'bond', 'chain', 'ring', 'atom', 'charge', 'erase'],
@@ -371,11 +371,12 @@ export function startEditor(root) {
     const ar = ch / cw;
     // A mechanism to complete is framed whole: the room left to draw in counts, not only what is given,
     // with two bonds more where the student draws (the alkene on the left in Substrat, the product on the right)
-    // for a molecule drawn longer than expected.
+    // for a molecule drawn longer than expected. A map (casse-tête), with the room of each place.
     const it = S.mode === 'exercise' && S.ex?.kind === 'mechanism' ? S.ex.items[S.ex.cur] : null;
+    const map = S.mode === 'exercise' && S.ex?.kind === 'synthesis' && 'spots' in S.ex.items[S.ex.cur] ? S.ex.items[S.ex.cur] : null;
     const answer = it && docBounds(it.answer.doc, layout(it.answer.doc));
     const more = it?.style === 'substrate' ? { l: (answer?.l ?? 0) - 2 * STYLE.bond } : { r: (answer?.r ?? 0) + 2 * STYLE.bond };
-    const [own, whole] = [docBounds(S.doc, S.layout), answer && { ...answer, ...more }];
+    const [own, whole] = [docBounds(S.doc, S.layout), answer ? { ...answer, ...more } : map && roomOf(map)];
     const b = own && whole ? { l: Math.min(own.l, whole.l), t: Math.min(own.t, whole.t), r: Math.max(own.r, whole.r), b: Math.max(own.b, whole.b) } : own ?? whole;
     const minW = 420;
     if (!b) {

@@ -66,7 +66,7 @@ export function answerRoute(item, doc) {
 }
 
 /**
- * A map filled, each letter corrected at its place. A molecule drawn goes to the nearest letter; a letter is right
+ * A map filled, each letter corrected at its place. A molecule drawn goes to the nearest place, its letter erased or not; a letter is right
  * when it has the molecules its arrow gives, two in any order. A wrong letter is named with what is drawn there, its
  * atoms lit; a missing one is told. A wrong letter that is what its arrow gives from the student's own letter before
  * it, itself wrong, says so, unlit: a mistake carried forward, as on paper. Empty with nothing drawn.
