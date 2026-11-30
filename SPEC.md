@@ -243,6 +243,49 @@ Ces deux réactions ont les styles Produit et Réactifs, sans Substrat : plusieu
 - un X (Cl, Br ou I) ;
 - 8 carbones au plus.
 
+### Alcools (chapitre 10)
+
+Le chapitre 10, « Alcools et phénols », section 10.3 : ROH + HX, la déshydratation et l'oxydation. Une famille de plus, en-tête « Alcools » du menu Réaction, après les composés halogénés. Choix de l'enseignant (2026-11-29) : quatre entrées de mécanisme, comme les composés halogénés, et deux réactions globales, comme les oxydations des alcènes. L'aide-mémoire des alcools de l'enseignant l'emportera ; il sera recopié ici dès qu'il arrive.
+
+L'OH est un mauvais groupe partant (10.3.1) : un acide le protone d'abord en ion alkyloxonium (ROH₂⁺), dont l'eau part.
+
+**SN1 des alcools** (figure 10.8) :
+- Substrats : un alcool secondaire ou tertiaire dont le carbocation ne se réarrange pas.
+- Réactifs : HCl, HBr ou HI ; l'état de départ est l'alcool + H₃O⁺ + X⁻ (« ce sont les ions X⁻ et H₃O⁺ qui sont présents »).
+- Trois étapes :
+  - un doublet de l'O vers un H de H₃O⁺, et la liaison O–H vers O → l'ion alkyloxonium + H₂O ;
+  - la liaison C–O vers O (étape lente) → le carbocation + H₂O ;
+  - un doublet de X⁻ vers C⁺ → R–X.
+
+**SN2 des alcools** (figure 10.9) :
+- Substrats : un alcool primaire ou le méthanol.
+- Avec HBr ou HI, deux étapes : la protonation, puis X⁻ attaque le carbone pendant que la liaison C–O part vers O → R–X + H₂O.
+- Avec HCl, il faut ZnCl₂ (test de Lucas) : un doublet de l'O vers Zn, puis Cl⁻ attaque le carbone. Les étapes exactes suivent la figure 10.9 ; Zn s'ajoute aux éléments de l'app.
+
+**E1 des alcools** (figure 10.13) :
+- Substrats : ceux de la SN1, avec un H β.
+- Conditions : « H₂SO₄ dilué, Δ ».
+- Trois étapes : la protonation par H₃O⁺ ; le départ de l'eau (étape lente) ; H₂O arrache un H β et la liaison C–H devient π → l'alcène + H₃O⁺, l'acide régénéré.
+- Règle de Zaïtsev, isomère E, comme l'E1 des composés halogénés.
+
+**E2 des alcools** (figure 10.14) :
+- Substrats : un alcool primaire avec un H β.
+- Conditions : « H₂SO₄ conc., 180 °C ».
+- Deux étapes : un doublet de l'O vers le H de H₂SO₄, dessiné en entier → l'ion alkyloxonium + HSO₄⁻ ; puis H₂O arrache le H β, la liaison C–H devient π et la liaison C–O part vers O → l'alcène + H₃O⁺.
+- Un primaire n'a qu'un carbone β, et son =CH₂ n'a ni E ni Z : il n'y a rien à choisir au style Produit, que l'E2 des alcools n'a donc pas. Son Progressif : 3 Flèches, 3 Structures, 4 Complet.
+
+**Oxydation douce et oxydation forte** (figures 10.17 à 10.20), en réactions globales :
+- douce, « PCC, CH₂Cl₂ » ou « 1) DMSO, (COCl)₂ 2) Et₃N, CH₂Cl₂, −60 °C » (Swern) : un alcool primaire donne l'aldéhyde, un secondaire la cétone ;
+- forte, « CrO₃, H₂SO₄, acétone » (réactif de Jones), « KMnO₄ conc., H₃O⁺, Δ » ou « K₂Cr₂O₇, H₂SO₄, H₂O » : un primaire donne l'acide, un secondaire la cétone ;
+- un tertiaire ne s'oxyde pas : aucun H sur le carbone de l'OH.
+- L'oxydant change d'un numéro à l'autre. Styles Produit, Réactifs et Substrat (un seul alcool donne chaque produit). Au style Produit, un numéro sur trois au plus vient d'un secondaire (la même cétone quel que soit l'oxydant) ; les autres sont des primaires, où l'oxydant décide entre l'aldéhyde et l'acide.
+
+**Retours et solution** : les rôles du chapitre 9 servent aussi ; leurs messages nomment l'eau qui part au lieu de l'halogène, et le carbone lié à l'oxygène. Rôles nouveaux : la protonation de l'OH par H₃O⁺ ou H₂SO₄, et la flèche de l'O vers Zn. La solution dit les étapes, puis la racémisation (SN1), l'inversion de Walden et le test de Lucas (SN2), la règle de Zaïtsev (E1), l'éther symétrique formé à côté (E2, figure 10.15).
+
+**Les alcools** viennent d'une petite recette du générateur de nomenclature, hors de ses niveaux : une chaîne de 1 à 6 carbones ou un cycle de 5 ou 6, jusqu'à deux méthyles, un OH.
+
+**Hors de portée** : SOCl₂, PBr₃ et PI₃ (10.3.3) ; la formation des ions alcoolate (10.2.2) ; les phénols (10.4, qui reposent sur le chapitre 8) ; les réarrangements de carbocation (Complément d'info) ; la stéréo, dite dans la solution seulement.
+
 **Aide-mémoire de l'examen** : deux schémas que l'enseignant donne aux étudiants, « Schéma Alcènes » et « Schéma Alcynes » (reçus le 2026-11-29). Ils l'emportent sur le manuel (CLAUDE.md). Sans flèches courbes, ils donnent le substrat, les conditions, les produits et quelques mots clés ; un astérisque marque certaines réactions.
 
 | Alcènes | Conditions | Produit |
@@ -369,3 +412,7 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 23 | E2 et E1 : règle de Zaïtsev, l'isomère E (règles CIP), leur Progressif 2/2/2/4 | Les figures 9.17, 9.21, 9.23 et 9.24 construites à la main ; chaque numéro Produit offre deux alcènes ou E et Z ; le minoritaire et l'isomère Z avec leur retour (tests) ; dans l'app, une E2 et une E1 faites aux flèches, chaque flèche oubliée avec son retour, et la solution d'un numéro Produit | faite |
 | 24 | Substitution ou élimination ? : la voie à choisir (tableau 9.11, `pathOf`), puis le produit à dessiner, style Voie et produit | Le tableau éprouvé sur les figures 9.26 à 9.28 et l'exercice 9.27 ; chaque numéro a ses quatre choix, dont le bon selon le tableau ; dans l'app, un mauvais choix avec sa raison, puis le bon choix et le produit qui manque, et les boutons sur un téléphone | faite |
 | 25 | Réactions globales des composés halogénés : déshydrohalogénation double, réactifs de Grignard | Chaque produit construit d'après sa figure (9.29, 9.35, tableau 9.12, exercice 9.30) ; dans l'app, des conditions fausses avec leur retour, les bonnes, et la solution d'un Grignard | faite |
+| 26 | Alcools, SN1 (HCl, HBr, HI) : famille et en-tête du menu Réaction, recette d'alcools, l'OH comme groupe partant | La figure 10.8 construite à la main, chaque oubli avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, une SN1 faite aux flèches | à faire |
+| 27 | Alcools, SN2 (HBr, HI ; HCl avec ZnCl₂) | La figure 10.9 construite à la main, Zn dessiné et accepté par les avertissements ; dans l'app, la flèche vers Zn | à faire |
+| 28 | Alcools, E1 (H₂SO₄ dilué) et E2 (H₂SO₄ conc.) | Les figures 10.13 et 10.14 construites à la main, H₂SO₄ dessiné ; Zaïtsev et l'isomère E ; dans l'app, la flèche de l'eau vers le H β et la flèche concertée | à faire |
+| 29 | Alcools, oxydation douce et forte | Les produits des figures 10.18 et 10.19 ; chaque numéro Produit d'un primaire offre le choix ; dans l'app, PCC et Jones sur un primaire, chacun avec le retour de l'autre | à faire |
