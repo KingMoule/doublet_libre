@@ -41,6 +41,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - Un nouveau générateur se lit avant de se valider : imprimer deux ou trois séries et les relire en chimiste. Les tests ne voient pas une réaction juste selon la règle mais absurde (un cyclohexyne, une chloration à 53 % prise pour une étape de synthèse).
 - Un style qui exerce un choix (le produit majoritaire, les conditions, le substrat) a un test du générateur qui vérifie que chaque numéro de ce style offre bien ce choix : un numéro sans choix (un alcane à un seul produit) ne se voit sinon qu'en parcourant la série.
 - Ce qu'on ajoute à une flèche (texte, dessin) se vérifie aussi au style Réactifs, qui efface les conditions de la solution pour faire son dessin donné : un ajout oublié y souffle la réponse.
+- Une action qui touche une partie de l'exercice (une lettre, une étape) dit si elle fixe le résultat de la question ; par défaut, seule l'action sur tout l'exercice le fixe.
 - Un tracé calculé (pièce penchée, coudée) garde son calcul en commentaire à côté, pour qu'on puisse le refaire.
 - Travailler sur une branche, puis ouvrir une PR vers `main`. Messages de commit courts, en français.
 - Partir de `main` seulement après avoir vu la PR précédente fusionnée (`gh pr view N --json state` doit dire `MERGED`). Ne pas l'enchaîner avec `&&` : `gh pr view` réussit aussi quand la PR est encore ouverte.
