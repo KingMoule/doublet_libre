@@ -3,7 +3,7 @@ import * as M from '../model.js';
 import { fr } from '../i18n/fr.js';
 import { sameMolecule, toGraph } from '../naming/graph.js';
 import { label, parts } from '../mechanism/check.js';
-import { NET, acetylide, extension, familyOf, outcome, substitution } from '../mechanism/reactions.js';
+import { NET, acetylide, extension, familyOf, outcome, substitution, untangle } from '../mechanism/reactions.js';
 import { REACTIONS, electrophile, waysOf, written } from '../mechanism/generate.js';
 
 /**
@@ -81,7 +81,11 @@ export function act(d, step) {
 /** What a step makes of a molecule, or null. @param {M.Doc} d @param {Step} step */
 export const apply = (d, step) => act(d, step)?.docs ?? null;
 
-/** The different organic molecules of a drawing, each alone in its own. @param {M.Doc} d */
+/**
+ * The different organic molecules of a drawing, each alone in its own, untangled: a route hangs each step's groups on
+ * the drawing the step before left (reactions.js untangle).
+ * @param {M.Doc} d
+ */
 function molecules(d) {
   /** @type {{ids: string[], g: import('../naming/graph.js').Graph}[]} */
   const kept = [];
@@ -89,7 +93,7 @@ function molecules(d) {
     if (p.g.atoms.length <= 3 && ['CO₂', 'H₂O'].includes(label(p.g))) continue;
     if (!kept.some((k) => sameMolecule(k.g, p.g))) kept.push(p);
   }
-  return kept.map(({ ids }) => M.extract(d, new Set(ids)));
+  return kept.map(({ ids }) => untangle(M.extract(d, new Set(ids))));
 }
 
 /** What tells molecules apart at a glance: their atoms and bonds counted. @param {import('../naming/graph.js').Graph} g */

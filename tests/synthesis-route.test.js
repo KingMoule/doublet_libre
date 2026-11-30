@@ -140,6 +140,43 @@ test('every molecule of a route is drawn as its bonds want: an sp carbon in line
   assert.ok(reduced > 0);
 });
 
+/**
+ * What makes a molecule's drawing unreadable: two of its atoms closer than 3/4 of a bond, or two of its bonds that
+ * share no atom crossing each other. The first found, or ''.
+ * @param {M.Doc} d
+ */
+function tangle(d) {
+  const at = (/** @type {string} */ id) => /** @type {M.Atom} */ (M.findAtom(d, id));
+  const close = d.atoms.find((p, i) => d.atoms.slice(i + 1).some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 30));
+  if (close) return `${close.id} sur un autre atome`;
+  /** The side of the line p → q that r is on. @param {M.Atom} p @param {M.Atom} q @param {M.Atom} r */
+  const side = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+  for (const [i, x] of d.bonds.entries()) for (const y of d.bonds.slice(i + 1)) {
+    if ([x.a, x.b].includes(y.a) || [x.a, x.b].includes(y.b)) continue;
+    const [a, b, c, e] = [x.a, x.b, y.a, y.b].map(at);
+    if (side(a, b, c) * side(a, b, e) < 0 && side(c, e, a) * side(c, e, b) < 0) return `${x.id} croise ${y.id}`;
+  }
+  return '';
+}
+
+test('no molecule of a route or a map has an atom on another, or a bond across another (the reported 4-méthylhex-1-yne)', async () => {
+  const { alkynes } = await import('../src/mechanism/alkynes.js');
+  const { STEPS, apply } = await import('../src/synthesis/steps.js');
+  const { nameOf } = await import('../src/synthesis/generate.js');
+  // The molecule of the report: 4-méthylhex-1-yne drawn straight, then Br₂ in excess.
+  const start = alkynes(1, 10)[0];
+  assert.equal(start.name, '4-méthylhex-1-yne');
+  const [bromide] = /** @type {M.Doc[]} */ (apply(start.doc, /** @type {any} */ (STEPS.find((s) => s.text === 'Br₂ (2 éq.), CH₂Cl₂'))));
+  assert.deepEqual([nameOf(bromide), tangle(bromide)], ['1,1,2,2-tétrabromo-4-méthylhexane', '']);
+  // Every molecule of the routes and the maps of seeds 1 to 8.
+  const bad = [];
+  for (let seed = 1; seed <= 8; seed++) {
+    for (const it of series('route', seed).items) for (const d of [it.start, it.target, ...it.route.flatMap((m) => m.docs)]) if (tangle(d)) bad.push(`route ${seed}, ${it.from} → ${it.to} : ${nameOf(d)}, ${tangle(d)}`);
+    for (const it of series('puzzle', seed).items) for (const d of [it.start, ...it.spots.flatMap((s) => s.move.docs)]) if (tangle(d)) bad.push(`carte ${seed}, ${it.from} : ${nameOf(d)}, ${tangle(d)}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
 test('a route drawn: what is given, the replay with what is left to find, the solution; a valid drawing each time', () => {
   const it = item('C#C', 'CCCC');
   /** The conditions over each arrow, and the molecules. @param {M.Doc} d */
