@@ -238,16 +238,24 @@ export function arrowAt(k) {
 export const cellAt = (k) => (k === 0 ? { x: CELL / 2, y: 0 } : { x: arrowAt(k).x2 + GAP + CELL / 2, y: arrowAt(k).y });
 
 /**
- * A route on its grid: the start in cell 0, then for each step its arrow, with its conditions (« ? » for none), and
- * what is in its cell: molecules side by side, or nothing. An acetylide ion with the lone pair of its C⁻.
- * @param {M.Doc} start @param {{over?: string[], docs: M.Doc[]}[]} steps
+ * Where a partner is drawn over arrow k (SPEC, Le partenaire dessiné): 60 over its middle, clear of the conditions
+ * under it and of the line before, 240 up. @param {number} k
+ */
+export const topAt = (k) => ({ x: (arrowAt(k).x1 + arrowAt(k).x2) / 2, y: arrowAt(k).y - 60 });
+
+/**
+ * A route on its grid: the start in cell 0, then for each step its arrow, with its conditions (« ? » for none), its
+ * partner over it, and what is in its cell: molecules side by side, or nothing. An acetylide ion with the lone pair
+ * of its C⁻.
+ * @param {M.Doc} start @param {{over?: string[], partner?: M.Doc, docs: M.Doc[]}[]} steps
  */
 function drawSteps(start, steps) {
   const doc = M.emptyDoc();
   centred(doc, [start], cellAt(0));
-  steps.forEach(({ over, docs }, k) => {
+  steps.forEach(({ over, partner, docs }, k) => {
     const at = arrowAt(k + 1);
     M.addReactionArrow(doc, { x1: at.x1, y1: at.y, x2: at.x2, y2: at.y, kind: 'forward', above: over?.[0] ?? '?', below: over?.[1] ?? '' });
+    if (partner) centred(doc, [partner], topAt(k + 1));
     if (docs.length) centred(doc, docs, cellAt(k + 1));
   });
   return doc;
@@ -260,16 +268,25 @@ function drawSteps(start, steps) {
  */
 export const drawGiven = (item, n) => drawSteps(item.start, [...Array.from({ length: n - 1 }, () => ({ docs: [] })), { docs: [item.target] }]);
 
-/** A route drawn whole, on the same grid: its solution. @param {M.Doc} start @param {Move[]} moves */
-export const drawRoute = (start, moves) => drawSteps(start, moves.map((m) => ({ over: m.step.over, docs: m.docs })));
+/**
+ * A route drawn whole, on the same grid: its solution. A step that names its partner (bromoéthane) is drawn as the
+ * student makes it: the step of a drawn partner, its partner over the arrow.
+ * @param {M.Doc} start @param {Move[]} moves
+ */
+export const drawRoute = (start, moves) => drawSteps(start, moves.map((m) => {
+  const drawn = m.way.partner && STEPS.find((s) => s.drawn && s.ways[0].reaction === m.way.reaction);
+  return { over: (drawn || m.step).over, partner: m.way.partner, docs: m.docs };
+}));
 
 /**
- * The molecules of a route's drawing, each with its cell: the nearest of 0 to n from the middle of its atoms. Those
- * of cell 0 and of cell n are the start and the target; the others, the student's.
+ * The molecules of a route's drawing, each with its place: the nearest from the middle of its atoms, a cell (0 to n)
+ * or the top of an arrow (1 to n, top). Those of cell 0 and of cell n are the start and the target; the others, the
+ * student's.
  * @param {M.Doc} doc @param {number} n its arrows
- * @returns {{ids: string[], cell: number}[]}
+ * @returns {{ids: string[], cell: number, top: boolean}[]}
  */
 export function inCells(doc, n) {
+  const places = [...Array.from({ length: n + 1 }, (_, k) => ({ ...cellAt(k), cell: k, top: false })), ...Array.from({ length: n }, (_, k) => ({ ...topAt(k + 1), cell: k + 1, top: true }))];
   const out = [];
   const seen = new Set();
   for (const t of doc.atoms) {
@@ -278,22 +295,22 @@ export function inCells(doc, n) {
     ids.forEach((id) => seen.add(id));
     const atoms = ids.map((id) => /** @type {M.Atom} */ (M.findAtom(doc, id)));
     const x = atoms.reduce((s, a) => s + a.x, 0) / atoms.length, y = atoms.reduce((s, a) => s + a.y, 0) / atoms.length;
-    const far = Array.from({ length: n + 1 }, (_, k) => Math.hypot(cellAt(k).x - x, cellAt(k).y - y));
-    out.push({ ids, cell: far.indexOf(Math.min(...far)) });
+    const far = places.map((p) => Math.hypot(p.x - x, p.y - y)), { cell, top } = places[far.indexOf(Math.min(...far))];
+    out.push({ ids, cell, top });
   }
   return out;
 }
 
 /**
  * A student's route with n arrows: the drawing given anew, the conditions already chosen arrow by arrow, and every
- * molecule the student drew where it was, but those of a cell taken away. Only the target moves (« + Étape »,
- * « − Étape »).
+ * molecule the student drew where it was, but those of a cell or an arrow taken away. Only the target moves
+ * (« + Étape », « − Étape »).
  * @param {RouteItem} item @param {M.Doc} doc @param {number} n
  */
 export function resize(item, doc, n) {
   const next = drawGiven(item, n), before = doc.reactionArrows.length;
   doc.reactionArrows.slice(0, n).forEach((a, k) => Object.assign(next.reactionArrows[k], { above: a.above, below: a.below }));
-  for (const { ids, cell } of inCells(doc, before)) if (cell > 0 && cell < Math.min(n, before)) M.paste(next, M.extract(doc, new Set(ids)), 0, 0);
+  for (const { ids, cell, top } of inCells(doc, before)) if (top ? cell <= Math.min(n, before) : cell > 0 && cell < Math.min(n, before)) M.paste(next, M.extract(doc, new Set(ids)), 0, 0);
   return next;
 }
 

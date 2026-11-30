@@ -126,7 +126,8 @@ const KINDS = {
  * The conditions an arrow of a route chooses from, under the heading of each family they act on (an ion's: the
  * alkynes): HBr is found under the alkenes and under the alcohols.
  */
-const STEP_OPTIONS = Object.entries(MX.families).flatMap(([family, heading]) => STEPS.filter((s) => s.ways.some((w) => (w.family === 'ion' ? 'alkyne' : w.family) === family))
+// No partner named (bromoéthane, propanone): the steps of a partner drawn over the arrow instead (SPEC, Le partenaire dessiné).
+const STEP_OPTIONS = Object.entries(MX.families).flatMap(([family, heading]) => STEPS.filter((s) => !s.ways.every((w) => w.partner) && s.ways.some((w) => (w.family === 'ion' ? 'alkyne' : w.family) === family))
   .map((s) => /** @type {[string, string, string]} */ ([s.text, s.text, heading])));
 /** The conditions written over and under an arrow of a route, as a step: none for « ? ». @param {M.ReactionArrow} a */
 const stepOn = (a) => STEPS.find((s) => s.over[0] === a.above && s.over[1] === a.below);
@@ -1473,7 +1474,7 @@ export function startEditor(root) {
     const arrows = it.route && !ex.showSol ? S.doc.reactionArrows : [];
     const k = S.selection?.kind === 'rxn' ? arrows.findIndex((a) => a.id === S.selection?.id) : -1;
     const steps = !arrows.length ? '' : `${k < 0 ? `<p class="muted small">${SX.touch}</p>` : `<label for="ex-arrow">${SX.arrowLabel(k + 1)}</label>
-      <select id="ex-arrow" data-arrow="${arrows[k].id}"><option value="">${SX.choose}</option>${menuOptions({ id: '', label: '', value: stepOn(arrows[k])?.text ?? '', options: STEP_OPTIONS })}</select>`}
+      <select id="ex-arrow" data-arrow="${arrows[k].id}"><option value="">${SX.choose}</option>${menuOptions({ id: '', label: '', value: stepOn(arrows[k])?.text ?? '', options: STEP_OPTIONS })}</select>${stepOn(arrows[k])?.drawn ? `<p class="muted small">${SX.drawPartner}</p>` : ''}`}
       <div class="row"><button type="button" data-ex="add-step" title="${SX.addStepTitle}" aria-label="${SX.addStepTitle}"${arrows.length >= MOST_STEPS ? ' disabled' : ''}>${SX.addStep}</button><button type="button" data-ex="drop-step" title="${SX.dropStepTitle}" aria-label="${SX.dropStepTitle}"${arrows.length <= 1 ? ' disabled' : ''}>${SX.dropStep}</button></div>`;
     h += K.typed(it)
       ? `<p>${X.nameIt}</p><label for="ex-answer">${X.answer}</label>
