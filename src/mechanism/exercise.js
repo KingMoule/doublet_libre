@@ -36,8 +36,9 @@ export function answerPathway(item, doc, picked) {
  * @param {Item} item @param {string} picked a reaction of the table @returns {Answer}
  */
 export function answerReagents(item, picked) {
-  // The item's own reaction with what it takes (a Grignard reagent's electrophile); the others as the table has them.
-  const d = item.substrate, own = item.x || undefined, out = outcome(d, picked, picked === item.reaction ? own : undefined), mine = outcome(d, item.reaction, own);
+  // Each choice with what it takes, as its text writes it (a Grignard reagent's electrophile, a decoy's nucleophile).
+  const d = item.substrate, x = item.choices?.find((c) => c.reaction === picked)?.x || undefined;
+  const out = outcome(d, picked, x), mine = outcome(d, item.reaction, item.x || undefined);
   if (out && mine && sameProducts(mine, out, fixes(d, item.reaction))) return { verdict: 'right', title: fr.exercise.right, lines: [], ids: [] };
   return { verdict: 'wrong', title: X.wrong, lines: [X.findings.otherConditions({ names: out ? zE(d, picked) + named(out) : '' })], ids: [] };
 }

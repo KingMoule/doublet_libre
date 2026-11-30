@@ -228,6 +228,7 @@ Ont leur retour : un alcène minoritaire (Zaïtsev), l'isomère Z, et un H arrac
 Ces deux réactions ont les styles Produit et Réactifs, sans Substrat : plusieurs substrats y donnent le même produit (un géminal et un vicinal ; Cl, Br ou I).
 - En Réactifs, les leurres sont les autres réactions de la famille qui ont des conditions à écrire (les quatre voies, la déshydrohalogénation double, le Grignard), pas la Voie.
 - L'électrophile du Grignard change d'un numéro à l'autre : il est écrit dans les conditions, et la correction de ses Réactifs le prend en compte.
+- Un leurre prend aussi son propre nucléophile, solvant ou électrophile, qui change d'un numéro à l'autre (« NaI, acétone », « CH₃OH, Δ ») : son retour nomme ce qu'il donnerait (« Avec ces conditions, on obtiendrait : pentan-2-ol »).
 - Un géminal qui pourrait perdre ses H de deux côtés donne l'alcyne interne (2,2-dibromobutane → but-2-yne, exercice 9.30 b) ; quand les deux côtés donnent deux alcynes internes différents, il est écarté.
 
 **Le nommeur** apprend les nitriles, les thiols et les amines (annexe C, en ligne), pour ces produits seulement : aucun niveau de nomenclature ne s'ajoute.
