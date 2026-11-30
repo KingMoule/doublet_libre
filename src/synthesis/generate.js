@@ -297,12 +297,19 @@ export function resize(item, doc, n) {
   return next;
 }
 
-// A map's grid: a column every 330, a row every 200; an arrow leaves 90 beside a place's middle, or 55 under it,
-// which is the room a molecule of 6 carbons takes.
-const DX = 330, DY = 200, BESIDE = 90, UNDER = 55;
+// A map's grid: a place of 260 × 160 between its arrows, a route's cell, the room 90 % of the molecules of the maps
+// take (seeds 1 to 40); an arrow leaves 130 beside a place's middle, 80 under it. Arrows of 150 across and 90 down,
+// as before: a column every 130 + 150 + 130 = 410, a row every 80 + 90 + 80 = 250.
+const DX = 410, DY = 250, BESIDE = 130, UNDER = 80;
 
 /** Where a spot of a map is drawn: the middle of its place; the start at 0, 0. @param {{col: number, row: number}} spot */
 export const anchorOf = (spot) => ({ x: spot.col * DX, y: spot.row * DY });
+
+/** The room a map leaves to draw in: its places, the start's among them. @param {MapItem} item */
+export function roomOf(item) {
+  const at = [{ x: 0, y: 0 }, ...item.spots.map(anchorOf)], xs = at.map((p) => p.x), ys = at.map((p) => p.y);
+  return { l: Math.min(...xs) - BESIDE, t: Math.min(...ys) - UNDER, r: Math.max(...xs) + BESIDE, b: Math.max(...ys) + UNDER };
+}
 
 /**
  * A map drawn: the start, each arrow with its conditions, each letter at its place; filled (the solution), each

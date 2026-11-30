@@ -31,7 +31,7 @@ const teacher = () => /** @type {NonNullable<ReturnType<typeof mapOf>>} */ (mapO
 ]));
 const RIGHT = { A: [propynide()], B: ['CC#CC'], C: ['CCC(=O)C'], D: ['CC(Br)(Br)C(Br)Br'], E: ['CC=C'], F: ['CC(Br)C'], 'G + H': ['CC=O', 'C=O'] };
 /**
- * A map as a student filled it: each molecule drawn beside its letter, a little off its place.
+ * A map as a student filled it: each molecule drawn a little off its place, its letter left.
  * @param {NonNullable<ReturnType<typeof mapOf>>} item @param {Record<string, (string | M.Doc)[]>} answers by letters
  */
 function filled(item, answers) {
@@ -78,6 +78,16 @@ test('a map filled: right when each letter has its molecule, in any order for tw
   assert.equal(answerMap(item, filled(item, { ...RIGHT, E: [withH] })).verdict, 'right');
   // Nothing drawn yet.
   assert.deepEqual([answerMap(item, drawMap(item)).verdict, answerMap(item, drawMap(item)).title], ['empty', S.drawLetters]);
+});
+
+test('each letter replaced, as on paper: erased, its molecule drawn at its place, two side by side for G + H', () => {
+  const item = teacher(), doc = drawMap(item);
+  for (const t of [...doc.texts]) M.removeText(doc, t.id);
+  for (const spot of item.spots) RIGHT[spot.letters].forEach((m, k, all) => {
+    const mol = typeof m === 'string' ? drawn(m) : m, w = Math.max(...mol.atoms.map((t) => t.x));
+    M.paste(doc, mol, anchorOf(spot).x - w / 2 + 120 * (k - (all.length - 1) / 2), anchorOf(spot).y);
+  });
+  assert.deepEqual(answerMap(item, doc).verdict, 'right');
 });
 
 test('a map with mistakes: a wrong letter named and lit, a missing one, one molecule where two are expected', () => {
@@ -140,14 +150,27 @@ test('a series of maps: five, of 5 to 8 letters, each with a branch, no molecule
   }
 });
 
+/** Whether a drawing has an atom nearer than 16 to an arrow's line. @param {M.Doc} doc */
+function against(doc) {
+  return doc.reactionArrows.some((a) => doc.atoms.some((p) => {
+    const dx = a.x2 - a.x1, dy = a.y2 - a.y1, t = Math.max(0, Math.min(1, ((p.x - a.x1) * dx + (p.y - a.y1) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(p.x - a.x1 - t * dx, p.y - a.y1 - t * dy) < 16;
+  }));
+}
+
 test('seeds 1 to 40: no series of maps crashes, and a series comes fast', () => {
   const t0 = Date.now();
+  let crowded = 0;
   for (let seed = 1; seed <= 40; seed++) {
     const { items } = series('puzzle', seed);
     assert.equal(items.length, 5, `seed ${seed}`);
     // Every molecule of a map has a name: a line of the solution, or of a wrong letter, says it.
     for (const item of items) for (const spot of item.spots) assert.ok(spot.move.docs.every((d) => label(toGraph(d))), `seed ${seed}, ${item.from}: ${spot.letters}`);
+    crowded += items.filter((item) => against(solution(item).doc)).length;
   }
   const each = (Date.now() - t0) / 40;
   assert.ok(each < 1500, `${Math.round(each)} ms a series`);
+  // A place leaves the room 90 % of the molecules take (SPEC): fewer than one solution in ten has a molecule against
+  // an arrow, the widest two side by side mostly.
+  assert.ok(crowded < 20, `${crowded} of 200 solutions with a molecule against an arrow`);
 });

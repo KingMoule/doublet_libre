@@ -983,7 +983,7 @@ export const fr = {
     /** @param {string} text its conditions @param {string} reaction @param {string} names */
     step: (text, reaction, names) => `${reaction} : ${text} → ${names}.`,
     // A map (a casse-tête): each letter corrected at its place.
-    drawLetters: 'Dessinez chaque molécule à côté de sa lettre.',
+    drawLetters: 'Remplacez chaque lettre par sa molécule.',
     /** @param {string} letters */
     missing: (letters) => `Il manque ${letters}.`,
     /** @param {string} letters @param {string} names what is drawn there, when it has a name */
@@ -1013,7 +1013,8 @@ export const fr = {
     /** @param {number} n how long the shortest route is, as the recap says it */ steps: (n) => `${n} étapes`,
     // A map (a casse-tête): what it starts from, what to do, and how the recap says it.
     /** @param {string} from */ mapTarget: (from) => `Carte de réactions : ${from}`,
-    mapPrompt: 'Dessinez la molécule de chaque lettre, à côté de sa lettre.',
+    // As on paper: the letter is where its molecule goes (SPEC, Casse-tête).
+    mapPrompt: 'Remplacez chaque lettre par sa molécule : effacez-la avec la Gomme, puis dessinez à sa place. Deux lettres jointes par un + : deux molécules côte à côte.',
     mapHelp: 'Chaque flèche porte ses conditions. Dessinez avec les outils Chaîne, Cycle, Liaison et Atome ; le − d’un ion se pose avec l’outil Charge, réglé sur − dans sa petite fenêtre. Vérifier corrige toutes les lettres.',
     /** @param {number} n */ letters: (n) => `${n} lettres`,
   },
