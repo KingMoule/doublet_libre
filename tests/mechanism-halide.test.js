@@ -182,10 +182,11 @@ test('each generated SN2 and SN1 passes its own check, drawn as the app draws: b
 
 test('SN2: the nucleophile takes turns, on methyl, primary and secondary halides, in one step (figure 9.8)', () => {
   const items = SEEDS.flatMap((s) => series('sn2-arrows', s).items);
-  assert.deepEqual(new Set(items.map((i) => i.x)), new Set(['OH', 'OCH3', 'I', 'OCH2CH3']));
+  assert.deepEqual(new Set(items.map((i) => i.x)), new Set(['OH', 'OCH3', 'I', 'OCH2CH3', 'CN', 'SH', 'NH3']));
   assert.ok(items.every((i) => ['methyl', 'primary', 'secondary'].includes(i.cation)));
-  assert.ok(items.every((i) => /^(NaOH \(DMSO\)|CH₃ONa \(DMF\)|NaI \(acétone\)|CH₃CH₂ONa \(DMF\))$/.test(i.reagent)), items.map((i) => i.reagent).join());
-  assert.ok(items.every((i) => i.answer.doc.reactionArrows.length === 1 && Object.values(i.answer.roles).join() === 'sn2,leaving'));
+  assert.ok(items.every((i) => /^(NaOH \(DMSO\)|CH₃ONa \(DMF\)|NaI \(acétone\)|CH₃CH₂ONa \(DMF\)|NaCN \(DMSO\)|NaSH \(DMF\)|NH₃ \(excès\))$/.test(i.reagent)), items.map((i) => i.reagent).join());
+  // NH₃ in two steps, the ammonium ion between them (mechanism-halide-annex.test.js).
+  assert.ok(items.every((i) => i.x === 'NH3' || (i.answer.doc.reactionArrows.length === 1 && Object.values(i.answer.roles).join() === 'sn2,leaving')));
   // I⁻ never on an iodide.
   assert.ok(items.every((i) => i.x !== 'I' || !i.substrate.atoms.some((t) => t.element === 'I')));
 });

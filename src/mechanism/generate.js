@@ -82,7 +82,8 @@ const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
   // The nucleophile takes turns (tables 9.2 and 9.9), its solvent written with it; an SN1's is the solvent itself
   // (solvolysis, figure 9.11). Each reaction keeps its own carbons (reactions.js displacement).
   // Their conditions, written with what they take, are what a Réactifs item offers among its decoys (choose).
-  sn2: { x: (k) => ['OH', 'OCH3', 'I', 'OCH2CH3'][k % 4], draw: drawSN2, reagent: ({ x }) => { const [reagent, solvent] = fr.mechanism.halide.sn2[x]; return `${reagent} (${solvent})`; }, conditions: (x) => fr.mechanism.halide.sn2[x] },
+  // CN⁻, HS⁻ (table 9.2) and NH₃ in excess (table 12.7, no solvent written) too.
+  sn2: { x: (k) => ['OH', 'OCH3', 'I', 'OCH2CH3', 'CN', 'SH', 'NH3'][k % 7], draw: drawSN2, reagent: ({ x }) => { const [reagent, solvent] = fr.mechanism.halide.sn2[x]; return solvent ? `${reagent} (${solvent})` : reagent; }, conditions: (x) => fr.mechanism.halide.sn2[x] },
   sn1: { x: (k) => ['OH', 'OCH3', 'OH', 'OCH2CH3'][k % 4], draw: drawSN1, conditions: (x) => [fr.mechanism.halide.sn1[x]] },
   // A strong base that is not crowded (Zaïtsev; Hofmann is told in the solution), heated; an E1's solvent, heated.
   e2: { x: (k) => ['OH', 'OCH2CH3'][k % 2], draw: drawE2, reagent: ({ x }) => { const [reagent, over] = fr.mechanism.halide.e2[x]; return `${reagent} (${over})`; }, conditions: (x) => fr.mechanism.halide.e2[x], progressive: CHOOSING },
@@ -108,7 +109,7 @@ export const LEVELS = REACTIONS.flatMap((r) => stylesOf(r).map((s) => `${r}-${s}
 const PROGRESSIVE = /** @type {Style[]} */ (['arrows', 'arrows', 'arrows', 'structures', 'structures', 'structures', 'complete', 'complete', 'product', 'product']);
 const PLAIN_PROGRESSIVE = /** @type {Style[]} */ ([...Array(4).fill('product'), ...Array(3).fill('reagents'), ...Array(3).fill('substrate')]);
 // The lone pairs of a neutral atom of a product, as a mechanism draws them; a carbanion's C⁻ has one.
-const PAIRS = /** @type {Record<string, number>} */ ({ C: 0, N: 1, O: 2, F: 3, Cl: 3, Br: 3, I: 3 });
+const PAIRS = /** @type {Record<string, number>} */ ({ C: 0, N: 1, O: 2, S: 2, F: 3, Cl: 3, Br: 3, I: 3 });
 const L = 40;
 const GAP = 30; // between a molecule and a + or a reaction arrow
 const ARROW = 70;
@@ -247,12 +248,14 @@ function pen(d, a) {
     /**
      * Any molecule of a drawing (the ids of its atoms) at the current place, turned as the alkene is: a product
      * drawn where reactions.js put it, with the lone pairs of its O and X as a mechanism draws them (pairs). A lone
-     * O is H₂O, whose label reaches left. Returns the new atoms and bonds by their ids in src.
+     * O or S is H₂O or HS⁻, whose label reaches left; a lone N is NH₃ or NH₄⁺, whose label reaches right (as
+     * nitrogen()). Returns the new atoms and bonds by their ids in src.
      * @param {M.Doc} src @param {string[]} [ids] all its atoms by default @param {boolean} [pairs]
      */
     molecule(src, ids = src.atoms.map((t) => t.id), pairs = false) {
       const atoms = ids.map((id) => /** @type {M.Atom} */ (M.findAtom(src, id)));
-      if (atoms.length === 1 && atoms[0].element === 'O') left += 12;
+      const alone = atoms.length === 1 ? atoms[0].element : '';
+      if (alone === 'O' || alone === 'S') left += 12;
       const pts = atoms.map(turn);
       const shift = left - Math.min(...pts.map((p) => p.x));
       // Lone pairs: a neutral atom's, one fewer for a + (X⁺ of a bridge), one more for a − (C⁻, O⁻).
@@ -261,7 +264,7 @@ function pen(d, a) {
       /** @type {Map<string, string>} */
       const bonds = new Map();
       for (const bd of src.bonds) { const p = made.get(bd.a), q = made.get(bd.b); if (p && q) bonds.set(bd.id, b.bond(p, q, bd.order, bd.stereo)); }
-      left = Math.max(...pts.map((p) => p.x)) + shift;
+      left = Math.max(...pts.map((p) => p.x)) + shift + (alone === 'N' ? 16 : 0);
       return { atom: (/** @type {string} */ id) => /** @type {{id: string, lp: string[]}} */ (made.get(id)), bond: (/** @type {string} */ id) => /** @type {string} */ (bonds.get(id)) };
     },
     /** A reaction arrow, long enough for what is written over and under it. @param {string} [above] @param {M.ReactionArrow['kind']} [kind] @param {string} [below] */
@@ -815,14 +818,16 @@ function aligned(d, c, x) {
 }
 
 /**
- * A nucleophile of a substitution alone, its O (or I) facing the halide, its chain away from it in zigzag: HO⁻,
- * CH₃O⁻, CH₃CH₂O⁻ or I⁻ (charge −1) on the halide's left (side −1); the solvent H₂O, CH₃OH or CH₃CH₂OH (0), or its
- * conjugate acid H₃O⁺, CH₃OH₂⁺ (+1), on the right (side 1). Its H implicit.
+ * A nucleophile of a substitution alone, its O (or I, C, S, N) facing the halide, its chain away from it in zigzag:
+ * HO⁻, CH₃O⁻, CH₃CH₂O⁻, I⁻, CN⁻ (straight, ST-2.1) or HS⁻ (charge −1), or NH₃ (0), on the halide's left (side −1);
+ * the solvent H₂O, CH₃OH or CH₃CH₂OH (0), or its conjugate acid H₃O⁺, CH₃OH₂⁺ (+1), NH₃ the base and NH₄⁺, on the
+ * right (side 1). Its H implicit.
  * @param {string} nu @param {number} charge @param {1 | -1} side
  */
 function nucleophile(nu, charge, side) {
   const e = M.emptyDoc();
-  const o = M.addAtom(e, { element: nu === 'I' ? 'I' : 'O', x: 0, y: 0, charge });
+  const o = M.addAtom(e, { element: /** @type {Record<string, string>} */ ({ I: 'I', CN: 'C', SH: 'S', NH3: 'N' })[nu] ?? 'O', x: 0, y: 0, charge });
+  if (nu === 'CN') M.addBond(e, o.id, M.addAtom(e, { element: 'N', x: side * L, y: 0 }).id, 3);
   [...Array(nu === 'OCH3' ? 1 : nu === 'OCH2CH3' ? 2 : 0).keys()].reduce((prev, k) => {
     const t = M.addAtom(e, { x: side * L * Math.cos(Math.PI / 6) * (k + 1), y: k % 2 ? 0 : -L / 2 });
     M.addBond(e, prev.id, t.id);
@@ -832,9 +837,31 @@ function nucleophile(nu, charge, side) {
 }
 
 /**
+ * The product's atom where X was (id), with its + and its H drawn: an SN1's oxonium (water's two H, an alcohol's one,
+ * figure 9.11), NH₃'s ammonium ion (three, exemple 9.2); and the H the base, on its right, takes: the one facing it.
+ * Null when crowded.
+ * @param {M.Doc} made @param {string} id @param {number} count
+ */
+function onium(made, id, count) {
+  const doc = structuredClone(made);
+  const o = /** @type {M.Atom} */ (M.findAtom(doc, id));
+  o.charge = 1;
+  /** @type {{h: string, bond: string}[]} */
+  const hs = [];
+  for (let k = count; k > 0; k--) {
+    const h = M.addAtom(doc, { element: 'H', ...beyond(o, M.neighbors(doc, o.id).map((n) => /** @type {M.Atom} */ (M.findAtom(doc, n)))) });
+    hs.push({ h: h.id, bond: M.addBond(doc, o.id, h.id).id });
+  }
+  const at = (/** @type {string} */ h) => /** @type {M.Atom} */ (M.findAtom(doc, h)).x;
+  return crowded(doc) ? null : { doc, taken: hs.reduce((u, v) => (at(v.h) > at(u.h) ? v : u)) };
+}
+
+/**
  * An SN2 as figure 9.8 draws it, flat: the nucleophile (Na⁺ left out, p. 407) + the halide, its C–X bond pointing
  * right, its solvent over the arrow, → the product, the nucleophile where X was, + X⁻. One step: a lone pair of the
- * nucleophile to the carbon, the C–X bond to X. Short: the same without arrows, X⁻ optional. Null when crowded.
+ * nucleophile to the carbon, the C–X bond to X. NH₃ in excess (exemple 9.2) in two: → the ammonium ion, its H drawn,
+ * + X⁻ + NH₃ again, the base; → the amine + NH₄⁺ + X⁻ (the base to an H, N–H to N⁺), X⁻ optional past its step.
+ * Short: the reactants → the products, without arrows, X⁻ (and NH₄⁺) optional. Null when crowded.
  * @param {Draft} draft @returns {Mechanism | null}
  */
 function drawSN2({ d, a, x: nu, short }) {
@@ -842,20 +869,36 @@ function drawSN2({ d, a, x: nu, short }) {
   const made = s && displacement(s, 2, nu)?.doc;
   if (!s || !made || crowded(made)) return null;
   const x = /** @type {M.Atom} */ (M.findAtom(s, a.h.id));
+  const ammonia = nu === 'NH3', ammonium = ammonia ? onium(made, x.id, 3) : null;
+  if (ammonia && !ammonium) return null;
   const p = pen(s, { ...a, h: x, c: x });
-  const n = nucleophile(nu, -1, -1);
+  const n = nucleophile(nu, ammonia ? 0 : -1, -1);
   const attacker = p.molecule(n.doc, undefined, true).atom(n.id);
   p.plus();
   const r = p.molecule(s, undefined, true);
   p.step(fr.mechanism.halide.sn2[nu][1]);
+  /** @type {(() => void)[]} */
+  const second = [];
+  if (ammonium && !short) {
+    const am = p.molecule(ammonium.doc, undefined, true);
+    p.plus(); p.halide(x.element); p.plus();
+    const b = nucleophile(nu, 0, 1), base = p.molecule(b.doc, undefined, true).atom(b.id);
+    p.step();
+    second.push(() => p.b.arrow({ mark: base.lp[0] }, { atom: am.atom(ammonium.taken.h).id }), () => p.b.arrow({ bond: am.bond(ammonium.taken.bond) }, { atom: am.atom(x.id).id }));
+  }
   p.molecule(made, undefined, true);
+  /** @type {string[]} */
+  const optional = [];
+  if (ammonia) { p.plus(); const acid = nucleophile(nu, 1, 1); const id = p.molecule(acid.doc, undefined, true).atom(acid.id).id; if (short) optional.push(id); }
   p.plus();
   const ion = p.halide(x.element);
+  if (short || ammonia) optional.push(ion.id);
   if (!short) {
     p.b.arrow({ mark: attacker.lp[0] }, { atom: r.atom(a.c.id).id });
     p.b.arrow({ bond: r.bond(/** @type {M.Bond} */ (M.bondBetween(s, a.c.id, x.id)).id) }, { atom: r.atom(x.id).id });
+    for (const f of second) f();
   }
-  return { ...mechanism(p.done(), short ? [] : ['sn2', 'leaving'], null), optional: short ? [ion.id] : [] };
+  return { ...mechanism(p.done(), short ? [] : ammonia ? ['sn2', 'leaving', 'base', 'leaving'] : ['sn2', 'leaving'], null), optional };
 }
 
 /**
@@ -871,17 +914,8 @@ function drawSN1({ d, a, x: nu, short }) {
   const made = s && displacement(s, 1, nu)?.doc;
   if (!s || !made || crowded(made)) return null;
   const x = /** @type {M.Atom} */ (M.findAtom(s, a.h.id));
-  // The oxonium: the product's O, where X was, with its + and its H drawn (water's two, an alcohol's one).
-  const oxonium = structuredClone(made);
-  const o = /** @type {M.Atom} */ (M.findAtom(oxonium, x.id));
-  o.charge = 1;
-  /** @type {{h: string, bond: string}[]} */
-  const hs = [];
-  for (let k = nu === 'OH' ? 2 : 1; k > 0; k--) {
-    const h = M.addAtom(oxonium, { element: 'H', ...beyond(o, M.neighbors(oxonium, o.id).map((id) => /** @type {M.Atom} */ (M.findAtom(oxonium, id)))) });
-    hs.push({ h: h.id, bond: M.addBond(oxonium, o.id, h.id).id });
-  }
-  if (crowded(oxonium)) return null;
+  const oxonium = onium(made, x.id, nu === 'OH' ? 2 : 1);
+  if (!oxonium) return null;
   const cation = structuredClone(s);
   M.removeAtom(cation, x.id);
   /** @type {M.Atom} */ (M.findAtom(cation, a.c.id)).charge = 1;
@@ -897,15 +931,13 @@ function drawSN1({ d, a, x: nu, short }) {
     const cp = p.molecule(cation, undefined, true);
     p.plus(); const water = solvent(); p.plus(); p.halide(x.element);
     p.step(fr.mechanism.fast);
-    const ox = p.molecule(oxonium, undefined, true);
+    const ox = p.molecule(oxonium.doc, undefined, true);
     p.plus(); const base = solvent(); p.plus(); optional = [p.halide(x.element).id];
     p.step(fr.mechanism.fast);
-    // The H the base takes: the one facing it.
-    const taken = hs.reduce((u, v) => (/** @type {M.Atom} */ (M.findAtom(oxonium, v.h)).x > /** @type {M.Atom} */ (M.findAtom(oxonium, u.h)).x ? v : u));
     p.b.arrow({ bond: r.bond(/** @type {M.Bond} */ (M.bondBetween(s, a.c.id, x.id)).id) }, { atom: r.atom(x.id).id });
     p.b.arrow({ mark: water.lp[0] }, { atom: cp.atom(a.c.id).id });
-    p.b.arrow({ mark: base.lp[0] }, { atom: ox.atom(taken.h).id });
-    p.b.arrow({ bond: ox.bond(taken.bond) }, { atom: ox.atom(o.id).id });
+    p.b.arrow({ mark: base.lp[0] }, { atom: ox.atom(oxonium.taken.h).id });
+    p.b.arrow({ bond: ox.bond(oxonium.taken.bond) }, { atom: ox.atom(x.id).id });
   }
   p.molecule(made, undefined, true);
   p.plus(); const acid = solvent(1).id; p.plus(); const ion = p.halide(x.element).id;

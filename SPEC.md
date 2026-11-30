@@ -167,7 +167,7 @@ Na⁺ n'est pas dessiné (p. 407). La stéréo n'est pas demandée : la solution
   - « NaI (acétone) » → l'iodoalcane, sur un chlorure ou un bromure ;
   - « NaCN (DMSO) » → le nitrile ;
   - « NaSH (DMF) » → le thiol ;
-  - « NH₃ (excès) », en deux étapes (exemples 9.1 et 9.2) : l'ion alkylammonium + X⁻, puis NH₃ le déprotone → l'amine + NH₄⁺.
+  - « NH₃ (excès) », en deux étapes (exemples 9.1 et 9.2) : l'ion alkylammonium + X⁻, puis NH₃ le déprotone → l'amine + NH₄⁺. Sur un composé méthylique ou primaire seulement (« préférablement primaires », tableau 12.7), et hors de la Voie : le tableau 9.11 ne le nomme pas.
 
 **Substitution nucléophile d'ordre 1** (figure 9.11)
 - Trois étapes :
@@ -211,7 +211,7 @@ Ont leur retour : un alcène minoritaire (Zaïtsev), l'isomère Z, et un H arrac
 - Vérifier corrige d'abord le choix, puis le produit ; le numéro est juste quand les deux le sont. Un mauvais choix reçoit la raison du tableau.
 - Les conditions suivent le tableau 9.11 :
   - primaire, nucléophile fort et peu encombré, solvant aprotique, basse température → SN2 ;
-  - secondaire, nucléophile fort et peu basique (I⁻ ; HS⁻ et CN⁻ avec la phase 22), solvant aprotique, basse température → SN2 ;
+  - secondaire, nucléophile fort et peu basique (I⁻, HS⁻, CN⁻), solvant aprotique, basse température → SN2 ;
   - secondaire ou tertiaire, base forte, Δ → E2 ;
   - secondaire ou tertiaire, H₂O ou un alcool, basse température → SN1 ;
   - les mêmes à température élevée → E1. On suit le tableau, même si la figure 9.26 b montre une SN1 encore majoritaire à 65 °C.
@@ -330,7 +330,7 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 19 | Stéréo des additions : syn et anti sur un cycle, montrés par des coins (H₂, BH₃ et KMnO₄ syn, X₂ anti) ; cis et trans des alcènes tirés des alcynes (Lindlar, Na/NH₃, Br₂ à 1 éq.) | Les figures 7.21 et 7.37 construites à la main, un produit dessiné de plusieurs façons juste, l'autre isomère faux ; chaque numéro généré passe sa propre correction ; dans l'app, un produit cis au lieu de trans, à plat, et un coin à l'envers, avec leur retour ; l'alcène trans pour Lindlar, et Na/NH₃ choisi pour un produit de Lindlar | faite |
 | 20 | Halogénation radicalaire des alcanes (chapitre 6) : produit majoritaire en chloration (nombre de H × vitesse du radical) et en bromation (radical le plus stable), mécanisme en demi-flèches sur trois lignes, espèce facultative (H–X), recette d'alcanes, en-tête Alcanes du menu | Les figures 6.6, 6.7, 6.13 à 6.15 et l'exemple 6.2 construits à la main, chaque erreur avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, un minoritaire avec son pourcentage, le majoritaire avec ou sans H–Cl, les demi-flèches tracées | faite |
 | 21 | Composés halogénés, SN2 et SN1 (OH⁻, RO⁻, I⁻ ; H₂O, alcools) : famille et en-tête du menu Réaction, recette de composés halogénés | Les figures 9.8 et 9.11 construites à la main, chaque oubli avec son retour ; chaque numéro généré passe sa propre correction ; dans l'app, une SN2 et une SN1 faites aux flèches | faite |
-| 22 | Nommeur : nitriles, thiols, amines (annexe C) ; SN2 par CN⁻, HS⁻ et NH₃ (l'ammonium, puis l'amine) | Les noms de l'annexe C en SMILES dans les tests ; l'exemple 9.2 construit à la main | à faire |
+| 22 | Nommeur : nitriles, thiols, amines (annexe C) ; SN2 par CN⁻, HS⁻ et NH₃ (l'ammonium, puis l'amine) | Les noms de l'annexe C en SMILES dans les tests ; l'exemple 9.2 construit à la main ; dans l'app, les quatre flèches de NH₃ justes, la flèche de la base oubliée ou visant N⁺ avec leur retour, et la flèche de CN⁻ partie du doublet du carbone | faite |
 | 23 | E2 et E1 : règle de Zaïtsev, l'isomère E (règles CIP), leur Progressif 2/2/2/4 | Les figures 9.17, 9.21, 9.23 et 9.24 construites à la main ; chaque numéro Produit offre deux alcènes ou E et Z ; le minoritaire et l'isomère Z avec leur retour (tests) ; dans l'app, une E2 et une E1 faites aux flèches, chaque flèche oubliée avec son retour, et la solution d'un numéro Produit | faite |
 | 24 | Substitution ou élimination ? : la voie à choisir (tableau 9.11, `pathOf`), puis le produit à dessiner, style Voie et produit | Le tableau éprouvé sur les figures 9.26 à 9.28 et l'exercice 9.27 ; chaque numéro a ses quatre choix, dont le bon selon le tableau ; dans l'app, un mauvais choix avec sa raison, puis le bon choix et le produit qui manque, et les boutons sur un téléphone | faite |
 | 25 | Réactions globales des composés halogénés : déshydrohalogénation double, réactifs de Grignard | Chaque produit construit d'après sa figure (9.29, 9.35, tableau 9.12, exercice 9.30) ; dans l'app, des conditions fausses avec leur retour, les bonnes, et la solution d'un Grignard | faite |
