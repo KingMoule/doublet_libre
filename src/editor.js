@@ -19,7 +19,7 @@ import { DRAWN, LEVELS as MECHANISM_LEVELS, REACTIONS, partnerDrawing, series as
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
-import { LEVELS as SYNTHESIS_LEVELS, drawGiven, drawMap, resize, roomOf, series as synthesisSeries } from './synthesis/generate.js';
+import { LEVELS as SYNTHESIS_LEVELS, drawGiven, drawMap, labelOf, resize, roomOf, series as synthesisSeries } from './synthesis/generate.js';
 import { answerMap, answerRoute, kept, revealLetter, solution as synthesisSolution } from './synthesis/exercise.js';
 
 /**
@@ -427,6 +427,16 @@ export function startEditor(root) {
 
   /** The route of synthesis the student draws, when there is one. */
   const routeShown = () => (S.mode === 'exercise' && S.kind === 'synthesis' && S.ex && !S.ex.showSol ? S.ex.items[S.ex.cur]?.route && S.ex.items[S.ex.cur] : null);
+  /**
+   * The spot of a map whose arrow, to find, this is (arrow k is spot k's): its conditions chosen by touching it, as on
+   * a route (SPEC, Casse-tête). Null for any other arrow.
+   * @param {string} id
+   */
+  const hiddenSpot = (id) => {
+    const it = S.mode === 'exercise' && S.kind === 'synthesis' && S.ex && !S.ex.showSol ? S.ex.items[S.ex.cur] : null;
+    const spot = it?.spots?.[S.doc.reactionArrows.findIndex((r) => r.id === id)];
+    return spot?.hidden ? spot : null;
+  };
 
   /** In the Exercice mode, only what is to be drawn can be changed; a molecule to name or a solution cannot. */
   function readOnly() {
@@ -703,8 +713,9 @@ export function startEditor(root) {
     const p = toDoc(e);
     const hit = hitOf(e.target);
     if (e.button === 1 || S.space) { startPan(e); return; }
-    // An arrow of a route, touched with any tool, is chosen for its conditions (the panel's menu); it does not move.
-    if (hit?.kind === 'rxn' && routeShown()) {
+    // An arrow of a route, or a map's arrow to find, touched with any tool, is chosen for its conditions (the panel's
+    // menu); it does not move.
+    if (hit?.kind === 'rxn' && (routeShown() || hiddenSpot(hit.id))) {
       S.selection = { kind: 'rxn', id: hit.id };
       render();
       renderPanel();
@@ -1184,7 +1195,7 @@ export function startEditor(root) {
       if (a.verdict !== 'empty' && !ex.res[ex.cur] && !one) ex.res[ex.cur] = a.verdict === 'wrong' ? 'wrong' : (K.typed(it) && a.lines.length) || a.title === X.remark ? 'remark' : 'ok';
       // A map: the letters this check found right keep their ✓ (SPEC).
       if (it.spots) {
-        const judged = one ? [ex.answers[ex.cur]] : it.spots.map((/** @type {{letters: string}} */ s) => s.letters);
+        const judged = one ? [ex.answers[ex.cur]] : it.spots.map((/** @type {any} */ s) => labelOf(s));
         (ex.kept ??= [])[ex.cur] = [...new Set([...ex.kept[ex.cur] ?? [], ...kept(it, S.doc, judged).letters])];
         refreshKept();
       }
@@ -1204,7 +1215,7 @@ export function startEditor(root) {
       const letters = it.spots ? ex.answers[ex.cur] : '';
       if (letters) {
         commit((d) => Object.assign(d, revealLetter(it, d, letters)));
-        ex.fb = { verdict: 'empty', title: K.solution(it).steps[it.spots.findIndex((/** @type {{letters: string}} */ s) => s.letters === letters)], lines: [] };
+        ex.fb = { verdict: 'empty', title: K.solution(it).steps[it.spots.findIndex((/** @type {any} */ s) => labelOf(s) === letters)], lines: [] };
         renderPanel();
         return;
       }
@@ -1518,8 +1529,12 @@ export function startEditor(root) {
     const picks = /** @type {{reaction: string, text: string, x?: string}[] | undefined} */ (it.choices)?.map((c) => `<button type="button" data-ex="pick" data-pick="${c.reaction}"${pathway ? ` aria-pressed="${ex.answers[ex.cur] === c.reaction}"` : ''}${ex.answers[ex.cur] === c.reaction && ex.fb && ex.fb.verdict !== 'empty' ? ` data-r="${ex.fb.verdict === 'wrong' && (!pathway || c.reaction !== it.reaction) ? 'wrong' : 'ok'}"` : ''}${ex.showSol ? ' disabled' : ''}><span class="chem">${conditionsHTML(c)}</span></button>`).join('');
     const check = `<div class="row"><button type="button" class="primary" data-ex="check"${ex.showSol ? ' disabled' : ''}>${X.check}</button><button type="button" data-ex="clear"${ex.showSol ? ' disabled' : ''}>${K.clear}</button></div>`;
     // A map: the letter Vérifier and Solution are for, or all of them (SPEC, one letter at a time).
-    const letter = it.spots && !ex.showSol ? `<label for="ex-letter">${SX.letterLabel}</label><select id="ex-letter"><option value="">${SX.allLetters}</option>${
-      it.spots.map((/** @type {{letters: string}} */ s) => `<option${ex.answers[ex.cur] === s.letters ? ' selected' : ''}>${esc(s.letters)}</option>`).join('')}</select>` : '';
+    // A map's arrow to find, touched: its name and the menu of its conditions, those of a route but the drawn partners'.
+    const touched = it.spots && S.selection?.kind === 'rxn' ? hiddenSpot(S.selection.id) : null;
+    const hidden = touched ? `<label for="ex-arrow">${esc(labelOf(touched))}</label>
+      <select id="ex-arrow" data-arrow="${S.selection?.id}"><option value="">${SX.choose}</option>${menuOptions({ id: '', label: '', value: stepOn(/** @type {M.ReactionArrow} */ (S.doc.reactionArrows.find((r) => r.id === S.selection?.id)))?.text ?? '', options: STEP_OPTIONS.filter(([value]) => !STEPS.find((s) => s.text === value)?.drawn) })}</select>` : '';
+    const letter = it.spots && !ex.showSol ? `${hidden}<label for="ex-letter">${SX.letterLabel}</label><select id="ex-letter"><option value="">${SX.allLetters}</option>${
+      it.spots.map((/** @type {any} */ s) => labelOf(s)).map((/** @type {string} */ l) => `<option${ex.answers[ex.cur] === l ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>` : '';
     // A route: the arrow touched and the menu of its conditions (or how to choose one), one arrow more or one fewer.
     const arrows = it.route && !ex.showSol ? S.doc.reactionArrows : [];
     const k = S.selection?.kind === 'rxn' ? arrows.findIndex((a) => a.id === S.selection?.id) : -1;

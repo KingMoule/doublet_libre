@@ -311,6 +311,8 @@ test('warned objects get an outline, never in an export', () => {
   // The ✓ beside the C–C–Br molecule: right of its Br (x 240), over its top.
   const [, x, y] = /** @type {RegExpMatchArray} */ (marked.match(/class="tick" d="M([\d.]+) ([\d.]+)/));
   assert.ok(Number(x) > 240 && Number(y) < 100, `${x}, ${y}`);
+  // An arrow marked (an arrow to find of a map): its ✗ at the top right of the arrow and its conditions.
+  assert.equal(count(renderDoc(d, { marks: [{ ids: ['ra1'], ok: false }] }).markup, /class="cross"/g), 1);
 });
 
 test('selecting a curved arrow shows its two handles', () => {
