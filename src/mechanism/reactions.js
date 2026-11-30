@@ -455,6 +455,64 @@ function cyclic(d, x, y) {
 }
 
 /**
+ * How tangled a molecule's drawing is: its pairs of atoms closer than 3/4 of a bond, and its pairs of bonds that share
+ * no atom and cross. Zero for a readable drawing.
+ * @param {M.Doc} d
+ */
+function tangles(d) {
+  let n = 0;
+  d.atoms.forEach((p, i) => { for (const q of d.atoms.slice(i + 1)) if (Math.hypot(p.x - q.x, p.y - q.y) < 0.75 * L) n++; });
+  const at = new Map(d.atoms.map((t) => [t.id, t]));
+  /** The side of the line p → q that r is on. @param {M.Atom} p @param {M.Atom} q @param {M.Atom} r */
+  const side = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+  d.bonds.forEach((x, i) => {
+    for (const y of d.bonds.slice(i + 1)) {
+      if ([x.a, x.b].includes(y.a) || [x.a, x.b].includes(y.b)) continue;
+      const [a, b, c, e] = /** @type {M.Atom[]} */ ([x.a, x.b, y.a, y.b].map((id) => at.get(id)));
+      if (side(a, b, c) * side(a, b, e) < 0 && side(c, e, a) * side(c, e, b) < 0) n++;
+    }
+  });
+  return n;
+}
+
+/**
+ * A molecule's drawing untangled, for the syntheses, where each step hangs its groups on the drawing the step before
+ * left, which may have turned (two Br on one place, a chain folded onto itself). While two atoms stand on each other
+ * or two bonds cross, the branch beyond a single bond off any ring is flipped over that bond's line, the smaller side
+ * moved, the flip that leaves the fewest left first. A flip keeps every bond's length and every angle, the zigzag at
+ * 120° and the sp carbons in line among them (GR-3.2.1): the molecule stays as the student saw it the step before,
+ * its branches folded the other way. Ten flips at most; as it was when none helps.
+ * @param {M.Doc} d @returns {M.Doc}
+ */
+export function untangle(d) {
+  let e = d;
+  for (let k = 0, left = tangles(e); left && k < 10; k++) {
+    let best = null;
+    for (const b of e.bonds) {
+      if (b.order !== 1 || cyclic(e, b.a, b.b)) continue;
+      // The atoms beyond b.b, then those beyond b.a: the smaller side moves.
+      const [beyondB, beyondA] = [[b.a, b.b], [b.b, b.a]].map(([from, to]) => {
+        const seen = new Set([from, to]);
+        for (const q = [to]; q.length;) for (const n of M.neighbors(e, /** @type {string} */ (q.shift()))) if (!seen.has(n)) { seen.add(n); q.push(n); }
+        seen.delete(from);
+        return seen;
+      });
+      const moved = beyondB.size <= beyondA.size ? beyondB : beyondA;
+      const p = /** @type {M.Atom} */ (M.findAtom(e, b.a)), q = /** @type {M.Atom} */ (M.findAtom(e, b.b));
+      const u = scale(sub(q, p), 1 / Math.hypot(q.x - p.x, q.y - p.y));
+      const f = structuredClone(e);
+      // Each moved atom mirrored over the line p → q: p + 2 (v·u) u − v, v from p to it.
+      for (const t of f.atoms) if (moved.has(t.id)) { const v = sub(t, p), along = v.x * u.x + v.y * u.y; Object.assign(t, add(p, sub(scale(u, 2 * along), v))); }
+      const n = tangles(f);
+      if (n < left) { left = n; best = f; }
+    }
+    if (!best) break;
+    e = best;
+  }
+  return e;
+}
+
+/**
  * On a ring, the group each carbon of the double bond had off the ring (its id, or undefined for an H), when the
  * addition makes both carbons stereocentres: each ends with two different groups off the ring, an H counting (H₂
  * on a CH leaves a CH₂). Null otherwise: an alkene in a chain (its stereo is left out), a reaction without stereo.
