@@ -326,7 +326,7 @@ export function startEditor(root) {
      * The series of each exercise, kept while the student goes to the other one or back to the other modes.
      * @type {Record<Kind, {kind: Kind, level: string, seed: number, items: any[], cur: number,
      *   res: ('ok' | 'remark' | 'wrong')[], answers: string[], drafts: M.Doc[], showSol: boolean,
-     *   fb: {verdict: string, title: string, lines: string[], ids?: string[]} | null} | null>}
+     *   fb: {verdict: string, title: string, lines: string[], ids?: string[], good?: string[]} | null} | null>}
      */
     exs: { naming: null, mechanism: null, synthesis: null },
     /** The series shown. */
@@ -362,6 +362,7 @@ export function startEditor(root) {
     const outlined = [...S.warnings.flatMap((w) => w.ids), ...(S.mode === 'exercise' ? S.ex?.fb?.ids ?? [] : [])];
     const r = renderDoc(S.doc, {
       selection: S.selection, hover: S.hover, preview: S.preview, marquee: S.marquee, warnings: outlined,
+      good: S.mode === 'exercise' ? S.ex?.fb?.good ?? [] : [],
     });
     content.innerHTML = r.markup;
     S.layout = r.layout;

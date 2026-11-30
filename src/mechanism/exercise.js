@@ -10,8 +10,8 @@ import { chiral } from './stereo.js';
  * What a mechanism exercise shows: the verdict on a drawing, with the first thing wrong and what to
  * outline, and the solution. Pure, so the editor only displays it.
  * @typedef {import('./generate.js').Item} Item
- * @typedef {{verdict: 'right' | 'wrong' | 'empty', title: string, lines: string[], ids: string[]}} Answer empty: nothing
- *   to check yet (a Voie item without its path)
+ * @typedef {{verdict: 'right' | 'wrong' | 'empty', title: string, lines: string[], ids: string[], good?: string[]}} Answer empty: nothing
+ *   to check yet (a Voie item without its path); ids: what is wrong, lit red; good: what is right, lit green (a map's letters)
  */
 
 const X = fr.mechanism;
