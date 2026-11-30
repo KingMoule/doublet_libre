@@ -243,6 +243,37 @@ Ces deux réactions ont les styles Produit et Réactifs, sans Substrat : plusieu
 - un X (Cl, Br ou I) ;
 - 8 carbones au plus.
 
+**Aide-mémoire de l'examen** : deux schémas que l'enseignant donne aux étudiants, « Schéma Alcènes » et « Schéma Alcynes » (reçus le 2026-11-29). Ils l'emportent sur le manuel (CLAUDE.md). Sans flèches courbes, ils donnent le substrat, les conditions, les produits et quelques mots clés ; un astérisque marque certaines réactions.
+
+| Alcènes | Conditions | Produit |
+|---|---|---|
+| Hydrogénation | H₂, Pd/C ou Pt ou Ni | l'alcane |
+| Addition de X₂ * | X₂ | le dihalogénure vicinal, anti |
+| Addition de HX * | H–X | R–X, Markovnikov |
+| Hydrobromation radicalaire * | H–Br, ROOR, hν ou Δ | R–Br, anti-Markovnikov |
+| Hydratation * | H₂O, H₂SO₄ | R–OH, Markovnikov |
+| Hydroboration | 1. BH₃ 2. H₂O₂, OH⁻ | R–OH, anti-Markovnikov |
+| Oxydation douce | KMnO₄ dilué, H₂O, OH⁻ ; ou OsO₄, H₂S | le diol syn |
+| Oxydation forte | KMnO₄ conc., H₃O⁺, Δ ; ou K₂Cr₂O₇ conc., H₃O⁺, Δ ; ou 1. O₃ 2. H₂O₂, H₃O⁺ | cétone, acide ; CO₂ + H₂O |
+| Ozonolyse réductrice | 1. O₃ 2. Zn, H₃O⁺ ; ou 1. O₃ 2. CH₃SCH₃ | cétone, aldéhyde |
+
+| Alcynes | Conditions | Produit |
+|---|---|---|
+| Lindlar | H₂, catalyseur de Lindlar | l'alcène cis (addition syn) |
+| Sodium | Na(s), NH₃(l) | l'alcène trans (addition anti) |
+| Hydrogénation | H₂ (excès), Pd/C ou Pt ou Ni | l'alcane |
+| Addition de X₂ * | X₂ (excès) | RX₄ |
+| Addition de HX * | H–X (excès) | RX₂ géminal, Markovnikov |
+| HBr radicalaire * | H–Br (excès), ROOR, hν ou Δ | RX₂ géminal, anti-Markovnikov |
+| Hydratation, sur R–C≡C–H | H₂O, H₂SO₄, HgSO₄ | l'énol ⇌ la méthylcétone (Markovnikov) |
+| Hydroboration, sur R–C≡C–H | 1. BH₃ 2. H₂O₂, OH⁻ | l'énol ⇌ l'aldéhyde (anti-Markovnikov) |
+| Les deux, sur R–C≡C–R′ | les mêmes | l'énol ⇌ les deux cétones, R–CO–CH₂–R′ + R–CH₂–CO–R′ |
+| Sel d'alcyne * | NH₂⁻, NH₃(l) | R–C≡C⁻ |
+| … + aldéhyde ou cétone * | 1. R′CHO ou R′COR″ 2. H₂O, H₃O⁺ | l'alcool propargylique |
+| … + oxirane * | 1. oxirane 2. H₂O, H₃O⁺ | HO–CH₂–CH₂–C≡C–R |
+| … + halogénure * | R′–X | R–C≡C–R′ |
+| Oxydation | KMnO₄ conc., H₃O⁺, Δ ; ou 1. O₃ 2. H₂O | RCOOH + R′COOH, ou CO₂ + H₂O |
+
 **Table des réactions** (`src/mechanism/reactions.js`, pur) : le résultat net de chaque réaction sur les deux carbones de la double liaison. Pour une addition, ce que reçoit chacun, celui qui porte le plus de H d'abord ; ou une coupure, avec un C=O sur chacun. La table donne :
 - les produits dessinés ;
 - la correction du style Substrat ;
