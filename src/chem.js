@@ -17,6 +17,9 @@ export const ELEMENTS = {
   I: { valence: 1, electrons: 7, period: 5 },
   // ZnCl₂, the Lewis acid of the test de Lucas (figure 10.9): Zn⁻ makes three bonds once it has taken a lone pair.
   Zn: { valence: 2, electrons: 2, period: 4 },
+  // FeX₃ and AlCl₃, the Lewis acids of the aromatic substitutions (figures 8.11 to 8.15): FeX₄⁻ and AlCl₄⁻ make four bonds.
+  Fe: { valence: 3, electrons: 3, period: 4 },
+  Al: { valence: 3, electrons: 3, period: 3 },
 };
 
 /** Keys typed while hovering an atom, as in ChemDraw. */

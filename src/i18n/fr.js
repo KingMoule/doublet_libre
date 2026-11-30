@@ -488,6 +488,12 @@ export const fr = {
     water: 'H₂O (H₂SO₄)', waterMercury: 'H₂O (H₂SO₄, HgSO₄)', mercury: 'HgSO₄',
     // HBr with a peroxide (figure 7.12): the title of the item, what the arrows carry, the title of each line.
     radical: { reagent: 'HBr (ROOR)', peroxide: 'ROOR', energy: 'hν ou Δ', titles: ['Amorçage', 'Propagation, étape 1', 'Propagation, étape 2'] },
+    // An aromatic substitution, step 2 (figures 8.8 and 8.11): the title of each line, of each step, of each state.
+    aromatic: {
+      lines: ['Étape 2 : substitution électrophile', 'Stabilisation de l’ion benzénium par résonance'],
+      steps: ['Étape 2a', 'Étape 2b', 'Forme limite 1', 'Forme limite 2'],
+      states: ['Réactifs', 'Ion benzénium', 'Produits', 'Forme limite 1', 'Forme limite 2', 'Forme limite 3'],
+    },
     // A Grignard reagent (table 9.12): each electrophile by its name, and the conditions over and under the arrow.
     grignard: {
       names: /** @type {Record<string, string>} */ ({ water: 'H₂O', methanal: 'méthanal', ethanal: 'éthanal', propanone: 'propanone', oxirane: 'oxirane', co2: 'CO₂', acetate: 'éthanoate de méthyle', propanoate: 'propanoate de méthyle' }),
@@ -794,7 +800,8 @@ export const fr = {
       // The + elsewhere: the carbocation of HX or hydration (the H on the carbon with more H), of X₂ (the X on it), of
       // a halide (where X was, figure 9.11).
       /** @param {{charged: string, reaction?: string, family?: string}} p */
-      cationPosition: ({ charged, reaction, family }) => (charged === 'C+' ? (family === 'alcohol' ? 'La charge + est sur le carbone qui portait l’OH : la liaison C–O est partie avec son doublet.'
+      cationPosition: ({ charged, reaction, family }) => (charged === 'C+' ? (family === 'aromatic' ? 'La charge + d’un ion benzénium est en ortho ou en para du carbone sp³ : sur son voisin dans la forme 1, puis deux carbones plus loin à chaque forme limite.'
+        : family === 'alcohol' ? 'La charge + est sur le carbone qui portait l’OH : la liaison C–O est partie avec son doublet.'
         : family === 'halide' ? 'La charge + est sur le carbone qui portait l’halogène : la liaison C–X est partie avec son doublet.'
         : ['halogenation', 'alkynehalogenation'].includes(reaction ?? '') ? 'Le Br se lie au carbone de la double liaison qui porte le plus de H : le carbocation le plus substitué, le plus stable, se forme.'
         : 'Le H se lie au carbone de la double liaison qui porte le plus de H : le carbocation le plus substitué, le plus stable, se forme (Markovnikov).')
@@ -807,8 +814,10 @@ export const fr = {
       // The same atoms bonded otherwise: said by the rule of the reaction.
       // An alkane's minor product (chapter 6): share and major, in %, for a chlorination; no share when it is not one of
       // its products at all.
-      /** @param {{name: string, group: string, reaction: string, share?: number, major?: string, majorShare?: number}} p */
-      isomer: ({ name, group, reaction, share, major, majorShare }) => (reaction === 'alkanehalogenation' ? (share === undefined ? `Votre produit : ${name}. Un ${group} remplace un H de l’alcane : le squelette ne change pas.`
+      // A benzenium ion's form with its double bonds elsewhere (chapter 8).
+      /** @param {{name: string, group: string, reaction: string, family?: string, share?: number, major?: string, majorShare?: number}} p */
+      isomer: ({ name, group, reaction, family, share, major, majorShare }) => (family === 'aromatic' ? 'Vérifiez les doubles liaisons du cycle : le carbone sp³ et le C⁺ n’en ont aucune, les quatre autres carbones en forment deux.'
+        : reaction === 'alkanehalogenation' ? (share === undefined ? `Votre produit : ${name}. Un ${group} remplace un H de l’alcane : le squelette ne change pas.`
         : group === 'Br' ? `Votre produit : ${name}. C’est un produit minoritaire : la bromation est très régiosélective. Br• arrache presque seulement le H qui donne ${STABLE}, peu importe le nombre de H.`
           : `Votre produit : ${name} (${share} %). C’est un produit minoritaire : en chloration, ${CHLORINATION}. Le produit majoritaire : ${major} (${majorShare} %).`)
         : `${name ? `Votre produit : ${name}. ` : ''}${({
@@ -918,6 +927,14 @@ export const fr = {
         homolysis: ({ el, bond }) => `Il manque la demi-flèche de la liaison ${bond} vers ${ELEMENTS[el] ?? el} : une liaison qui se rompt en deux radicaux laisse un électron à chaque atome.`,
         /** @param {{source: string}} p */ radical: ({ source }) => `Il manque la demi-flèche de l’électron célibataire ${de(source || 'ce radical')} vers la liaison qu’il forme.`,
         /** @param {{bond: string}} p */ half: ({ bond }) => `Il manque la demi-flèche d’un électron de la liaison ${bond} vers la liaison en formation : chaque liaison nouvelle reçoit un électron de chaque côté.`,
+        // An aromatic substitution (figure 8.8): ring, a π bond of the ring toward the electrophile (a carbocation has
+        // no name: its C⁺); proton, the base toward the H of the sp³ carbon; aromatic, that C–H toward C–C⁺; shift,
+        // from one resonance form to the next.
+        /** @param {{target: string, el: string}} p */
+        ring: ({ target, el }) => `Il manque la flèche d’une double liaison du cycle vers ${target ? `le ${el} de ${target}` : 'le carbone qui porte la charge +'} : le benzène, nucléophile, attaque l’électrophile.`,
+        /** @param {{source: string}} p */ proton: ({ source }) => `Il manque la flèche de la base, ${source}, vers le H du carbone sp³ du cycle : en partant, ce H rend au cycle son aromaticité.`,
+        aromatic: () => 'Il manque la flèche de la liaison C–H vers la liaison C–C⁺ : ses électrons reforment la double liaison, et le cycle redevient aromatique.',
+        shift: () => 'Il manque la flèche de la double liaison voisine du carbocation vers la liaison C–C⁺ : la charge + passe deux carbones plus loin, ce qui donne la forme limite suivante.',
       },
       wrongTarget: {
         /** @param {{el: string, bond: string}} p */ homolysis: ({ el, bond }) => `Un électron de la liaison ${bond} reste sur ${ELEMENTS[el] ?? el}.`,
@@ -949,7 +966,16 @@ export const fr = {
         protonation: ({ family, target }) => (family === 'alcohol' ? `L’oxygène de l’alcool capte un H de ${target || 'H₃O⁺'} : sa flèche pointe vers ce H.` : 'L’ion alcoolate (O⁻) arrache un H de H₃O⁺ : sa flèche pointe vers ce H.'),
         bridge: () => 'Un doublet de l’halogène se lie au carbone qui porte la charge +, pour fermer le pont.',
         /** @param {{source: string}} p */ open: ({ source }) => `${cap(source)} attaque le carbone le plus substitué de l’ion ponté, du côté opposé au pont (figure 7.24).`,
+        /** @param {{target: string, el: string}} p */
+        ring: ({ target, el }) => `Une double liaison du cycle attaque ${target ? `le ${el} de ${target}, l’atome pauvre en électrons (δ+)` : 'le carbone qui porte la charge +'}.`,
+        /** @param {{source: string}} p */ proton: ({ source }) => `La base, ${source}, arrache le H du carbone sp³, celui qui porte aussi l’électrophile : sa flèche pointe vers ce H.`,
+        aromatic: () => 'Les électrons de la liaison C–H reforment la double liaison avec le carbone qui porte la charge + : la flèche pointe vers la liaison C–C⁺.',
+        shift: () => 'Les électrons de la double liaison voisine vont vers le carbone qui porte la charge + : la flèche pointe vers la liaison qu’ils forment avec lui.',
       },
+      // A reaction arrow of the wrong kind: → between two resonance forms, or ↔ for a step (resonance: what is expected).
+      /** @param {{resonance: number}} p */
+      kind: ({ resonance }) => (resonance ? 'Deux formes limites se relient par une flèche de résonance ↔ : seuls les électrons se déplacent, aucun atome.'
+        : 'Une flèche de résonance ↔ relie deux formes limites ; une étape de réaction se note →.'),
       reversed: () => 'Une flèche part des électrons (un doublet ou une liaison) et pointe vers l’atome qui les reçoit.',
       markovnikovArrow: () => 'Le H se lie au carbone de la double liaison qui porte le plus de H (Markovnikov).',
       /** @param {{electrons: number}} p the electrons the expected arrow moves */
