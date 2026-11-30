@@ -351,6 +351,8 @@ export const fr = {
     familiarAldehydes: ['formaldéhyde', 'acétaldéhyde', 'propionaldéhyde', 'butyraldéhyde', 'valéraldéhyde'],
     // Alcohols (2.5.8): the suffix, and the familiar names the textbook does not accept (alcool isopropylique).
     ol: 'ol', alcohol: 'alcool', ique: 'ique',
+    // Annexe C (12.1.5, 12.1.7, 12.1.9), for the products of chapter 9: -amine, -thiol, -nitrile, -carbonitrile on a ring.
+    amine: 'amine', thiol: 'thiol', nitrile: 'nitrile', carbonitrile: 'carbonitrile',
     // Ethers (2.5.7, tableau 2.8): alkoxy up to butoxy, then alkyloxy; « oxyde de … et de … » for a simple ether.
     oxy: 'oxy', oxide: 'oxyde', of: 'de ', ofElided: 'd’', and: 'et',
     // Before a multiplied -ène: buta-1,3-diène (2.5.4).

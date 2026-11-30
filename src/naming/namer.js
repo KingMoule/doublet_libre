@@ -6,12 +6,14 @@ import { adjacency } from './graph.js';
  * Names a molecule by the rules of the course's textbook (Girouard, Marrano and Lapierre,
  * Chimie organique, 3e éd., ch. 2, section 2.5), even where IUPAC 2013 has changed them.
  * Alkanes, cycloalkanes, halogen compounds, alkenes, alkynes, benzene rings, ethers, alcohols, aldehydes
- * and ketones (2.5.1 to 2.5.10); the groups of annexe C are left out.
+ * and ketones (2.5.1 to 2.5.10); of annexe C, the primary amines, thiols and nitriles that chapter 9's substitutions
+ * make (12.1.5, 12.1.7, 12.1.9), one of these groups alone.
  * Outside that, or where the textbook does not decide, it throws a NamingError, and the
  * exercise generator draws another molecule.
  * @typedef {import('./graph.js').Graph} Graph
  * @typedef {{name: string, locants: number[]}} Prefix
- * @typedef {{end: string, at: number[], omit?: boolean}} Suffix -ol, -al, -carbaldéhyde; omit: never with its locants (-al)
+ * @typedef {{end: string, at: number[], omit?: boolean}} Suffix -ol, -al, -carbaldéhyde, -amine, -nitrile…; omit: never with
+ *   its locants (-al, -nitrile)
  * @typedef {{name: string, parent: number[], ring: boolean, prefixes: Prefix[], doubles: number[], triples: number[],
  *   suffix: Suffix, word: string, also: {name: string, remark?: 'retained'}[]}} Naming
  *   parent: the parent chain's atoms in numbering order; prefixes: in the order the name cites them;
@@ -104,21 +106,27 @@ function skeleton(g) {
   for (const b of g.bonds) {
     const cc = el(b.a) === 'C' && el(b.b) === 'C';
     const pair = [el(b.a), el(b.b)].sort().join();
-    if (b.order !== 1 && !(cc && [1.5, 2, 3].includes(b.order)) && !(b.order === 2 && (pair === 'N,O' || pair === 'C,O'))) throw scope();
+    if (b.order !== 1 && !(cc && [1.5, 2, 3].includes(b.order)) && !(b.order === 2 && (pair === 'N,O' || pair === 'C,O')) && !(b.order === 3 && pair === 'C,N')) throw scope();
   }
-  const { isOH, isCO, carbonyls, aldehydes, ketones, acetyls, kind } = groups(g, adj);
+  const { isOH, isCO, isCN, isNH2, isSH, carbonyls, aldehydes, ketones, acetyls, kind, annex, ends, pendant } = groups(g, adj);
+  // Annexe C for the products of chapter 9 only (SPEC): one kind of its groups, without oxygen (no amino-, sulfanyl-
+  // or cyano- prefix: figures 12.6 g, 12.16, 12.12 e) nor a benzene ring (aniline).
+  if (annex.length > 1 || (annex.length && (g.atoms.some((a) => a.el === 'O') || g.bonds.some((b) => b.order === 1.5)))) throw scope();
   for (const [i, a] of g.atoms.entries()) {
     const [first] = [...adj[i].keys()];
     if (a.charge !== 0) throw scope();
     if (HALOGENS.includes(a.el) && (adj[i].size !== 1 || el(first) !== 'C')) throw scope();
-    if (a.el === 'N' && !nitro(i)) throw scope();
+    // An amine's NH₂ or a thiol's SH on a carbon with single bonds only (no enamine), as an alcohol's OH.
+    const onCarbon = (isNH2(i) || isSH(i)) && el(first) === 'C' && [...adj[first].values()].every((o) => o === 1);
+    if (a.el === 'N' && !nitro(i) && !onCarbon && !isCN(i)) throw scope();
+    if (a.el === 'S' && !onCarbon) throw scope();
     // An oxygen is a nitro's, an ether's between two carbons (2.5.7), an alcohol's OH on a carbon with
     // single or aromatic bonds only, one OH per carbon (2.5.8: no enol, no gem-diol), or a C=O's (2.5.9, 2.5.10).
     const hydroxyl = isOH(i) && el(first) === 'C' && [...adj[first]].every(([, o]) => o === 1 || o === 1.5)
       && [...adj[first].keys()].filter(isOH).length === 1;
     if (a.el === 'O' && !(adj[i].size === 1 && nitro(first)) && !hydroxyl && !(isCO(i) && carbonyls.includes(first))
       && !(adj[i].size === 2 && [...adj[i]].every(([j, o]) => el(j) === 'C' && o === 1))) throw scope();
-    if (!['C', 'N', 'O', ...HALOGENS].includes(a.el)) throw scope();
+    if (!['C', 'N', 'O', 'S', ...HALOGENS].includes(a.el)) throw scope();
   }
   // A C=O's carbon bears its =O and up to two carbons by single bonds, nothing else: no acid, ester or ketene
   // (annexe C); two CHO at most (2.5.9).
@@ -165,12 +173,13 @@ function skeleton(g) {
   const branches = (/** @type {number[]} */ c) => c.reduce((s, i) => s + [...adj[i].keys()].filter((j) => !c.includes(j)).length, 0);
   // Double and triple bonds; a benzene ring's aromatic bonds are not alkenes (2.5.6).
   const multiples = (/** @type {number[]} */ c) => g.bonds.filter((b) => (b.order === 2 || b.order === 3) && c.includes(b.a) && c.includes(b.b)).length;
-  // How many principal groups a parent holds: an aldehyde's carbon in a chain, or one hanging from a ring
-  // (-carbaldéhyde, 2.5.9); a ketone's carbon, or an acetyl hanging from a benzene ring (2.5.10); an OH (2.5.8).
+  // How many principal groups a parent holds: an aldehyde's or a nitrile's carbon in a chain, or one hanging from a
+  // ring (-carbaldéhyde, 2.5.9; -carbonitrile, 12.1.7); a ketone's carbon, or an acetyl hanging from a benzene ring
+  // (2.5.10); an OH, an SH or an NH₂ (2.5.8, 12.1.9, 12.1.5).
   const hangs = (/** @type {number} */ i, /** @type {number[]} */ xs) => [...adj[i].keys()].some((j) => xs.includes(j));
-  const principal = (/** @type {number[]} */ c, isRing = false) => c.filter((i) => (kind === 'al' ? (isRing ? hangs(i, aldehydes) : aldehydes.includes(i))
-    : kind === 'one' ? ketones.includes(i) || (isRing && hangs(i, acetyls)) : kind === 'ol' && [...adj[i].keys()].some(isOH))).length;
-  if (kind === 'ol' && ring.length && principal(ring) && multiples(ring)) throw scope(); // cyclohex-2-énol and the like: not in the textbook
+  const principal = (/** @type {number[]} */ c, isRing = false) => c.filter((i) => (ends ? (isRing ? hangs(i, ends) : ends.includes(i))
+    : kind === 'one' ? ketones.includes(i) || (isRing && hangs(i, acetyls)) : !!pendant && [...adj[i].keys()].some(pendant))).length;
+  if (pendant && ring.length && principal(ring) && multiples(ring)) throw scope(); // cyclohex-2-énol and the like: not in the textbook
   return { adj, core, ring, chains, longest, branches, multiples, principal };
 }
 
@@ -181,16 +190,25 @@ function skeleton(g) {
  * @param {Graph} g @param {Map<number, number>[]} adj
  */
 function groups(g, adj) {
-  const one = (/** @type {number} */ j, /** @type {number} */ order) => g.atoms[j].el === 'O' && adj[j].size === 1 && [...adj[j].values()][0] === order;
+  const one = (/** @type {number} */ j, /** @type {number} */ order, el = 'O') => g.atoms[j].el === el && adj[j].size === 1 && [...adj[j].values()][0] === order;
   const isOH = (/** @type {number} */ j) => one(j, 1);
   const isCO = (/** @type {number} */ j) => one(j, 2);
+  // Annexe C: an amine's NH₂, a thiol's SH, a nitrile's ≡N (12.1.5, 12.1.9, 12.1.7).
+  const isNH2 = (/** @type {number} */ j) => one(j, 1, 'N'), isSH = (/** @type {number} */ j) => one(j, 1, 'S'), isCN = (/** @type {number} */ j) => one(j, 3, 'N');
   const carbons = (/** @type {number} */ i) => [...adj[i].keys()].filter((j) => g.atoms[j].el === 'C');
   const carbonyls = g.atoms.flatMap((a, i) => (a.el === 'C' && [...adj[i].keys()].some(isCO) ? [i] : []));
   const aldehydes = carbonyls.filter((i) => carbons(i).length <= 1);
   const ketones = carbonyls.filter((i) => carbons(i).length === 2);
   const acetyls = ketones.filter((i) => carbons(i).some((j) => adj[j].size === 1) && carbons(i).some((j) => [...adj[j].values()].includes(1.5)));
-  const kind = g.kind ?? (aldehydes.length ? 'al' : ketones.length ? 'one' : g.atoms.some((_, i) => isOH(i)) ? 'ol' : '');
-  return { isOH, isCO, carbonyls, aldehydes, ketones, acetyls, kind };
+  const nitriles = g.atoms.flatMap((a, i) => (a.el === 'C' && [...adj[i].keys()].some(isCN) ? [i] : []));
+  const has = (/** @type {(j: number) => boolean} */ f) => g.atoms.some((_, i) => f(i));
+  const annex = Object.entries({ nitrile: nitriles.length > 0, thiol: has(isSH), amine: has(isNH2) }).flatMap(([k, yes]) => (yes ? [k] : []));
+  // An annexe C group is alone (skeleton): its rank among the others never comes up.
+  const kind = g.kind ?? (aldehydes.length ? 'al' : ketones.length ? 'one' : has(isOH) ? 'ol' : annex[0] ?? '');
+  // The principal group's carbon ends a chain or hangs from a ring (-al, -nitrile), or the group is on a carbon (-ol, -thiol, -amine).
+  const ends = kind === 'al' ? aldehydes : kind === 'nitrile' ? nitriles : null;
+  const pendant = kind === 'ol' ? isOH : kind === 'thiol' ? isSH : kind === 'amine' ? isNH2 : null;
+  return { isOH, isCO, isCN, isNH2, isSH, carbonyls, aldehydes, ketones, acetyls, kind, annex, ends, pendant };
 }
 
 /** @param {Graph} g @returns {Naming} */
@@ -317,7 +335,8 @@ function numbered(g, adj, parent, ring, core, plain = false) {
   // être omis » (2.5.10, propanone). Both forms count; the name shown keeps it beside an -ène or -yne (but-3-yn-2-one).
   const only = end === N.one && !ring && best.principals.length === 1 && best.principals[0] === 2 && parent.length <= 4;
   const saturated = !best.doubles.length && !best.triples.length;
-  const suffix = { end, at: best.principals, omit: end === N.al || (only && saturated) };
+  // -nitrile, like -al, is on carbon 1 (12.1.7).
+  const suffix = { end, at: best.principals, omit: end === N.al || end === N.nitrile || (only && saturated) };
   const name = spell(prefixes, parent.length, ring, best.doubles, best.triples, word, suffix);
   /** @type {{name: string, remark?: 'retained'}[]} */
   const also = only ? [{ name: spell(prefixes, parent.length, ring, best.doubles, best.triples, word, { ...suffix, omit: !suffix.omit }) }] : [];
@@ -349,14 +368,15 @@ function numbered(g, adj, parent, ring, core, plain = false) {
  */
 function numberings(g, adj, parent, ring, core, plain = false) {
   const inParent = new Set(parent);
-  // The principal group is the parent's suffix, not a prefix: its OH (2.5.8), the =O of its aldehyde or ketone,
-  // or on a ring the group hanging from it: a CHO (-carbaldéhyde, 2.5.9), an acetyl (acétophénone, 2.5.10).
-  const { isOH, isCO, aldehydes, ketones, acetyls, kind } = groups(g, adj);
-  const own = kind === 'al' ? aldehydes : kind === 'one' ? ketones : [];
-  const hanging = !ring ? [] : kind === 'al' ? aldehydes : kind === 'one' ? acetyls : [];
+  // The principal group is the parent's suffix, not a prefix: its OH (2.5.8), SH or NH₂, the =O of its aldehyde or
+  // ketone, the ≡N of its nitrile, or on a ring the group hanging from it: a CHO (-carbaldéhyde, 2.5.9), a CN
+  // (-carbonitrile, 12.1.7), an acetyl (acétophénone, 2.5.10).
+  const { isCO, isCN, ketones, acetyls, kind, ends, pendant } = groups(g, adj);
+  const own = ends ?? (kind === 'one' ? ketones : []);
+  const hanging = !ring ? [] : ends ?? (kind === 'one' ? acetyls : []);
   // The parent's atoms that carry the principal group; their locants are the suffix's (-ol, -al, -one).
-  const principals = parent.filter((p) => (kind === 'ol' ? [...adj[p].keys()].some(isOH) : own.includes(p) || [...adj[p].keys()].some((q) => hanging.includes(q))));
-  const suffix = (/** @type {number} */ p, /** @type {number} */ q) => (kind === 'ol' ? isOH(q) : hanging.includes(q) || (isCO(q) && own.includes(p)));
+  const principals = parent.filter((p) => (pendant ? [...adj[p].keys()].some(pendant) : own.includes(p) || [...adj[p].keys()].some((q) => hanging.includes(q))));
+  const suffix = (/** @type {number} */ p, /** @type {number} */ q) => (pendant ? pendant(q) : hanging.includes(q) || ((isCO(q) || isCN(q)) && own.includes(p)));
   let subs = parent.flatMap((p) => [...adj[p].keys()].filter((q) => !inParent.has(q) && !suffix(p, q)).map((q) => ({ at: p, name: prefix(g, adj, q, inParent, core) })));
   const aromatic = ring && g.bonds.some((b) => b.order === 1.5 && inParent.has(b.a) && inParent.has(b.b));
   if (aromatic && principals.length > 1) throw scope(); // catéchol, phtalaldéhyde…: not in these levels
@@ -369,7 +389,8 @@ function numberings(g, adj, parent, ring, core, plain = false) {
   if (kept) subs = subs.filter((s) => s !== methyls[0]);
   const word = !aromatic ? '' : principals.length ? (kind === 'al' ? N.benzaldehyde : kind === 'one' ? N.acetophenone : N.phenol) : kept ? kept.word : N.benzene;
   const suffixed = aromatic ? [] : principals;
-  const end = !suffixed.length ? '' : kind === 'ol' ? N.ol : kind === 'one' ? N.one : ring ? N.carbaldehyde : N.al;
+  const end = !suffixed.length ? '' : /** @type {Record<string, string>} */ ({ ol: N.ol, one: N.one, thiol: N.thiol, amine: N.amine,
+    al: ring ? N.carbaldehyde : N.al, nitrile: ring ? N.carbonitrile : N.nitrile })[kind];
   const cited = [...new Set(subs.map((s) => s.name))].sort(alphabetical);
   const bonds = (/** @type {number} */ o) => g.bonds.filter((b) => b.order === o && inParent.has(b.a) && inParent.has(b.b));
   const [double, triple] = [bonds(2), bonds(3)];
