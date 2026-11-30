@@ -17,6 +17,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 ## Façon de travailler
 
 - Partir de `SPEC.md`. Une fonctionnalité qui n'y est pas se propose d'abord, avant d'être codée.
+- Un document de l'enseignant (tableau d'examen, consigne) l'emporte sur le manuel : le recopier dans `SPEC.md` dès qu'il arrive, puis comparer le code case par case avant d'y toucher.
 - Avant d'ajouter une fonction, chercher si elle existe déjà ailleurs dans l'interface ; si oui, le problème est de la rendre trouvable.
 - Une phase à la fois. Écrire d'abord le test qui échoue, puis le code qui le fait passer.
 - Une nouvelle vérification (dans `edges.mjs` ou ailleurs) se voit d'abord échouer : casser exprès ce qu'elle doit attraper, puis remettre. Une vérification qui ne trouve jamais rien ne prouve rien.
