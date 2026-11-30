@@ -4,11 +4,12 @@ import * as M from '../src/model.js';
 import { fromSmiles, toGraph } from '../src/naming/graph.js';
 import { label } from '../src/mechanism/check.js';
 import { fr } from '../src/i18n/fr.js';
-import { kindOf, route } from '../src/synthesis/steps.js';
-import { drawRoute, routeOf, series } from '../src/synthesis/generate.js';
+import { STEPS, kindOf, route } from '../src/synthesis/steps.js';
+import { cellAt, drawGiven, resize, routeOf, series } from '../src/synthesis/generate.js';
 import { answerRoute, solution } from '../src/synthesis/exercise.js';
 
-// Phase 31: routes of synthesis (SPEC, Voies de synthèse et casse-têtes): a start, a target, the steps to find.
+// Phases 31 and 35: routes of synthesis (SPEC, Voies de synthèse et casse-têtes): a start, a target, and the route
+// the student draws: the conditions over each arrow, the molecule in each cell between two arrows.
 
 /** A molecule written in SMILES as a drawing, its atoms one bond apart. @param {string} smiles */
 function drawn(smiles) {
@@ -21,6 +22,20 @@ function drawn(smiles) {
 /** An item from two molecules, as the generator makes it. @param {string} from @param {string} to */
 const item = (from, to) => /** @type {NonNullable<ReturnType<typeof routeOf>>} */ (routeOf(drawn(from), drawn(to)));
 const S = fr.synthesis;
+/**
+ * A student's route: the drawing given with an arrow for each conditions ('' for none chosen), and in each cell
+ * after an arrow (1 to n − 1) its molecules (a SMILES, several, or none), a little off the cell's middle.
+ * @param {NonNullable<ReturnType<typeof routeOf>>} it @param {string[]} texts @param {(string | string[] | null)[]} cells
+ */
+function answered(it, texts, cells) {
+  const doc = drawGiven(it, texts.length);
+  texts.forEach((text, k) => {
+    const step = STEPS.find((s) => s.text === text);
+    if (step) Object.assign(doc.reactionArrows[k], { above: step.over[0], below: step.over[1] });
+  });
+  cells.forEach((smiles, k) => [smiles ?? []].flat().forEach((s, j) => { const at = cellAt(k + 1); M.paste(doc, drawn(s), at.x - 40, at.y - 30 + 60 * j); }));
+  return doc;
+}
 
 test('a series of routes: four in two steps, four in three, two in four; none that one step solves (the choice of this style)', () => {
   for (const seed of [1, 2, 3]) {
@@ -31,8 +46,8 @@ test('a series of routes: four in two steps, four in three, two in four; none th
       assert.equal(route(i.start, i.target, 1), null, `${i.from} → ${i.to} in one step`);
       assert.equal(route(i.start, i.target)?.length, i.route.length, `${i.from} → ${i.to}`);
       assert.ok(i.from && i.to && i.from !== i.to && !i.to.startsWith('l’ion'), `${i.from} → ${i.to}`);
-      // Its own solution is right, without a remark.
-      const own = answerRoute(i, i.route.map((s) => s.step.text));
+      // Its own solution, drawn on the grid of what is given, is right, without a remark.
+      const own = answerRoute(i, solution(i).doc);
       assert.deepEqual([own.verdict, own.title], ['right', fr.exercise.right], `${i.from} → ${i.to}`);
       assert.equal(solution(i).steps.length, i.route.length);
     }
@@ -51,43 +66,45 @@ test('the series vary: every family to start from, and many reactions', () => {
   }
 });
 
-test('a route replayed: each step says what it gives; any route that gets there is right (p. 352)', () => {
+test('a route drawn and checked step by step: right when each arrow gives the molecule after it (p. 352)', () => {
   const it = item('CCCO', 'CC(O)C');
   assert.deepEqual([it.from, it.to, it.route.length], ['propan-1-ol', 'propan-2-ol', 2]);
-  const right = answerRoute(it, ['H₂SO₄ conc., Δ', 'H₂O, H₂SO₄']);
-  assert.deepEqual([right.verdict, right.lines], ['right', [S.gives(1, 'propène'), S.gives(2, 'propan-2-ol')]]);
+  const right = answerRoute(it, answered(it, ['H₂SO₄ conc., Δ', 'H₂O, H₂SO₄'], ['CC=C']));
+  assert.deepEqual([right.verdict, right.title, right.lines], ['right', fr.exercise.right, []]);
   // A longer one: right, with a remark that names the shortest.
-  const longer = answerRoute(it, ['H₂SO₄ conc., Δ', 'HBr', 'H₂O']);
-  assert.deepEqual([longer.verdict, longer.title, longer.lines.at(-1)], ['right', fr.exercise.remark, S.shorter(2)]);
-  assert.equal(longer.lines[1], S.gives(2, '2-bromopropane'));
-  // What the replay drew: the start, then what each step gave.
-  assert.equal(longer.replay.length, 3);
+  const longer = answerRoute(it, answered(it, ['H₂SO₄ conc., Δ', 'HBr', 'NaOH, DMSO, Δ', 'H₂O, H₂SO₄'], ['CC=C', 'CC(Br)C', 'CC=C']));
+  assert.deepEqual([longer.verdict, longer.title, longer.lines], ['right', fr.exercise.remark, [S.shorter(2)]]);
+  // Nothing chosen, nothing drawn.
+  const empty = answerRoute(it, drawGiven(it, 2));
+  assert.deepEqual([empty.verdict, empty.title], ['empty', S.pick]);
 });
 
-test('a route that fails: a step that does not act, a route that ends elsewhere, steps past the target, nothing chosen', () => {
+test('each mistake its line, the molecule lit; the next step judged from what the student drew (a mistake carried)', () => {
   const it = item('CCCO', 'CC(O)C');
-  const stuck = answerRoute(it, ['PCC, CH₂Cl₂', 'H₂O, H₂SO₄']);
-  assert.deepEqual([stuck.verdict, stuck.lines], ['wrong', [S.gives(1, 'propanal'), S.nothing(2, 'propanal')]]);
-  assert.equal(stuck.replay.length, 1);
-  const elsewhere = answerRoute(it, ['H₂SO₄ conc., Δ', 'HBr']);
-  assert.deepEqual([elsewhere.verdict, elsewhere.lines.at(-1)], ['wrong', S.elsewhere('2-bromopropane', 'propan-2-ol')]);
-  const past = answerRoute(it, ['H₂SO₄ conc., Δ', 'H₂O, H₂SO₄', 'PCC, CH₂Cl₂']);
-  assert.deepEqual([past.verdict, past.lines.at(-1)], ['wrong', S.past(2)]);
-  assert.deepEqual([answerRoute(it, []).verdict, answerRoute(it, []).title], ['empty', S.pick]);
-  // A step left without conditions counts as nothing chosen.
-  assert.equal(answerRoute(it, ['H₂SO₄ conc., Δ', '']).verdict, 'empty');
+  const lines = (/** @type {string[]} */ texts, /** @type {(string | string[] | null)[]} */ cells) => answerRoute(it, answered(it, texts, cells)).lines;
+  assert.deepEqual(lines(['H₂SO₄ conc., Δ', ''], ['CC=C']), [S.noConditions(2)]);
+  assert.deepEqual(lines(['H₂SO₄ conc., Δ', 'H₂O, H₂SO₄'], [null]), [S.missingCell(1)]);
+  assert.deepEqual(lines(['H₂SO₄ conc., Δ', 'H₂O, H₂SO₄'], [['CC=C', 'CCO']]), [S.oneCell(1)]);
+  assert.deepEqual(lines(['PCC, CH₂Cl₂', 'H₂O, H₂SO₄'], ['CCC=O']), [S.nothing(2, 'propanal')]);
+  assert.deepEqual(lines(['H₂SO₄ conc., Δ', 'HBr'], ['CC=C']), [S.notTarget(2)]);
+  // HBr on propan-1-ol gives 1-bromopropane: 2-bromopropane is wrong, its atoms lit. The steps after it are judged
+  // from it: E2 gives propène, then propan-2-ol, the product. One line, the mistake's.
+  const carried = answerRoute(it, answered(it, ['HBr', 'NaOH, DMSO, Δ', 'H₂O, H₂SO₄'], ['CC(Br)C', 'CC=C']));
+  assert.deepEqual([carried.verdict, carried.lines, carried.ids.length], ['wrong', [S.wrongCell(1, '2-bromopropane')], 4]);
+  // A drawn H, or the lone pair of an ion, changes nothing.
+  const withH = answered(it, ['H₂SO₄ conc., Δ', 'H₂O, H₂SO₄'], ['CC=C']), c = /** @type {M.Atom} */ (withH.atoms.at(-1));
+  M.addBond(withH, c.id, M.addAtom(withH, { element: 'H', x: c.x + 20, y: c.y - 30 }).id);
+  assert.equal(answerRoute(it, withH).verdict, 'right');
 });
 
 test('a step that gives two molecules ends a route: right when one is the target, wrong when the route goes on', () => {
   // Two éthanal are one molecule: the route goes on from it.
-  const twice = item('CC#CC', 'CC=O');
-  assert.equal(answerRoute(twice, ['H₂, catalyseur de Lindlar', '1) O₃ 2) Zn, H₃O⁺']).verdict, 'right');
+  assert.equal(answerRoute(item('CC#CC', 'CC=O'), answered(item('CC#CC', 'CC=O'), ['H₂, catalyseur de Lindlar', '1) O₃ 2) Zn, H₃O⁺'], ['CC=CC'])).verdict, 'right');
   // Pent-2-ène cut: éthanal and propanal, either one a target.
   const cut = item('CCC#CC', 'CCC=O');
-  const right = answerRoute(cut, ['Na(s), NH₃(l)', '1) O₃ 2) Zn, H₃O⁺']);
-  assert.deepEqual([right.verdict, right.lines.at(-1)], ['right', S.gives(2, 'propanal + éthanal')]);
-  const on = answerRoute(item('CCC=CC', 'CCCCC'), ['1) O₃ 2) Zn, H₃O⁺', 'H₂, Pt']);
-  assert.deepEqual([on.verdict, on.lines.at(-1)], ['wrong', S.split(1)]);
+  assert.equal(answerRoute(cut, answered(cut, ['Na(s), NH₃(l)', '1) O₃ 2) Zn, H₃O⁺'], ['CCC=CC'])).verdict, 'right');
+  const on = item('CCC=CC', 'CCCCC');
+  assert.deepEqual(answerRoute(on, answered(on, ['1) O₃ 2) Zn, H₃O⁺', 'H₂, Pt'], ['CCC=O'])).lines, [S.split(1)]);
 });
 
 test('the solution: the shortest route, one line per step with its conditions, its reaction and what it gives', () => {
@@ -118,8 +135,8 @@ test('seeds 1 to 40: no series crashes, and a series comes fast', () => {
 
 test('a molecule the namer leaves out is still said in a line, when a student’s step leads to one', () => {
   // Cyclopentylméthanol and HI: (iodométhyl)cyclopentane, a name in parentheses that the namer does not write.
-  const on = answerRoute(item('OCC1CCCC1', 'OC(=O)C1CCCC1'), ['HI']);
-  assert.deepEqual(on.lines, [S.gives(1, S.unnamed), S.elsewhere(S.unnamed, 'acide cyclopentanecarboxylique')]);
+  const it = item('OCC1CCCC1', 'OC(=O)C1CCCC1');
+  assert.deepEqual(answerRoute(it, answered(it, ['HI', 'PCC, CH₂Cl₂'], ['ICC1CCCC1'])).lines, [S.nothing(2, S.unnamed)]);
 });
 
 test('every molecule of a route is drawn as its bonds want: an sp carbon in line, any other at an angle (GR-3.2.1)', async () => {
@@ -177,25 +194,31 @@ test('no molecule of a route or a map has an atom on another, or a bond across a
   assert.deepEqual(bad, []);
 });
 
-test('a route drawn: what is given, the replay with what is left to find, the solution; a valid drawing each time', () => {
+test('a route drawn: what is given, a step added or taken off with what is drawn kept, the solution; a valid drawing each time', () => {
   const it = item('C#C', 'CCCC');
   /** The conditions over each arrow, and the molecules. @param {M.Doc} d */
   const read = (d) => ({ arrows: d.reactionArrows.map((r) => [r.above, r.below].filter(Boolean).join(' / ')), molecules: new Set(d.atoms.map((t) => [...M.component(d, t.id)].sort()[0])).size });
-  // Given: the start, a « ? », the target.
-  assert.deepEqual(read(drawRoute(it.start, [], it.target)), { arrows: ['?'], molecules: 2 });
-  // Wrong: as far as it went, then the « ? » and the target.
-  const wrong = answerRoute(it, ['NaNH₂, NH₃(l)', 'bromométhane']);
-  assert.deepEqual(read(/** @type {M.Doc} */ (wrong.doc)), { arrows: ['NaNH₂ / NH₃(l)', 'bromométhane', '?'], molecules: 4 });
-  // The ion with the lone pair of its C⁻, as a mechanism draws it.
-  assert.equal(/** @type {M.Doc} */ (wrong.doc).marks.filter((m) => m.kind === 'lonePair').length, 1);
-  // Right, and the solution: the whole route, three arrows on two lines.
-  const right = /** @type {M.Doc} */ (answerRoute(it, it.route.map((m) => m.step.text)).doc);
-  assert.deepEqual(read(right).arrows, ['NaNH₂ / NH₃(l)', 'bromoéthane', 'H₂ (excès) / Pt']);
-  assert.deepEqual(solution(it).doc, right);
-  assert.equal(new Set(right.reactionArrows.map((r) => r.y1)).size, 2);
-  assert.equal(answerRoute(it, []).doc, undefined);
-  // Two molecules after a cut: a + between them.
-  const cut = /** @type {M.Doc} */ (answerRoute(item('CCC#CC', 'CCC=O'), ['Na(s), NH₃(l)', '1) O₃ 2) Zn, H₃O⁺']).doc);
-  assert.deepEqual(cut.texts.map((t) => t.text), ['+']);
-  for (const d of [wrong.doc, right, cut]) assert.deepEqual(M.validateDoc(/** @type {M.Doc} */ (d)), []);
+  // Given: the start, two arrows marked « ? » with an empty cell between them, the target.
+  const given = drawGiven(it, 2);
+  assert.deepEqual(read(given), { arrows: ['?', '?'], molecules: 2 });
+  // A student's route of two steps, then a third: the conditions and the molecule drawn kept where they were.
+  const two = answered(it, ['NaNH₂, NH₃(l)', 'bromoéthane'], ['CC#C']);
+  const three = resize(it, two, 3);
+  assert.deepEqual(read(three), { arrows: ['NaNH₂ / NH₃(l)', 'bromoéthane', '?'], molecules: 3 });
+  const mine = (/** @type {M.Doc} */ d) => d.atoms.filter((t) => !given.atoms.some((g) => g.id === t.id)).map((t) => [Math.round(t.x), Math.round(t.y)]);
+  assert.deepEqual(mine(three), mine(two));
+  // The target moves to the new last cell; taken off, the step's cell and what is drawn in it go too.
+  const targetX = (/** @type {M.Doc} */ d) => Math.max(...d.atoms.filter((t) => given.atoms.some((g) => g.id === t.id)).map((t) => t.x));
+  assert.ok(Math.abs(targetX(three) - targetX(two)) > 100);
+  assert.deepEqual(read(resize(it, three, 2)), read(two));
+  assert.deepEqual(read(resize(it, two, 1)), { arrows: ['NaNH₂ / NH₃(l)'], molecules: 2 });
+  // The solution: the whole route on the same grid, three arrows on two lines, the ion with its lone pair.
+  const sol = solution(it).doc;
+  assert.deepEqual(read(sol).arrows, ['NaNH₂ / NH₃(l)', 'bromoéthane', 'H₂ (excès) / Pt']);
+  assert.equal(new Set(sol.reactionArrows.map((r) => r.y1)).size, 2);
+  assert.equal(sol.marks.filter((m) => m.kind === 'lonePair').length, 1);
+  assert.deepEqual([given, two, three, sol].map((d) => M.validateDoc(d)), [[], [], [], []]);
+  // Two molecules after a cut, in the last cell: a + between them. Two éthanal are one.
+  assert.deepEqual(solution(item('CCC#CC', 'CCC=O')).doc.texts.map((t) => t.text), ['+']);
+  assert.deepEqual(solution(item('CC#CC', 'CC=O')).doc.texts.map((t) => t.text), []);
 });

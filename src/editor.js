@@ -19,7 +19,7 @@ import { LEVELS as MECHANISM_LEVELS, REACTIONS, series as mechanismSeries, style
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
-import { LEVELS as SYNTHESIS_LEVELS, drawMap, drawRoute, series as synthesisSeries } from './synthesis/generate.js';
+import { LEVELS as SYNTHESIS_LEVELS, drawGiven, drawMap, resize, series as synthesisSeries } from './synthesis/generate.js';
 import { answerMap, answerRoute, solution as synthesisSolution } from './synthesis/exercise.js';
 
 /**
@@ -101,8 +101,8 @@ const KINDS = {
       : /** @type {Record<string, unknown>} */ (MX.prompts)[it.style], target: it.style === 'reagents' ? MX.reaction(it.alkene, '?') : MX.reaction(it.style === 'substrate' ? '?' : it.alkene, it.reagent),
       help: it.style === 'pathway' ? MX.helpPathway : it.choices ? MX.helpPick : it.style === 'product' || it.style === 'substrate' ? MX.helpDraw : MX.help, how: /** @type {Record<string, string>} */ (MX.levels)[it.style] }),
   },
-  // A synthesis. A route (it.route) is answered in the panel, step by step: the canvas shows it, with nothing to
-  // draw (readOnly). A map, a casse-tête, is drawn: each molecule beside its letter, a − for an ion (Charge).
+  // A synthesis, drawn: a route (it.route), the conditions of each arrow chosen by touching it and each molecule
+  // between two arrows drawn; a map, a casse-tête, each molecule beside its letter. A − for an ion (Charge).
   synthesis: {
     levels: SYNTHESIS_LEVELS, series: synthesisSeries, link: 'synthese', title: SX.title, seriesOf: SX.seriesOf, clear: MX.restart,
     tools: ['select', 'bond', 'chain', 'ring', 'atom', 'charge', 'erase'],
@@ -111,25 +111,27 @@ const KINDS = {
     /** @param {string[]} values */ join: ([level]) => level,
     /** @param {string} l */ levelName: (l) => /** @type {Record<string, string>} */ (SX.levels)[l],
     typed: () => false,
-    /** @param {any} it a route: the start, a « ? », the target; a map: its start, its arrows, its letters */
-    start: (it) => (it.route ? drawRoute(it.start, [], it.target) : drawMap(it)),
-    /** @param {any} it @param {M.Doc} doc @param {string} picked a route: the conditions of each step, a line each */
-    answer: (it, doc, picked) => (it.route ? answerRoute(it, picked.split('\n')) : answerMap(it, doc)),
+    /** @param {any} it a route: the start, two arrows « ? », the target; a map: its start, its arrows, its letters */
+    start: (it) => (it.route ? drawGiven(it, 2) : drawMap(it)),
+    /** @param {any} it @param {M.Doc} doc */
+    answer: (it, doc) => (it.route ? answerRoute(it, doc) : answerMap(it, doc)),
     /** @param {any} it */ solution: (it) => synthesisSolution(it),
-    /** @param {any} it */ tool: (it) => (it.route ? 'select' : 'chain'),
+    /** @param {any} it */ tool: (it) => 'chain',
     /** @param {any} it */
     ask: (it) => (it.route ? { prompt: SX.prompt, target: SX.target(it.from, it.to), help: SX.help, how: SX.steps(it.route.length) }
       : { prompt: SX.mapPrompt, target: SX.mapTarget(it.from), help: SX.mapHelp, how: SX.letters(it.spots.reduce((/** @type {number} */ n, /** @type {any} */ s) => n + s.move.docs.length, 0)) }),
   },
 };
 /**
- * The conditions a step of a route chooses from, under the heading of each family they act on (an ion's: the
+ * The conditions an arrow of a route chooses from, under the heading of each family they act on (an ion's: the
  * alkynes): HBr is found under the alkenes and under the alcohols.
  */
 const STEP_OPTIONS = Object.entries(MX.families).flatMap(([family, heading]) => STEPS.filter((s) => s.ways.some((w) => (w.family === 'ion' ? 'alkyne' : w.family) === family))
   .map((s) => /** @type {[string, string, string]} */ ([s.text, s.text, heading])));
-// A route starts with two steps to fill, the fewest a route takes; six at most.
-const TWO_STEPS = '\n', MOST_STEPS = 6;
+/** The conditions written over and under an arrow of a route, as a step: none for « ? ». @param {M.ReactionArrow} a */
+const stepOn = (a) => STEPS.find((s) => s.over[0] === a.above && s.over[1] === a.below);
+// A route has six arrows at most.
+const MOST_STEPS = 6;
 // R: any group, as in RO–OR (figure 7.12); it carries no implicit H.
 // Zn: ZnCl₂, which an alcohol's O binds to in the test de Lucas (figure 10.9).
 const ELEMENTS = ['C', 'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'H', 'R', 'Zn'];
@@ -404,11 +406,14 @@ export function startEditor(root) {
     afterChange();
   }
 
-  /** In the Exercice mode, only what is to be drawn can be changed; a molecule to name, a route or a solution cannot. */
+  /** The route of synthesis the student draws, when there is one. */
+  const routeShown = () => (S.mode === 'exercise' && S.kind === 'synthesis' && S.ex && !S.ex.showSol ? S.ex.items[S.ex.cur]?.route && S.ex.items[S.ex.cur] : null);
+
+  /** In the Exercice mode, only what is to be drawn can be changed; a molecule to name or a solution cannot. */
   function readOnly() {
     const ex = S.ex;
     const it = S.mode === 'exercise' && ex ? ex.items[ex.cur] : null;
-    return S.mode === 'exercise' && (!it || KINDS[S.kind].typed(it) || !!it.route || /** @type {NonNullable<typeof ex>} */ (ex).showSol);
+    return S.mode === 'exercise' && (!it || KINDS[S.kind].typed(it) || /** @type {NonNullable<typeof ex>} */ (ex).showSol);
   }
 
   /** A template, a file or a blank page replaces the drawing of the other modes, so it leaves the exercise first. @param {M.Doc} doc */
@@ -665,6 +670,13 @@ export function startEditor(root) {
     const p = toDoc(e);
     const hit = hitOf(e.target);
     if (e.button === 1 || S.space) { startPan(e); return; }
+    // An arrow of a route, touched with any tool, is chosen for its conditions (the panel's menu); it does not move.
+    if (hit?.kind === 'rxn' && routeShown()) {
+      S.selection = { kind: 'rxn', id: hit.id };
+      render();
+      renderPanel();
+      return;
+    }
     if (TAP_TOOLS.has(S.tool) || (S.tool === 'bond' && hit?.kind === 'bond')) {
       S.drag = { type: 'tap', hit, start: p, shift: e.shiftKey, moved: false };
       return;
@@ -1117,11 +1129,14 @@ export function startEditor(root) {
       if (it.style === 'pathway') { ex.fb = null; renderPanel(); return; }
       act = 'check';
     }
-    // A route's steps: one more to fill, or the last one off.
+    // A route's arrows: one more before the target, or the last one off with what is drawn after it.
     if (act === 'add-step' || act === 'drop-step') {
-      const texts = (ex.answers[ex.cur] ?? TWO_STEPS).split('\n');
-      ex.answers[ex.cur] = (act === 'add-step' ? [...texts, ''] : texts.slice(0, -1)).join('\n');
-      renderPanel();
+      const n = S.doc.reactionArrows.length + (act === 'add-step' ? 1 : -1);
+      if (n < 1 || n > MOST_STEPS) return;
+      S.selection = null;
+      commit((d) => Object.assign(d, resize(it, d, n)));
+      userMovedView = false;
+      fit();
       return;
     }
     if (act === 'check') {
@@ -1130,18 +1145,13 @@ export function startEditor(root) {
       ex.fb = a;
       // A name with lines, or a route longer than the shortest: right, with a remark.
       if (a.verdict !== 'empty' && !ex.res[ex.cur]) ex.res[ex.cur] = a.verdict === 'wrong' ? 'wrong' : (K.typed(it) && a.lines.length) || a.title === X.remark ? 'remark' : 'ok';
-      // A route replayed takes the canvas: what each step gave.
-      const replayed = /** @type {M.Doc | undefined} */ ('doc' in a ? a.doc : undefined);
-      if (replayed) { S.doc = replayed; userMovedView = false; }
       render();
-      if (replayed) fit();
       renderPanel();
       /** @type {HTMLInputElement | null} */ (panel.querySelector('#ex-answer'))?.focus();
     } else if (act === 'clear') {
-      // Back to the start: the empty canvas, or what a mechanism gives; a route's steps empty again.
+      // Back to the start: the empty canvas, or what a mechanism or a synthesis gives.
       M.record(S.history, S.doc);
       S.doc = structuredClone(K.start(it));
-      if (it.route) ex.answers[ex.cur] = TWO_STEPS;
       ex.fb = null;
       afterChange();
     } else if (act === 'solution') {
@@ -1455,12 +1465,12 @@ export function startEditor(root) {
     const pathway = it.style === 'pathway';
     const picks = /** @type {{reaction: string, text: string}[] | undefined} */ (it.choices)?.map((c) => `<button type="button" data-ex="pick" data-pick="${c.reaction}"${pathway ? ` aria-pressed="${ex.answers[ex.cur] === c.reaction}"` : ''}${ex.answers[ex.cur] === c.reaction && ex.fb && ex.fb.verdict !== 'empty' ? ` data-r="${ex.fb.verdict === 'wrong' && (!pathway || c.reaction !== it.reaction) ? 'wrong' : 'ok'}"` : ''}${ex.showSol ? ' disabled' : ''}><span class="chem">${esc(c.text)}</span></button>`).join('');
     const check = `<div class="row"><button type="button" class="primary" data-ex="check"${ex.showSol ? ' disabled' : ''}>${X.check}</button><button type="button" data-ex="clear"${ex.showSol ? ' disabled' : ''}>${K.clear}</button></div>`;
-    // A route: a menu of conditions for each step, one more step or one fewer, then Vérifier.
-    const texts = it.route ? (ex.answers[ex.cur] ?? TWO_STEPS).split('\n') : [];
-    const off = ex.showSol ? ' disabled' : '';
-    const steps = `${texts.map((text, k) => `<label for="ex-step-${k}">${SX.stepLabel(k + 1)}</label>
-      <select id="ex-step-${k}" data-step${off}><option value="">${SX.choose}</option>${menuOptions({ id: '', label: '', value: text, options: STEP_OPTIONS })}</select>`).join('')}
-      <div class="row"><button type="button" data-ex="add-step" title="${SX.addStepTitle}" aria-label="${SX.addStepTitle}"${texts.length >= MOST_STEPS ? ' disabled' : off}>${SX.addStep}</button><button type="button" data-ex="drop-step" title="${SX.dropStepTitle}" aria-label="${SX.dropStepTitle}"${texts.length <= 1 ? ' disabled' : off}>${SX.dropStep}</button></div>`;
+    // A route: the arrow touched and the menu of its conditions (or how to choose one), one arrow more or one fewer.
+    const arrows = it.route && !ex.showSol ? S.doc.reactionArrows : [];
+    const k = S.selection?.kind === 'rxn' ? arrows.findIndex((a) => a.id === S.selection?.id) : -1;
+    const steps = !arrows.length ? '' : `${k < 0 ? `<p class="muted small">${SX.touch}</p>` : `<label for="ex-arrow">${SX.arrowLabel(k + 1)}</label>
+      <select id="ex-arrow" data-arrow="${arrows[k].id}"><option value="">${SX.choose}</option>${menuOptions({ id: '', label: '', value: stepOn(arrows[k])?.text ?? '', options: STEP_OPTIONS })}</select>`}
+      <div class="row"><button type="button" data-ex="add-step" title="${SX.addStepTitle}" aria-label="${SX.addStepTitle}"${arrows.length >= MOST_STEPS ? ' disabled' : ''}>${SX.addStep}</button><button type="button" data-ex="drop-step" title="${SX.dropStepTitle}" aria-label="${SX.dropStepTitle}"${arrows.length <= 1 ? ' disabled' : ''}>${SX.dropStep}</button></div>`;
     h += K.typed(it)
       ? `<p>${X.nameIt}</p><label for="ex-answer">${X.answer}</label>
         <div class="row"><input id="ex-answer" class="grow" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${X.placeholder}" value="${esc(ex.answers[ex.cur] ?? '')}"><button type="button" class="primary" data-ex="check">${X.check}</button></div>`
@@ -1716,8 +1726,12 @@ export function startEditor(root) {
     const el = /** @type {HTMLSelectElement} */ (e.target);
     // A menu of the exercise (the level; or the reaction and the style): a new series of what they say together.
     if (el.hasAttribute('data-menu') && S.ex) startSeries(KINDS[S.ex.kind].join([...panel.querySelectorAll('[data-menu]')].map((s) => /** @type {HTMLSelectElement} */ (s).value)), newSeed());
-    // The conditions of a step of a route: the answer is what all the steps say, a line each.
-    if (el.hasAttribute('data-step') && S.ex) S.ex.answers[S.ex.cur] = [...panel.querySelectorAll('[data-step]')].map((s) => /** @type {HTMLSelectElement} */ (s).value).join('\n');
+    // The conditions of the arrow of a route touched: written over and under it, « ? » for none; undone as any change.
+    const id = el.dataset.arrow;
+    if (id) {
+      const step = STEPS.find((s) => s.text === el.value);
+      commit((d) => { const a = d.reactionArrows.find((r) => r.id === id); if (a) Object.assign(a, { above: step?.over[0] ?? '?', below: step?.over[1] ?? '' }); });
+    }
   });
 
   panel.addEventListener('input', (e) => {

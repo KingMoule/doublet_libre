@@ -190,7 +190,6 @@ export function mapOf(start, edges) {
 }
 
 const GAP = 30; // between a molecule and an arrow, as in a mechanism
-const PER_LINE = 2; // arrows a line: conditions stay readable once the drawing is fitted to the screen
 
 /**
  * Copies a molecule into a drawing, its left edge at x and its middle at the height y: its width and its height. An
@@ -205,41 +204,102 @@ function put(doc, mol, x, y) {
 }
 
 /**
- * A route drawn: the start, then for each step an arrow with its conditions and what it gave, a + between two
- * molecules; two steps a line. With a target, what is left to find too: an arrow marked « ? », then the target. An
- * acetylide ion with the lone pair of its C⁻, as a mechanism draws it. An arrow as long as its conditions (6.2 a
- * letter at their size, 70 at least).
- * @param {M.Doc} start @param {Move[]} moves @param {M.Doc} [target]
+ * Molecules side by side, centred on a place, a + between two (they stand 76 apart, the + nearer the first: the
+ * second may begin with a label, H₂C=O): their width and height.
+ * @param {M.Doc} doc @param {M.Doc[]} mols @param {{x: number, y: number}} at
  */
-export function drawRoute(start, moves, target) {
+function centred(doc, mols, at) {
+  const widths = mols.map((m) => Math.max(...m.atoms.map((t) => t.x)) - Math.min(...m.atoms.map((t) => t.x)));
+  const w = widths.reduce((s, v) => s + v, 0) + APART * (mols.length - 1);
+  let x = at.x - w / 2, h = 0;
+  mols.forEach((m, k) => {
+    if (k) M.addText(doc, { x: x - APART * 0.6, y: at.y, text: '+' });
+    h = Math.max(h, put(doc, m, x, at.y).h);
+    x += widths[k] + APART;
+  });
+  return { w, h };
+}
+const APART = 76;
+
+// A route's grid (SPEC, Voie de synthèse): cells of 260, the room 90 % of the molecules take, arrows of 180 that their
+// conditions fit over and under, two arrows a line, a line every 240. Cell 0 is the start's; cell k comes after arrow
+// k. The first line: cell 0, arrow 1, cell 1, arrow 2, cell 2; each line after begins with its arrow: arrow 3, cell 3,
+// arrow 4, cell 4. A cell or an arrow keeps its place when a step is added: only the target moves.
+const CELL = 260, ARROW = 180, ROW = 240;
+
+/** Where arrow k of a route goes (from 1): its two ends' x, and its line's y. @param {number} k */
+export function arrowAt(k) {
+  const line = Math.floor((k - 1) / 2), second = (k - 1) % 2 === 1;
+  const x1 = (line === 0 ? CELL + GAP : 0) + (second ? ARROW + 2 * GAP + CELL : 0);
+  return { x1, x2: x1 + ARROW, y: line * ROW };
+}
+
+/** The middle of cell k of a route: the start's for 0, the one after arrow k otherwise. @param {number} k */
+export const cellAt = (k) => (k === 0 ? { x: CELL / 2, y: 0 } : { x: arrowAt(k).x2 + GAP + CELL / 2, y: arrowAt(k).y });
+
+/**
+ * A route on its grid: the start in cell 0, then for each step its arrow, with its conditions (« ? » for none), and
+ * what is in its cell: molecules side by side, or nothing. An acetylide ion with the lone pair of its C⁻.
+ * @param {M.Doc} start @param {{over?: string[], docs: M.Doc[]}[]} steps
+ */
+function drawSteps(start, steps) {
   const doc = M.emptyDoc();
-  let x = 0, y = 0, tall = 0, arrows = 0;
-  const place = (/** @type {M.Doc} */ mol) => {
-    const { w, h } = put(doc, mol, x + 14, y);
-    x += w + 28 + GAP;
-    tall = Math.max(tall, h);
-  };
-  const arrow = (/** @type {string} */ above, /** @type {string} */ below) => {
-    // A new line under the tallest molecule of this one, room left for the conditions.
-    if (arrows && arrows % PER_LINE === 0) { y += tall + 110; x = tall = 0; }
-    arrows++;
-    const length = Math.max(70, 6.2 * Math.max(above.length, below.length) + 24);
-    M.addReactionArrow(doc, { x1: x, y1: y, x2: x + length, y2: y, kind: 'forward', above, below });
-    x += length + GAP;
-  };
-  place(start);
-  for (const { step, docs } of moves) {
-    arrow(step.over[0], step.over[1]);
-    docs.forEach((mol, k) => { if (k) M.addText(doc, { x: x - GAP / 2, y, text: '+' }); place(mol); });
-  }
-  if (target) { arrow('?', ''); place(target); }
+  centred(doc, [start], cellAt(0));
+  steps.forEach(({ over, docs }, k) => {
+    const at = arrowAt(k + 1);
+    M.addReactionArrow(doc, { x1: at.x1, y1: at.y, x2: at.x2, y2: at.y, kind: 'forward', above: over?.[0] ?? '?', below: over?.[1] ?? '' });
+    if (docs.length) centred(doc, docs, cellAt(k + 1));
+  });
   return doc;
 }
 
+/**
+ * What a route gives the student: the start, n arrows marked « ? » with an empty cell between two, the target in the
+ * last cell (exercises 7.39, 7.40).
+ * @param {RouteItem} item @param {number} n
+ */
+export const drawGiven = (item, n) => drawSteps(item.start, [...Array.from({ length: n - 1 }, () => ({ docs: [] })), { docs: [item.target] }]);
+
+/** A route drawn whole, on the same grid: its solution. @param {M.Doc} start @param {Move[]} moves */
+export const drawRoute = (start, moves) => drawSteps(start, moves.map((m) => ({ over: m.step.over, docs: m.docs })));
+
+/**
+ * The molecules of a route's drawing, each with its cell: the nearest of 0 to n from the middle of its atoms. Those
+ * of cell 0 and of cell n are the start and the target; the others, the student's.
+ * @param {M.Doc} doc @param {number} n its arrows
+ * @returns {{ids: string[], cell: number}[]}
+ */
+export function inCells(doc, n) {
+  const out = [];
+  const seen = new Set();
+  for (const t of doc.atoms) {
+    if (seen.has(t.id)) continue;
+    const ids = [...M.component(doc, t.id)];
+    ids.forEach((id) => seen.add(id));
+    const atoms = ids.map((id) => /** @type {M.Atom} */ (M.findAtom(doc, id)));
+    const x = atoms.reduce((s, a) => s + a.x, 0) / atoms.length, y = atoms.reduce((s, a) => s + a.y, 0) / atoms.length;
+    const far = Array.from({ length: n + 1 }, (_, k) => Math.hypot(cellAt(k).x - x, cellAt(k).y - y));
+    out.push({ ids, cell: far.indexOf(Math.min(...far)) });
+  }
+  return out;
+}
+
+/**
+ * A student's route with n arrows: the drawing given anew, the conditions already chosen arrow by arrow, and every
+ * molecule the student drew where it was, but those of a cell taken away. Only the target moves (« + Étape »,
+ * « − Étape »).
+ * @param {RouteItem} item @param {M.Doc} doc @param {number} n
+ */
+export function resize(item, doc, n) {
+  const next = drawGiven(item, n), before = doc.reactionArrows.length;
+  doc.reactionArrows.slice(0, n).forEach((a, k) => Object.assign(next.reactionArrows[k], { above: a.above, below: a.below }));
+  for (const { ids, cell } of inCells(doc, before)) if (cell > 0 && cell < Math.min(n, before)) M.paste(next, M.extract(doc, new Set(ids)), 0, 0);
+  return next;
+}
+
 // A map's grid: a column every 330, a row every 200; an arrow leaves 90 beside a place's middle, or 55 under it,
-// which is the room a molecule of 6 carbons takes. Two molecules at one place stand 76 apart, their + nearer the
-// first: the second may begin with a label (H₂C=O).
-const DX = 330, DY = 200, BESIDE = 90, UNDER = 55, APART = 76;
+// which is the room a molecule of 6 carbons takes.
+const DX = 330, DY = 200, BESIDE = 90, UNDER = 55;
 
 /** Where a spot of a map is drawn: the middle of its place; the start at 0, 0. @param {{col: number, row: number}} spot */
 export const anchorOf = (spot) => ({ x: spot.col * DX, y: spot.row * DY });
@@ -251,25 +311,13 @@ export const anchorOf = (spot) => ({ x: spot.col * DX, y: spot.row * DY });
  */
 export function drawMap(item, filled = false) {
   const doc = M.emptyDoc();
-  /** Molecules side by side, centred on a place: their width and height. @param {M.Doc[]} mols @param {{x: number, y: number}} at */
-  const centred = (mols, at) => {
-    const widths = mols.map((m) => Math.max(...m.atoms.map((t) => t.x)) - Math.min(...m.atoms.map((t) => t.x)));
-    const w = widths.reduce((s, v) => s + v, 0) + APART * (mols.length - 1);
-    let x = at.x - w / 2, h = 0;
-    mols.forEach((m, k) => {
-      if (k) M.addText(doc, { x: x - APART * 0.6, y: at.y, text: '+' });
-      h = Math.max(h, put(doc, m, x, at.y).h);
-      x += widths[k] + APART;
-    });
-    return { w, h };
-  };
-  centred([item.start], { x: 0, y: 0 });
+  centred(doc, [item.start], { x: 0, y: 0 });
   for (const spot of item.spots) {
     const at = anchorOf(spot), from = spot.parent < 0 ? { x: 0, y: 0 } : anchorOf(item.spots[spot.parent]);
     const [above, below] = spot.move.step.over, s = spot.dir === 'left' ? -1 : 1;
     if (spot.dir === 'down') M.addReactionArrow(doc, { x1: from.x, y1: from.y + UNDER, x2: at.x, y2: at.y - UNDER, kind: 'forward', above, below });
     else M.addReactionArrow(doc, { x1: from.x + s * BESIDE, y1: from.y, x2: at.x - s * BESIDE, y2: at.y, kind: 'forward', above, below });
-    const size = filled ? centred(spot.move.docs, at) : null;
+    const size = filled ? centred(doc, spot.move.docs, at) : null;
     M.addText(doc, { x: at.x - (size ? size.w / 2 + 10 : 0), y: at.y - (size ? size.h / 2 + 22 : 0), text: spot.letters });
   }
   return doc;
