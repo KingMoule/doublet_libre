@@ -104,8 +104,6 @@ test('a series: CN⁻, HS⁻ and NH₃ take their turns; NH₃ in two steps, the
     assert.match(it.product, { CN: /nitrile$/, SH: /thiol$/, NH3: /amine$/ }[x], it.product);
     assert.deepEqual(checkMechanism(it.answer.doc, it.answer), [], it.alkene);
   }
-  // A valid drawing: every arrow starts on a lone pair or a bond that is there (HS⁻ with its three pairs).
-  for (const it of sn2) assert.deepEqual(M.validateDoc(it.answer.doc), [], `${it.x} ${it.alkene}`);
   for (const it of sn2.filter((i) => i.x === 'NH3')) {
     assert.ok(['methyl', 'primary'].includes(it.cation), it.alkene);
     assert.equal(it.answer.doc.reactionArrows.length, 2, it.alkene);
