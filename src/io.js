@@ -19,7 +19,7 @@ const EXPORT_CSS = [
   '.pc,.chgt,.cond{font-family:Arial,Helvetica,sans-serif;font-size:12px;fill:#17212B;text-anchor:middle}',
   '.cond.side{text-anchor:start}',
   '.txt{font-family:Arial,Helvetica,sans-serif;fill:#17212B;text-anchor:middle}',
-  '.mk{stroke:#FFD43B;stroke-opacity:.75;stroke-width:14;stroke-linecap:round}',
+  '.mk{fill:none;stroke:#FFD43B;stroke-opacity:.75;stroke-width:14;stroke-linecap:round}',
   '.num{font-family:Arial,Helvetica,sans-serif;font-size:11px;fill:#17212B;text-anchor:middle}',
   '.lp circle{fill:#17212B}',
   '.rx line,.rx polyline{stroke:#17212B;stroke-width:1.4;fill:none}.rxh{fill:#17212B}',

@@ -627,11 +627,14 @@ export function renderDoc(doc, opts = {}) {
     const s = st('piece', g.id, group.has(g.id));
     out += wrap('piece', g.id, s, `<g transform="translate(${n2(g.x)} ${n2(g.y)}) rotate(${n2(g.angle)})">${s.lit ? rectEl(def.box, 4, 'hl') : ''}<path class="gw" d="${def.d}"/>${rectEl(def.box, 2, 'hit')}</g>`);
   }
-  // A highlighted bond: a wide marker line under it, from atom to atom (SPEC, Annotations).
+  // A highlighted bond: a wide marker line under it, from atom to atom (SPEC, Annotations). All in one path: its
+  // translucent stroke is painted once, so two bonds meeting on an atom are no darker there.
+  let mk = '';
   for (const b of doc.bonds) {
     const [p, q] = [findAtom(doc, b.a), findAtom(doc, b.b)];
-    if (b.highlight && p && q) out += lineEl(p, q, 'mk');
+    if (b.highlight && p && q) mk += `M${n2(p.x)} ${n2(p.y)}L${n2(q.x)} ${n2(q.y)}`;
   }
+  if (mk) out += `<path class="mk" d="${mk}"/>`;
   for (const b of doc.bonds) {
     const g = bondGeometry(L, b);
     if (!g) continue;
