@@ -180,6 +180,8 @@ test('a map with mistakes: a wrong letter named and marked, a missing one, one m
   assert.deepEqual([one.verdict, one.lines], ['wrong', [S.wrongLetter('G + H', 'éthanal')]]);
   // The ion without its charge is propyne again.
   assert.deepEqual(answerMap(item, filled(item, { ...RIGHT, A: ['CC#C'] })).lines, [S.wrongLetter('A', 'propyne')]);
+  // A lone C is methane, named as ethane is, not by its symbol.
+  assert.deepEqual(answerMap(item, filled(item, { ...RIGHT, B: ['C'] })).lines, [S.wrongLetter('B', 'méthane')]);
 });
 
 test('a mistake carried forward: a letter that follows from the student’s own wrong letter says so (as on paper)', () => {
