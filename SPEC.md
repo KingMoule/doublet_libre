@@ -60,7 +60,27 @@ Ces critères sont des listes ordonnées : une famille y ajoute des entrées et 
 - Comptent, avec une remarque : un nom sans accents ; un nom juste mal ponctué (« 2-3-diméthylpentane » : la remarque rappelle les virgules entre les chiffres et les traits d'union entre chiffres et lettres, manuel 2.5.1) ; une voyelle de liaison oubliée ou en trop (« oct-1-èn-3,4-dione », « hex-2,4-diène », « pentandial » : la remarque rappelle le e qui tombe ou reste et le « a » devant diène, manuel 2.5.4 et 2.5.8) ; le nom systématique d'un benzène là où le manuel attend le nom familier (« 1-bromo-3-méthylbenzène » pour « 3-bromotoluène »).
 - Ne compte pas : un nom familier que l'IUPAC ne retient pas (acétone, alcool isopropylique, éther diéthylique). La remarque donne le nom systématique.
 - Un nom faux se compare aux noms qu'on obtient en brisant une règle à la fois (autre chaîne, numérotation inverse, somme des indices, ordre alphabétique…) : la remarque nomme la règle.
-- La solution montre le dessin avec la chaîne principale numérotée, et les étapes du nom.
+- Les annotations de l'étudiant (ci-dessous) se jugent en remarque, seulement s'il a surligné quelque chose. La chaîne surlignée se juge d'abord, puis sa numérotation, seulement si la chaîne est bonne. Une annotation fausse donne le nom auquel elle mène et la règle qu'elle brise : « Avec la chaîne surlignée, le nom serait … », « Numérotée depuis votre 1, la chaîne donnerait … ». Une chaîne équivalente par symétrie, ou une numérotation qui donne le même nom, est juste. Le verdict ne change pas : un nom ou un dessin juste devient « Compté bon, avec une remarque », un faux reste faux. Un dessin faux n'a pas de remarque de chaîne.
+- La solution montre le dessin avec la chaîne principale surlignée et numérotée, avec les mêmes marques que l'étudiant, et les étapes du nom.
+
+**Disposition** (choisie sur deux essais le 2026-11-30) :
+- Pas de colonne à droite : la zone de dessin prend la largeur, et le panneau passe dessous, centré.
+- Le panneau donne, dans l'ordre :
+  1. la consigne ;
+  2. le champ du nom et Vérifier (à nommer), ou Vérifier et Effacer le dessin (à dessiner) ;
+  3. le retour ;
+  4. Solution et Suivant ;
+  5. la progression ;
+  6. le niveau.
+- Sur téléphone, rien ne change : le panneau y est déjà sous le dessin.
+- Un nom à dessiner est écrit au milieu de la zone de dessin, à la taille d'un titre, et l'étudiant construit la molécule au-dessus. C'est un texte ordinaire du dessin : on peut le déplacer ou le gommer. Effacer le dessin le remet.
+
+**Annotations**, deux outils, seulement dans les exercices de nomenclature :
+- **Surligneur** (U) : toucher une liaison la surligne d'un trait jaune translucide, derrière elle ; la retoucher l'efface.
+- **Numérotation** (N) : toucher un bout de la partie surlignée la numérote 1, 2, 3… depuis ce bout. Toucher l'autre bout inverse ; sur un cycle, retoucher le 1 change de sens. Une partie surlignée qui se ramifie ne se numérote pas, et la barre du bas dit pourquoi.
+- Les numéros sont écrits comme ceux de la solution, petits et noirs, dans le plus grand angle libre autour de leur carbone. Deux numéros qui se rencontreraient (une chaîne pliée en U) prennent chacun un autre angle.
+- À nommer, les outils sont Sélection, Surligneur et Numérotation : la molécule donnée ne change pas, seules ses marques. À dessiner, ce sont les outils de dessin, plus ces deux-là.
+- Les marques font partie du dessin : elles s'annulent (Ctrl+Z), se copient et s'enregistrent avec lui.
 
 **Générateur** (`src/naming/generate.js`) : la molécule se dessine pendant qu'elle pousse (zigzag à 120°, droite autour d'une triple liaison, cycles réguliers). Une branche qui en chevauche une autre est abandonnée.
 
@@ -592,3 +612,7 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 38 | Le partenaire dessiné, la voie : au-dessus de la flèche, sa correction, le menu sans partenaires nommés | Graines 1 à 40 : chaque voie corrigée juste par sa propre solution, partenaire dessiné ; une image d'une solution ; dans l'app, le 1-bromopropane dessiné sur la flèche de l'ion du propyne (hex-2-yne), le 2-bromopropane (E2), un partenaire manquant, un Grignard avec l'éthanal, puis le propanal, qui ne mène pas au produit | faite |
 | 39 | Composés aromatiques, le dessin : Fe et Al et leurs boutons, l'ion benzénium et ses trois formes limites sur deux lignes, ↔ vérifié, les retours de la famille | La bromation construite à la main d'après la figure 8.11 et les choix de l'enseignant, juste par sa propre correction, ses espèces nommées ; chaque flèche oubliée, un → entre deux formes, une forme fausse, chacun avec son retour ; une image avant le générateur ; dans l'app, Fe et Al posés par leurs boutons ; `edges.mjs` | faite |
 | 40 | Composés aromatiques, le générateur et l'app : la famille, les cinq réactions, leurs variantes, la seconde réponse de la sulfonation, le menu Réaction | Chaque réaction construite à la main d'après sa figure (8.12 à 8.15) ; chaque numéro de chaque style passe sa propre correction ; graines 1 à 40 sans plantage ; HSO₄⁻ accepté ; les séries des autres réactions, des voies et des cartes identiques à `main` ; dans l'app, une chloration aux Flèches, toutes ses flèches tracées ; une alkylation au Complet, l'étape 2a et AlCl₄⁻ dessiné avec les boutons ; une acylation au Produit, la cétone dessinée ; `edges.mjs` | faite |
+| 41 | Nomenclature, la disposition : le panneau sous la zone de dessin, dans l'ordre de la section Disposition ; le nom à dessiner écrit au milieu | Le dessin de départ d'un nom à dessiner ; un dessin juste fait au-dessus du nom ; `edges.mjs` : le champ à sa nouvelle place, Vérifier, Solution et Suivant accessibles aux six tailles ; dans l'app, un nom tapé sous la molécule, une molécule dessinée au-dessus de son nom | à faire |
+| 42 | Nomenclature, les marques : surlignage et numéros dans le modèle et le rendu, la solution marquée de même | Le rendu du 3-éthyl-4-méthyloctane de l'essai (série Alcanes n° 15), ses numéros 2 et 7 séparés ; une partie ramifiée sans numéros ; un cycle ; une image avant la PR | à faire |
+| 43 | Nomenclature, les outils Surligneur et Numérotation dans l'app, leurs messages | Dans l'app, par de vrais événements : une chaîne surlignée liaison par liaison, numérotée depuis chaque bout, un cycle dont on retouche le 1, une partie ramifiée, Ctrl+Z ; `edges.mjs` | à faire |
+| 44 | Nomenclature, la remarque de Vérifier sur la chaîne surlignée et sa numérotation | Le cas de l'essai numéroté par le mauvais bout ; une chaîne trop courte ; une chaîne équivalente ; un cycle ; le toluène ; un alcène ou un alcool ; un dessin juste annoté faux ; les séries de nomenclature identiques à `main` ; dans l'app, la remarque sous le champ | à faire |
