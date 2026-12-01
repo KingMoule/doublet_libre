@@ -65,7 +65,7 @@ Ces critères sont des listes ordonnées : une famille y ajoute des entrées et 
 - La solution montre le dessin avec la chaîne principale surlignée et numérotée, avec les mêmes marques que l'étudiant, et les étapes du nom.
 
 **Disposition** (choisie sur deux essais le 2026-11-30) :
-- Pas de colonne à droite : la zone de dessin prend la largeur, et le panneau passe dessous, centré.
+- Pas de colonne à droite : la zone de dessin prend tout l'écran, et le panneau y flotte, sans fond ni bloc à lui, centré juste sous la molécule (ou sous le nom à dessiner). Il la suit quand la vue bouge, et la vue cadre la molécule dans la place qu'il laisse au-dessus de lui. Seuls ses champs et ses boutons prennent un appui : ailleurs, on dessine. Précisé par l'utilisateur après la phase 41, qui avait mis le panneau dans un bloc à part, sous le dessin.
 - Le panneau donne, dans l'ordre :
   1. la consigne ;
   2. le champ du nom et Vérifier (à nommer), ou Vérifier et Effacer le dessin (à dessiner) ;
@@ -73,7 +73,7 @@ Ces critères sont des listes ordonnées : une famille y ajoute des entrées et 
   4. Solution et Suivant ;
   5. la progression ;
   6. le niveau.
-- Sur téléphone, rien ne change : le panneau y est déjà sous le dessin. Un écran de moins de 600 px de haut (portable bas, téléphone couché) garde le panneau à droite, dans le même ordre : dessous, il ne laisserait plus de place pour dessiner (`edges.mjs`).
+- Sur téléphone, rien ne change : le panneau y est déjà sous le dessin. Un écran de moins de 600 px de haut (portable bas, téléphone couché) garde le panneau à droite, dans le même ordre : par-dessus, il couvrirait la place pour dessiner (`edges.mjs`).
 - Un nom à dessiner est écrit au milieu de la zone de dessin, à la taille d'un titre, et l'étudiant construit la molécule au-dessus. C'est un texte ordinaire du dessin : on peut le déplacer ou le gommer. Effacer le dessin le remet. La vue cadre le nom et, au-dessus, la place de la molécule attendue, comme un mécanisme cadre la place de ce qui reste à dessiner.
 
 **Annotations**, deux outils, seulement dans les exercices de nomenclature :
