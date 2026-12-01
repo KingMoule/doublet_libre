@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS } from '../src/naming/generate.js';
-import { choiceCard, choiceOf, detail, example, levelOf, sheet } from '../src/naming/chooser.js';
+import { choiceCard, choiceOf, detail, example, levelOf, sheet, styleSentence } from '../src/naming/chooser.js';
 
 // Phase 49: the catalogue a nomenclature series is chosen in (SPEC, Exercices de nomenclature, Choisir la série), in
 // place of the Niveau menu.
@@ -46,9 +46,43 @@ test('the choice card: the section, the family, Changer; Revenir while the serie
 });
 
 test('the details: Continuer on the series under way, which only closes; Commencer on another', () => {
-  assert.match(detail('alkanes', '', 'alkanes', false), /data-go="alkanes">Continuer la série</);
-  assert.match(detail('ketones', '', 'alkanes', false), /<h3>Cétones<\/h3>[\s\S]*data-go="ketones">Commencer la série</);
-  // A level is its own choice, nothing else to pick yet.
-  assert.deepEqual(choiceOf('ethers'), ['ethers', '']);
-  assert.equal(levelOf('ethers', ''), 'ethers');
+  assert.match(detail('alkanes', 'both', 'alkanes', false), /data-go="alkanes">Continuer la série</);
+  assert.match(detail('ketones', 'both', 'alkanes', false), /<h3>Cétones<\/h3>[\s\S]*data-go="ketones">Commencer la série</);
+  // Another direction is another series.
+  assert.match(detail('alkanes', 'draw', 'alkanes', false), /data-go="alkanes-draw">Commencer la série</);
+});
+
+// Phase 50: the direction (SPEC, Exercices de nomenclature, Choisir la série, Le sens).
+
+test('a level and its direction: both ways is the link of today, one way adds itself to it', () => {
+  assert.deepEqual(choiceOf('ethers'), ['ethers', 'both']);
+  assert.deepEqual(choiceOf('ethers-name'), ['ethers', 'name']);
+  assert.deepEqual(choiceOf('mix-draw'), ['mix', 'draw']);
+  assert.equal(levelOf('ethers', 'both'), 'ethers');
+  assert.equal(levelOf('ethers', 'name'), 'ethers-name');
+  // The card and the details of a series of one direction are its family's.
+  assert.match(choiceCard('alcohols-draw'), /<div class="name">Alcools<\/div>/);
+  assert.match(sheet('alcohols-draw', false), /value="alcohols" checked aria-current="true"/);
+});
+
+test('the three directions in radios, both ways recommended, the chosen one\'s sentence shown', () => {
+  const d = detail('alkanes', 'name', 'alkanes', false);
+  assert.match(d, /Ce que vous pratiquez/);
+  assert.deepEqual([...d.matchAll(/name="style" value="(\w+)"/g)].map((m) => m[1]), ['both', 'name', 'draw']);
+  assert.match(d, /value="name" checked/);
+  assert.match(d, /Nommer et dessiner<span class="badge recommended">Recommandé<\/span>/);
+  assert.match(d, /Dix molécules dessinées : écrivez leur nom\./);
+  assert.match(d, /Dix noms : dessinez chaque molécule au-dessus de son nom\./);
+  assert.match(d, /Une molécule à nommer, puis un nom à dessiner, à tour de rôle\./);
+  // A standing tablet or a phone: pills with their short names, the sentence of the chosen one under them.
+  const narrow = detail('alkanes', 'draw', 'alkanes', true);
+  assert.match(narrow, /class="styles pills"/);
+  assert.match(narrow, />Nommer \+ dessiner</);
+  assert.match(narrow, /<p class="desc" id="style-desc">.*Dessiner seulement\..*au-dessus de son nom\.<\/p>/);
+  assert.match(styleSentence('name'), /<strong>Nommer seulement\.<\/strong> Dix molécules dessinées/);
+});
+
+test('the card\'s chip: the direction, which opens the catalogue on it', () => {
+  assert.match(choiceCard('alkanes'), /data-ex="styles" aria-label="Changer de sens : Nommer et dessiner">.*Nommer et dessiner<\/button>/);
+  assert.match(choiceCard('ketones-draw'), /data-ex="styles"[^>]*>.*Dessiner seulement<\/button>/);
 });

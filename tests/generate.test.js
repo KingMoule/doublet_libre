@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fr } from '../src/i18n/fr.js';
-import { LEVELS, series } from '../src/naming/generate.js';
+import { LEVELS, ONLY, series } from '../src/naming/generate.js';
 import { toGraph } from '../src/naming/graph.js';
 import { nameOf } from '../src/naming/namer.js';
 
@@ -19,6 +19,19 @@ test('a series is ten different molecules, the same for the same seed', () => {
 
 test('a series alternates a molecule to name and a name to draw', () => {
   assert.deepEqual(series('alkanes', 7).items.map((i) => i.dir).slice(0, 4), ['name', 'draw', 'name', 'draw']);
+});
+
+test('a series of one direction: the same molecules for the same seed, all to name or all to draw', () => {
+  // Phase 50 (SPEC, Exercices de nomenclature, Choisir la série, Le sens): alkanes-name, alkanes-draw.
+  for (const level of LEVELS) for (const seed of [1, 15]) {
+    const both = names(level, seed);
+    for (const only of ONLY) {
+      const s = series(`${level}-${only}`, seed);
+      assert.equal(s.level, `${level}-${only}`);
+      assert.deepEqual(s.items.map((i) => i.name), both, `${level}-${only} ${seed}`);
+      assert.ok(s.items.every((i) => i.dir === only), `${level}-${only} ${seed}`);
+    }
+  }
 });
 
 test('each molecule is drawn as named, with the wrong names that break one rule', () => {

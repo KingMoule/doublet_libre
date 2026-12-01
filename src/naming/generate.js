@@ -18,6 +18,9 @@ import { fr } from '../i18n/fr.js';
 const L = 40;
 const FAMILIES = ['alkanes', 'cycloalkanes', 'halogens', 'alkenes', 'alkynes', 'aromatics', 'ethers', 'alcohols', 'aldehydes', 'ketones'];
 export const LEVELS = [...FAMILIES, 'mix'];
+// A series of one direction only, its level written after the family's (alkanes-name, alkanes-draw): the same
+// molecules for the same seed, all to name or all to draw (SPEC, Choisir la série, Le sens). Without, they alternate.
+export const ONLY = /** @type {const} */ (['name', 'draw']);
 // Branches written from their first atom (tableau 2.6); methyl and ethyl come up most often.
 const ALKYLS = ['C', 'C', 'C', 'CC', 'CC', 'CCC', 'C(C)C', 'CCCC', 'CC(C)C', 'C(C)CC', 'C(C)(C)C'];
 const HALOGENS = ['F', 'Cl', 'Br', 'I'];
@@ -309,16 +312,17 @@ function tidy(doc) {
 }
 
 /**
- * A series of molecules of a level, to name and to draw in turn, all different.
- * @param {string} level one of LEVELS @param {number} seed @param {number} [count] @returns {{level: string, seed: number, items: Item[]}}
+ * A series of molecules of a level, to name and to draw in turn, all different; or all in one direction (ONLY).
+ * @param {string} level one of LEVELS, or with one of ONLY after it @param {number} seed @param {number} [count] @returns {{level: string, seed: number, items: Item[]}}
  */
 export function series(level, seed, count = 10) {
+  const [family, only] = /** @type {[string, Item['dir'] | undefined]} */ (level.split('-'));
   const r = random(seed);
   /** @type {Item[]} */
   const items = [];
   for (let tries = 0; items.length < count; tries++) {
     if (tries > 1000) throw new Error(`generate: no ${level} after ${tries} tries`);
-    const doc = BUILD[level](r);
+    const doc = BUILD[family](r);
     if (!tidy(doc)) continue;
     const g = toGraph(doc);
     let naming;
@@ -328,7 +332,7 @@ export function series(level, seed, count = 10) {
     // Two methyls alone on a benzene ring: xylène or diméthylbenzène, the textbook does not settle it (2.5.6).
     if (naming.word && naming.prefixes.length === 1 && naming.prefixes[0].name === fr.naming.stems[0] + fr.naming.yl && naming.prefixes[0].locants.length === 2) continue;
     const parentIds = naming.parent.map((i) => /** @type {string[]} */ (g.ids)[i]);
-    items.push({ dir: items.length % 2 ? 'draw' : 'name', doc, name: naming.name, naming, wrong: wrongNames(g), parentIds });
+    items.push({ dir: only ?? (items.length % 2 ? 'draw' : 'name'), doc, name: naming.name, naming, wrong: wrongNames(g), parentIds });
   }
   return { level, seed, items };
 }

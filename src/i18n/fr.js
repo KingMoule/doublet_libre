@@ -1216,6 +1216,11 @@ export const fr = {
       mixSection: 'figure 2.21',
       mixLine: 'Plusieurs familles à la fois · figure 2.21',
       intro: 'Chapitre 2 · une section du manuel par série, dans l’ordre du cours',
+      // The direction (SPEC, Le sens): its name, its short name in a pill, its sentence.
+      dirs: { both: 'Nommer et dessiner', name: 'Nommer seulement', draw: 'Dessiner seulement' },
+      dirsShort: { both: 'Nommer + dessiner', name: 'Nommer', draw: 'Dessiner' },
+      dirHelp: { both: 'Une molécule à nommer, puis un nom à dessiner, à tour de rôle.', name: 'Dix molécules dessinées : écrivez leur nom.', draw: 'Dix noms : dessinez chaque molécule au-dessus de son nom.' },
+      /** @param {string} dir */ dirOf: (dir) => `Changer de sens : ${dir}`,
     },
     levels: { alkanes: 'Alcanes (2.5.1)', cycloalkanes: 'Cycloalcanes (2.5.2)', halogens: 'Halogénés (2.5.3)', alkenes: 'Alcènes (2.5.4)', alkynes: 'Alcynes (2.5.5)', aromatics: 'Benzéniques (2.5.6)', ethers: 'Éthers (2.5.7)', alcohols: 'Alcools (2.5.8)', aldehydes: 'Aldéhydes (2.5.9)', ketones: 'Cétones (2.5.10)', mix: 'Mélange' },
     /** @param {number} k @param {number} n */ question: (k, n) => `Question ${k} sur ${n}`,

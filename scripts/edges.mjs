@@ -176,7 +176,7 @@ const CHECK = `(async () => {
   // In reach: what a finger at its middle touches is it, not the status bar over it. Only the panel scrolls: the app's
   // frame (overflow hidden) that had to scroll to show it means no student could reach it.
   const frame = document.querySelector('.app');
-  for (const s of ['[data-ex="check"]', '[data-ex="solution"]', '[data-ex="next"]', '[data-ex="choose"]']) {
+  for (const s of ['[data-ex="check"]', '[data-ex="solution"]', '[data-ex="next"]', '[data-ex="styles"]', '[data-ex="choose"]']) {
     const e = document.querySelector('.panel ' + s);
     e?.scrollIntoView({ block: 'nearest' });
     if (!e || !reached(e) || frame.scrollTop > 0) problems.push(s + ' de la nomenclature inaccessible');
@@ -196,6 +196,10 @@ const CHECK = `(async () => {
     }
     levels.querySelector('input[value="mix"]').click();
     await wait(30);
+    // Its last direction (Dessiner seulement) in reach, then the go button.
+    const lastDir = [...levels.querySelectorAll('.detail .style')].at(-1);
+    lastDir?.scrollIntoView({ block: 'nearest' });
+    if (!lastDir || !reached(lastDir)) problems.push('dernier sens du catalogue de la nomenclature caché');
     const go = levels.querySelector('[data-go]');
     go?.scrollIntoView({ block: 'nearest' });
     if (!go || !reached(go)) problems.push('bouton Commencer de la nomenclature inaccessible');
