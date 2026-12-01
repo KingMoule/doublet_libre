@@ -1,6 +1,6 @@
 // @ts-check
 import {
-  add, sub, scale, norm, mid, dot, cross, fromAngle, angleOf, angleDiff, angularGaps, boxExit, nextBondAngle,
+  add, sub, scale, norm, mid, dot, cross, dist, fromAngle, angleOf, angleDiff, angularGaps, boxExit, nextBondAngle,
 } from './geometry.js';
 import { formatChem, H_FIRST } from './chem.js';
 import { PIECES, corners } from './apparatus.js';
@@ -305,6 +305,32 @@ export function meeting(doc, A, B) {
     && doc.bonds.every((b) => { const a = findAtom(doc, b.a), c = findAtom(doc, b.b); return !a || !c || off(p, a, c) >= 10; });
   for (let k = 0; k <= 80; k += 4) for (const s of k ? [1, -1] : [1]) { const p = add(m, scale(n, s * k)); if (clear(p)) return p; }
   return m;
+}
+
+/**
+ * The bond an arrow dropped at p would form: one of the atoms its electrons come from (a lone pair's or a single
+ * electron's atom, either atom of a bond) and another atom, as two half arrows meet on the bond they form (radical
+ * chain, textbook ch. 6). The nearest to p within tol, by the middle of the two atoms or by where the arrow is drawn
+ * (meeting), the student aiming at one or the other; from a bond, toward an atom with a single electron if one is
+ * near: a bond's electron goes to meet a radical's. Reported 2026-12-01: beside the + of cyclohexane + Br₂, where
+ * the C–Br bond is drawn, the half arrow of Br–Br took the middle of the far Br and another carbon of the ring, 1.8
+ * away. Null when none is near.
+ * @param {Doc} doc @param {string[]} from @param {Vec} p @param {number} [tol]
+ * @returns {[string, string] | null}
+ */
+export function formingBond(doc, from, p, tol = 16) {
+  const ends = doc.atoms.filter((t) => from.includes(t.id));
+  const near = ends.flatMap((a) => doc.atoms.filter((o) => !from.includes(o.id)).map((o) => {
+    // Drawn 80 from the middle at most (meeting): farther than that, not worth placing.
+    const m = dist(mid(a, o), p);
+    return {
+      pair: /** @type {[string, string]} */ ([a.id, o.id]),
+      d: m < tol + 80 ? Math.min(m, dist(meeting(doc, a, o), p)) : m,
+      radical: doc.marks.some((k) => k.atom === o.id && k.kind === 'radical'),
+    };
+  })).filter((c) => c.d < tol);
+  const pool = ends.length > 1 && near.some((c) => c.radical) ? near.filter((c) => c.radical) : near;
+  return pool.reduce((/** @type {typeof near[number] | null} */ a, c) => (!a || c.d < a.d ? c : a), null)?.pair ?? null;
 }
 
 /**

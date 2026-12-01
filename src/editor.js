@@ -1,7 +1,7 @@
 // @ts-check
 import { fr } from './i18n/fr.js';
 import * as M from './model.js';
-import { renderDoc, defaultBend, bendFromControl, docBounds, esc, layout, meeting, STYLE } from './render.js';
+import { renderDoc, defaultBend, bendFromControl, docBounds, esc, formingBond, layout, meeting, STYLE } from './render.js';
 import { ELEMENT_KEYS } from './chem.js';
 import {
   add, sub, dist, cross, angleOf, angleDiff, angularGaps, fromAngle, snapAngle, nextBondAngle,
@@ -632,7 +632,7 @@ export function startEditor(root) {
     if (hit?.kind === 'atom') return hit.id === fromAtom ? null : { atom: hit.id };
     if (hit?.kind === 'bond') return 'bond' in from && from.bond === hit.id ? null : { bond: hit.id };
     const bond = 'bond' in from ? M.findBond(S.doc, from.bond) : undefined;
-    const pair = M.formingBond(S.doc, fromAtom ? [fromAtom] : bond ? [bond.a, bond.b] : [], p);
+    const pair = formingBond(S.doc, fromAtom ? [fromAtom] : bond ? [bond.a, bond.b] : [], p);
     return pair ? { between: pair } : null;
   }
 
