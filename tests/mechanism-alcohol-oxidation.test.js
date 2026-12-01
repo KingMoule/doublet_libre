@@ -71,15 +71,16 @@ test('Réactifs: the other oxidation and the other reactions of the alcohols as 
   assert.match(answerReagents(mild, 'alcoholstrong').lines[0], /^Avec ces conditions, on obtiendrait : acide \S+oïque\.$/);
 });
 
-test('the Réactifs and Substrat prompts name what the student starts from, an alcohol too', () => {
+test('Réactifs names what the student starts from, an alcohol too; Substrat names no family, the answer', () => {
   const P = fr.mechanism.prompts;
   assert.equal(P.reagents('alcohol'), 'Choisissez les conditions qui transforment cet alcool en ce produit.');
-  assert.equal(P.substrate('alcohol'), 'Dessinez l’alcool de départ avant la flèche de réaction.');
   assert.equal(P.reagents('alkene'), 'Choisissez les conditions qui transforment cet alcène en ce produit.');
   for (const level of LEVELS) {
     const [r, style] = level.split('-');
-    if (style === 'reagents' || style === 'substrate') assert.doesNotMatch(P[style](familyOf(r)), /undefined/, level);
+    if (style === 'reagents') assert.doesNotMatch(P.reagents(familyOf(r)), /undefined/, level);
   }
+  // Reported 2026-12-01: « Dessinez l’alcyne de départ » before Na(s), NH₃(l) gave the answer away.
+  assert.equal(P.substrate, 'Dessinez la molécule de départ avant la flèche de réaction.');
 });
 
 test('the solution: C–OH becomes C=O, a tertiary has no H to lose; Substrat names the alcohol', () => {
