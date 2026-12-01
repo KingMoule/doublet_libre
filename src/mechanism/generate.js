@@ -4,7 +4,7 @@ import { add, angleOf, fromAngle, nextBondAngle, sub, zigzag } from '../geometry
 import { builder } from '../templates.js';
 import { STYLE, textWidth } from '../render.js';
 import { atomsOf, label, named, parts, sameProducts, sameSet } from './check.js';
-import { series as namingSeries } from '../naming/generate.js';
+import { random, series as namingSeries } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
 import { ELECTROPHILES, NET, apex, arene, dehydrohalogenation, displacement, elimination, extension, familyOf, fixes, grignard, groupOf, outcome, oxidation, pathOf, substitution, addition as sides } from './reactions.js';
 import { alkynes } from './alkynes.js';
@@ -143,8 +143,19 @@ export const stylesOf = (reaction) => (reaction === 'competition' ? ['pathway'] 
   // A halide's global reaction has no Substrat: several halides give its product (a geminal and a vicinal; Cl, Br or I).
   : familyOf(reaction) === 'halide' ? ['progressive', 'product', 'reagents']
   : REACTIONS.filter((r) => familyOf(r) === familyOf(reaction)).length >= 4 ? ['progressive', 'product', 'reagents', 'substrate'] : ['progressive', 'product', 'substrate']));
-/** A level is a reaction and one of its styles: hx-progressive, hydration-arrows, ozonolysis-substrate… */
-export const LEVELS = REACTIONS.flatMap((r) => stylesOf(r).map((s) => `${r}-${s}`));
+/**
+ * What a mixed series asks of a reaction (SPEC, Séries mélangées): a mechanism learned, Flèches, Structures or Complet;
+ * a global reaction, its own among Produit, Réactifs and Substrat; the competition, its Voie.
+ * @param {string} reaction @returns {Style[]}
+ */
+export const mixStyles = (reaction) => {
+  const own = /** @type {Style[]} */ (stylesOf(reaction));
+  return own.includes('pathway') ? ['pathway'] : own.filter((s) => (own.includes('arrows') ? ['arrows', 'structures', 'complete'] : ['product', 'reagents', 'substrate']).includes(s));
+};
+/** The mixed series: each family of several reactions (not the alkanes), the reactions whose mechanism is learned, all. */
+export const MIXES = [.../** @type {string[]} */ ([...new Set(REACTIONS.map((r) => familyOf(r)))].filter((f) => REACTIONS.filter((r) => familyOf(r) === f).length > 1)), 'mech', 'all'];
+/** A level is a reaction and one of its styles: hx-progressive, hydration-arrows, ozonolysis-substrate…; or a mix: mix-alkene, mix-mech, mix-all. */
+export const LEVELS = [...REACTIONS.flatMap((r) => stylesOf(r).map((s) => `${r}-${s}`)), ...MIXES.map((m) => `mix-${m}`)];
 const PROGRESSIVE = /** @type {Style[]} */ (['arrows', 'arrows', 'arrows', 'structures', 'structures', 'structures', 'complete', 'complete', 'product', 'product']);
 const PLAIN_PROGRESSIVE = /** @type {Style[]} */ ([...Array(4).fill('product'), ...Array(3).fill('reagents'), ...Array(3).fill('substrate')]);
 // The lone pairs of a neutral atom of a product, as a mechanism draws them; a carbanion's C⁻ has one.
@@ -1615,11 +1626,48 @@ function pathways(seed, count) {
 }
 
 /**
+ * A mixed series (SPEC, Séries mélangées): each question draws its reaction, then a style it allows (mixStyles), and
+ * comes in the order drawn. A family's reactions, each at most twice and never twice in a row; the méli-mélos, ten
+ * different reactions, among those whose mechanism is learned (mech) or all. Never the same question twice: the same
+ * reaction, molecule, conditions and style, not the molecule alone, benzene being every aromatic's substrate. Each item
+ * is one of its reaction's own series, checked as there.
+ * @param {string} scope a family, 'mech' or 'all' @param {number} seed @param {number} count @returns {Item[]}
+ */
+function mixed(scope, seed, count) {
+  const rand = random(seed);
+  const pool = scope === 'all' ? [...REACTIONS] : scope === 'mech' ? REACTIONS.filter((r) => stylesOf(r).includes('arrows')) : REACTIONS.filter((r) => familyOf(r) === scope);
+  const once = scope === 'all' || scope === 'mech';
+  /** @type {Item[]} */
+  const items = [];
+  // The reaction each item was drawn for: a Voie item is filed under its path (Élimination (E2)), not the competition.
+  /** @type {Reaction[]} */
+  const drawn = [];
+  const seen = new Set();
+  for (let k = 0; items.length < count; k++) {
+    if (k > 50 * count) throw new Error(`mechanism: no mix-${scope}`);
+    const free = once ? pool : pool.filter((r) => drawn.filter((x) => x === r).length < 2 && r !== drawn.at(-1));
+    // A dead end, the only free reaction being the one just asked: the draw starts again, the same for the same seed.
+    if (!free.length) { items.length = 0; drawn.length = 0; seen.clear(); continue; }
+    const reaction = once ? pool.splice(Math.floor(rand() * pool.length), 1)[0] : free[Math.floor(rand() * free.length)];
+    const styles = mixStyles(reaction);
+    const style = styles[Math.floor(rand() * styles.length)];
+    const [it] = series(`${reaction}-${style}`, seed * 131 + k, 1).items;
+    const question = `${it.reaction}|${it.alkene}|${it.reagent}|${it.style}`;
+    if (seen.has(question)) { if (once) pool.push(reaction); continue; }
+    seen.add(question);
+    items.push(it);
+    drawn.push(reaction);
+  }
+  return items;
+}
+
+/**
  * A series of a reaction in one style, or going from arrows to whole mechanisms; the same seed gives everyone
  * the same series.
  * @param {string} level one of LEVELS @param {number} seed @param {number} [count] @returns {{level: string, seed: number, items: Item[]}}
  */
 export function series(level, seed, count = 10) {
+  if (level.startsWith('mix-')) return { level, seed, items: mixed(level.slice(4), seed, count) };
   const [reaction, chosen] = /** @type {[Reaction, string]} */ (level.split('-'));
   if (reaction === 'competition') return { level, seed, items: pathways(seed, count) };
   const way = WAYS[reaction] ?? {};

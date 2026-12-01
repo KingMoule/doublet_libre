@@ -438,6 +438,12 @@ export const fr = {
     reactionMenu: 'Réaction', styleMenu: 'Style',
     // The headings of the Réaction menu.
     families: { alkane: 'Alcanes', alkene: 'Alcènes', alkyne: 'Alcynes', halide: 'Composés halogénés', alcohol: 'Alcools', aromatic: 'Composés aromatiques' },
+    // The mixed series (SPEC, Séries mélangées), and their heading in the Réaction menu, before the catalogue.
+    mixes: {
+      alkene: 'Toutes les réactions des alcènes', alkyne: 'Toutes les réactions des alcynes', halide: 'Toutes les réactions des composés halogénés',
+      alcohol: 'Toutes les réactions des alcools', aromatic: 'Toutes les réactions des composés aromatiques', mech: 'Méli-mélo des mécanismes', all: 'Méli-mélo complet',
+    },
+    mixHeading: 'Séries mélangées',
     reactions: {
       alkanehalogenation: 'Halogénation radicalaire',
       hx: 'Addition de HX', hydration: 'Hydratation acide', halogenation: 'Addition de X₂', radical: 'Hydrobromation radicalaire', hydroboration: 'Hydroboration-oxydation', hydrogenation: 'Hydrogénation catalytique',
@@ -490,7 +496,7 @@ export const fr = {
     kinds: { acid: 'un acide carboxylique', bridged: 'l’ion ponté', radical: 'un radical', acetylide: 'l’ion acétylure' },
     // An acid named from its aldehyde's name, -al become -oïque (acide propanoïque).
     /** @param {string} stem */ acidName: (stem) => `acide ${stem}`,
-    levels: { progressive: 'Progressif', arrows: 'Flèches à compléter', structures: 'Structures à compléter', complete: 'Mécanisme complet', product: 'Produit majeur', reagents: 'Réactifs à choisir', substrate: 'Substrat de départ', pathway: 'Voie et produit' },
+    levels: { progressive: 'Progressif', arrows: 'Flèches à compléter', structures: 'Structures à compléter', complete: 'Mécanisme complet', product: 'Produit majeur', reagents: 'Réactifs à choisir', substrate: 'Substrat de départ', pathway: 'Voie et produit', mixed: 'Questions mélangées' },
     /** @param {string} alkene @param {string} reagent */ reaction: (alkene, reagent) => `${alkene} + ${reagent}`,
     prompts: {
       arrows: 'Dessinez les flèches courbes de chaque étape, du doublet ou de la liaison vers l’atome qui reçoit les électrons.',
