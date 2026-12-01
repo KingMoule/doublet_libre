@@ -2,7 +2,8 @@
 // stays inside the screen without hiding its button, that every tool and the zoom buttons stay reachable,
 // that every help text fits in the one line of the status bar, that no selection's panel squashes a field,
 // that the nomenclature exercise keeps room to draw, its answer field room for a name, its buttons and its
-// catalogue's cards in reach (and Revenir, after a series started from it),
+// catalogue's cards in reach (and Revenir, after a series started from it), that the Exercice menu opens the
+// catalogue of mechanisms and of nomenclature, its go button in reach,
 // that a mechanism exercise has its curved arrow, its Recommencer button and its catalogue in the screen (its chips,
 // its last style and its go button in reach), and that a route of synthesis has room for its steps.
 // Usage: node scripts/edges.mjs   (needs Edge or Chrome, see browser.mjs; exits 1 on a problem)
@@ -31,6 +32,16 @@ const CHECK = `(async () => {
     if (mode === 'mécanismes') document.querySelector('[data-exercise="mechanism"]').click();
     if (mode === 'synthèses') document.querySelector('[data-exercise="synthesis"]').click();
     if (mode === 'nomenclature') document.querySelector('[data-exercise="naming"]').click();
+    // Mechanisms and nomenclature open on their catalogue (SPEC, Le menu Exercice ouvre le catalogue), its go button in
+    // reach; Fermer keeps the menu's first series. The catalogue itself is checked below, from Changer.
+    if (mode === 'mécanismes' || mode === 'nomenclature') {
+      await wait(80);
+      const first = document.querySelector('dialog.sheet[open]'), go = first?.querySelector('[data-go]');
+      go?.scrollIntoView({ block: 'nearest' });
+      if (!first || !go || !reached(go)) problems.push('catalogue pas ouvert par le menu Exercice, ou Commencer inaccessible (' + mode + ')');
+      first?.querySelector('[data-close]')?.click();
+      await wait(50);
+    }
     // A route of four arrows: its last arrow, touched, gives its menu, in view with room for the conditions; the two
     // step buttons side by side, and Vérifier within reach.
     if (mode === 'synthèses') {

@@ -52,6 +52,14 @@ test('the details: Continuer on the series under way, which only closes; Commenc
   assert.match(detail('alkanes', 'draw', 'alkanes', false), /data-go="alkanes-draw">Commencer la série</);
 });
 
+test('opened by the Exercice menu, nothing under way yet: Alcanes chosen, not « En cours », Commencer', () => {
+  // Phase 51 (SPEC, Choisir la série des mécanismes, Le menu Exercice ouvre le catalogue).
+  const html = sheet('alkanes', false, '');
+  assert.match(html, /value="alkanes" checked>/);
+  assert.doesNotMatch(html, /aria-current|>En cours</);
+  assert.match(html, /data-go="alkanes">Commencer la série</);
+});
+
 // Phase 50: the direction (SPEC, Exercices de nomenclature, Choisir la série, Le sens).
 
 test('a level and its direction: both ways is the link of today, one way adds itself to it', () => {

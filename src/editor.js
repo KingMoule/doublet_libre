@@ -1234,17 +1234,20 @@ export function startEditor(root) {
    * button starts the series, or only closes on the series under way. The exercise's own: a mechanism's
    * (chooser.js, its search and family chips), a nomenclature's (naming/chooser.js).
    * @param {boolean} styleFirst opened by the style's chip: the focus on the chosen style
+   * @param {boolean} [fresh] opened by the Exercice menu: the series behind it is the menu's, nothing under way yet,
+   * and the one started does not offer to come back to it
    */
-  function openChooser(styleFirst) {
+  function openChooser(styleFirst, fresh = false) {
     const ex = S.ex;
     const UI = ex && KINDS[ex.kind].chooser;
     if (!ex || !UI) return;
     const narrow = () => matchMedia('(max-width: 900px)').matches;
+    const under = fresh ? '' : ex.level;
     let [choice, style] = UI.choiceOf(ex.level);
     const dlg = document.createElement('dialog');
     dlg.className = 'sheet';
     dlg.setAttribute('aria-labelledby', 'sheet-title');
-    dlg.innerHTML = UI.sheet(ex.level, narrow());
+    dlg.innerHTML = UI.sheet(ex.level, narrow(), under);
     document.body.append(dlg);
     const details = /** @type {HTMLElement} */ (dlg.querySelector('#chooser-detail'));
     dlg.addEventListener('close', () => dlg.remove());
@@ -1267,7 +1270,7 @@ export function startEditor(root) {
         keepDraft();
         delete ex.previous;
         startSeries(level, newSeed());
-        /** @type {NonNullable<typeof S.ex>} */ (S.ex).previous = ex;
+        if (!fresh) /** @type {NonNullable<typeof S.ex>} */ (S.ex).previous = ex;
         renderPanel();
       }
       /** @type {HTMLElement | null} */ (panel.querySelector('#ex-count'))?.focus();
@@ -1281,7 +1284,7 @@ export function startEditor(root) {
       for (const tile of dlg.querySelectorAll('.tile')) /** @type {HTMLElement} */ (tile).hidden = !shown.has(/** @type {HTMLInputElement} */ (tile.querySelector('input')).value);
       for (const section of dlg.querySelectorAll('.fam-sec')) /** @type {HTMLElement} */ (section).hidden = !section.querySelector('.tile:not([hidden])');
       /** @type {HTMLElement} */ (dlg.querySelector('#chooser-found')).textContent = search.value.trim() ? MX.chooser.found(shown.size) : '';
-      details.innerHTML = shown.has(choice) ? UI.detail(choice, style, ex.level, narrow()) : `<p class="empty">${MX.chooser.pickOne}</p>`;
+      details.innerHTML = shown.has(choice) ? UI.detail(choice, style, under, narrow()) : `<p class="empty">${MX.chooser.pickOne}</p>`;
     });
     dlg.addEventListener('change', (e) => {
       const t = /** @type {HTMLInputElement} */ (e.target);
@@ -1289,14 +1292,14 @@ export function startEditor(root) {
         choice = t.value;
         // A card touched closes a tablet's keyboard, opened by the search.
         if (search && document.activeElement === search) search.blur();
-        details.innerHTML = UI.detail(choice, style, ex.level, narrow());
+        details.innerHTML = UI.detail(choice, style, under, narrow());
         style = UI.choiceOf(/** @type {HTMLElement} */ (details.querySelector('[data-go]')).dataset.go ?? '')[1];
       }
       if (t.name === 'style') {
         style = t.value;
         const go = /** @type {HTMLElement} */ (details.querySelector('[data-go]'));
         go.dataset.go = UI.levelOf(choice, style);
-        go.textContent = UI.goLabel(go.dataset.go, ex.level);
+        go.textContent = UI.goLabel(go.dataset.go, under);
         const sentence = details.querySelector('#style-desc');
         if (sentence) sentence.innerHTML = UI.styleSentence(style);
       }
@@ -1480,8 +1483,14 @@ export function startEditor(root) {
     const b = /** @type {HTMLElement} */ (e.target).closest('button');
     const mode = b?.dataset.mode, kind = b?.dataset.exercise;
     if (mode === 'mechanism' || mode === 'setup') setMode(mode);
-    // The Exercice menu: nomenclature, mechanisms or syntheses.
-    if (kind && kind in KINDS) { /** @type {HTMLDetailsElement} */ ($('#exercise-menu')).open = false; openExercise(/** @type {Kind} */ (kind)); }
+    // The Exercice menu: nomenclature, mechanisms or syntheses; the first time, the catalogue over the menu's first
+    // series (SPEC, Le menu Exercice ouvre le catalogue). A series' link opens its question directly.
+    if (kind && kind in KINDS) {
+      /** @type {HTMLDetailsElement} */ ($('#exercise-menu')).open = false;
+      const first = !S.exs[/** @type {Kind} */ (kind)];
+      openExercise(/** @type {Kind} */ (kind));
+      if (first) openChooser(false, true);
+    }
   });
   $('#btn-undo').addEventListener('click', doUndo);
   $('#btn-redo').addEventListener('click', doRedo);

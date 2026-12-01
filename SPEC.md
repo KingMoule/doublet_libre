@@ -89,7 +89,7 @@ Ces critères sont des listes ordonnées : une famille y ajoute des entrées et 
   - Le Mélange vient en dernier, comme dans le cours, sur deux colonnes, et il dit « Plusieurs familles à la fois · figure 2.21 ». La grille a quatre colonnes au plus, pour finir pleine sur 2, 3 ou 4 colonnes.
   - « En cours » est écrit sur la série en cours.
   - Le détail, à droite (en bas sur une tablette debout) : la section, la famille, le sens sous « Ce que vous pratiquez », puis « Commencer la série », ou « Continuer la série » quand rien ne change (ce bouton ferme seulement).
-  - Comme pour les mécanismes : rien ne se lance en choisissant, le focus va à la carte en cours à l'ouverture, les cibles font 44 px.
+  - Comme pour les mécanismes : le menu Exercice l'ouvre d'abord, rien ne se lance en choisissant, le focus va à la carte en cours à l'ouverture, les cibles font 44 px.
 - **Le sens**, retenu par l'enseignant le 2026-12-01, en boutons radio (en pastilles sur une tablette debout, avec leur nom court) :
 
   | Sens | Nom court | Phrase |
@@ -536,6 +536,12 @@ Les problèmes à régler :
 - **« Changer » :** ouvre le catalogue sur la réaction en cours ;
 - **après « Commencer » :** une ligne « ‹ Revenir à : Addition de HX · Progressif » reste dans la carte jusqu'à la première vérification de la nouvelle série. La série d'avant est gardée, et Revenir la rend telle quelle : réponses, brouillons et score.
 
+**Le menu Exercice ouvre le catalogue** (demandé par l'enseignant le 2026-12-01 : l'étudiant arrivait sur un problème, et devait trouver Changer pour choisir).
+- Exercice → Mécanismes ou Nomenclature ouvre d'abord le catalogue, par-dessus la première série du menu : Fermer la garde.
+- Rien n'y est encore « En cours », et son bouton dit « Commencer la série ». La série choisie ne propose pas Revenir à celle du menu, jamais commencée.
+- Un étudiant qui revient à un exercice déjà commencé (après un mécanisme libre ou un montage) retrouve sa série où il l'a laissée, sans le catalogue.
+- Un lien de série ouvre toujours sa question directement. Synthèses n'a pas de catalogue et ne change pas.
+
 **Le catalogue** est une feuille par-dessus l'app (un `<dialog>` natif : le focus y reste, Échap ferme, le reste de la page est inerte).
 - **En haut :**
   - une recherche ;
@@ -773,3 +779,4 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 48 | La recherche du catalogue : sans accents, H2SO4, chaque mot, le nombre de résultats annoncé, une réaction cachée sans détail | « elongation », « H2SO4 », « alcyne oxydation » trouvent ce qu'on attend ; une réaction cachée ne se lance pas ; dans l'app, une recherche tapée sur tablette | faite |
 | 49 | Nomenclature, le catalogue : la carte de choix à la place du menu Niveau, la feuille de onze cartes (section, famille, molécule d'exemple, le Mélange en dernier), Commencer et Continuer, Revenir | Chaque niveau a sa carte et son exemple tiré du générateur, de 5 à 8 carbones avec un indice (le Mélange, deux familles), imprimés et relus ; Commencer lance le niveau choisi, Continuer ferme seulement ; Revenir rend la série d'avant ; `edges.mjs` : la carte, Changer et Revenir atteignables à côté du zoom, la feuille aux six tailles, vu échouer d'abord ; dans l'app, par de vrais événements, changer de niveau sur tablette debout et couchée | faite |
 | 50 | Nomenclature, le sens : Nommer et dessiner, Nommer seulement, Dessiner seulement ; la pastille de la carte ; les liens d'un seul sens | Une même graine donne les mêmes molécules dans les trois sens ; les séries d'aujourd'hui (graines 1 à 40 de chaque niveau) identiques à `main` ; la pastille ouvre le catalogue sur le sens ; dans l'app, un lien `-name-` et un lien `-draw-` ouverts, une série « Dessiner seulement » commencée sur tablette | faite |
+| 51 | Le menu Exercice ouvre le catalogue (Mécanismes, Nomenclature) : rien « En cours », Commencer, pas de Revenir à la série du menu ; au retour, la série où on l'a laissée | La feuille sans série en cours n'a ni « En cours » ni « Continuer » ; `edges.mjs` : le catalogue ouvert par le menu aux six tailles, vu échouer d'abord ; dans l'app, par de vrais événements : Exercice → Nomenclature, une famille commencée sans Revenir, puis un mécanisme libre et le retour sur la même question | faite |
