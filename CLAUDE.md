@@ -13,6 +13,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - Aperçu : `node scripts/serve.mjs` puis http://localhost:8765 (configuration `doublet` dans `.claude/launch.json`)
 - Image d'un document : `node scripts/snapshot.mjs doc.json out.png` (Edge ou Chrome sans fenêtre)
 - Bords de l'écran : `node scripts/edges.mjs` (Edge ou Chrome sans fenêtre, sort en erreur s'il trouve un problème)
+- Séries comparées à `main` : `node scripts/compare-main.mjs` (une copie fraîche de `origin/main`, champ par champ, environ 5 min) ; un seul générateur : `node scripts/compare-main.mjs naming` (ou `mechanism`, `synthesis`). Sort en erreur si une série plante.
 
 ## Façon de travailler
 
@@ -41,7 +42,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - Une PR qui touche un générateur (`src/*/generate.js`, `src/mechanism/reactions.js`) le fait tourner sur les graines 1 à 40 de chaque réaction (niveau Progressif) ou de chaque niveau de nomenclature, pas seulement sur les premières que prennent les tests, et montre qu'aucune ne plante : une graine qui plante ne se voit que si un lien tombe dessus.
 - Un changement de texte affiché dans un dessin se compare à `main` champ par champ, pas par empreinte : la longueur d'une flèche suit son texte.
 - Une règle générale dans `series` ou `hide` (ce qu'un style cache ou donne) se compare aux séries de `main` avant d'être gardée : une règle pensée pour une famille en touche souvent une autre.
-- Une comparaison à `main` se fait contre une copie fraîche, prise juste avant (`git fetch`, puis `git worktree add --detach <dossier> origin/main`), jamais contre une copie gardée d'une tâche précédente : celle du dossier temporaire était restée à la PR #193, six PR plus tôt.
+- Une comparaison à `main` se fait contre une copie fraîche, prise juste avant, comme le fait `scripts/compare-main.mjs`, jamais contre une copie gardée d'une tâche précédente : celle du dossier temporaire était restée à la PR #193, six PR plus tôt.
 - Un changement du moteur des synthèses dit combien de séries de voies et de cartes il change : un lien déjà donné à des étudiants mène alors à d'autres numéros.
 - Un nouveau générateur se lit avant de se valider : imprimer deux ou trois séries et les relire en chimiste. Les tests ne voient pas une réaction juste selon la règle mais absurde (un cyclohexyne, une chloration à 53 % prise pour une étape de synthèse).
 - Un texte de chimie affiché à l'étudiant (conditions, classe de produit) se tire de ce que le générateur produit, en imprimant ses séries, jamais d'une liste écrite de mémoire : une maquette avait écrit la sulfonation « SO₃, H₂SO₄ » au lieu du « H₂SO₄ + H₂SO₄ » de l'enseignant.
