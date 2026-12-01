@@ -12,6 +12,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - Types : `npx -y -p typescript@5.6.3 tsc -p jsconfig.json` (aussi lancé par la CI)
 - Aperçu : `node scripts/serve.mjs` puis http://localhost:8765 (configuration `doublet` dans `.claude/launch.json`)
 - Image d'un document : `node scripts/snapshot.mjs doc.json out.png` (Edge ou Chrome sans fenêtre)
+- Image d'une marque à l'écran, avant de la coder : un petit script dans le dossier temporaire qui importe `figure` et `mockup` de `scripts/mockup.mjs` (le rendu et la feuille de style de l'app, en clair et en sombre, chaque variante avec son titre et sa phrase ; mode d'emploi en tête du fichier)
 - Bords de l'écran : `node scripts/edges.mjs` (Edge ou Chrome sans fenêtre, sort en erreur s'il trouve un problème)
 - Séries comparées à `main` : `node scripts/compare-main.mjs` (une copie fraîche de `origin/main`, champ par champ, environ 5 min) ; un seul générateur : `node scripts/compare-main.mjs naming` (ou `mechanism`, `synthesis`). Sort en erreur si une série plante.
 
@@ -34,7 +35,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - Une aide (`fr.js`) qui décrit un geste se vérifie par un scénario dans l'app, pour chaque sorte de source qu'elle nomme : « d'un doublet ou d'une liaison vers le milieu de deux atomes » s'essaie depuis un doublet et depuis une liaison.
 - Une fenêtre, un menu ou une barre se vérifient aux bords avec `node scripts/edges.mjs` : il ouvre chaque outil et chaque menu du haut sur six tailles d'écran (ordinateur, tablette, téléphone, debout et couchés) et signale ce qui sort de l'écran, cache son bouton ou devient inaccessible, une aide de la barre du bas qui dépasse sa ligne (une aide plus longue se raccourcit), et un champ du panneau écrasé quand on sélectionne chaque sorte d'objet.
 - Une nouvelle pièce de verrerie se montre d'abord en image (`snapshot.mjs` : chaque pièce seule, puis dans un montage) ; la PR suit l'accord sur le dessin.
-- Une nouvelle marque à l'écran (une couleur, un contour, un symbole) se montre aussi d'abord en image, avant d'être codée.
+- Une nouvelle marque à l'écran (une couleur, un contour, un symbole) se montre aussi d'abord en image, avant d'être codée : `scripts/mockup.mjs`, sur le dessin exact du signalement, l'existant à côté des variantes.
 - Une règle de dessin cite sa source IUPAC dans le test ou le commentaire (GR-x : recommandations de 2008, ST-x : stéréo 2006).
 - Une famille qui réutilise une règle existante relit son message dans le test, avec un exemple de la nouvelle famille.
 - Un nouveau mécanisme se construit d'abord à la main dans un test, d'après la figure du manuel, avant d'écrire son générateur.
