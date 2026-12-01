@@ -15,10 +15,11 @@ function chain(n) {
   ids.slice(1).forEach((id, k) => M.addBond(d, ids[k], id));
   return { d, ids };
 }
-/** The marks a document is drawn with: its highlight lines, and its numbers as [text, x, y] (their middle). */
+/** The marks a document is drawn with: its highlight lines (the pieces of the marker path), and its numbers as
+ * [text, x, y] (their middle). */
 function marks(doc) {
   const svg = renderDoc(doc).markup;
-  const lines = [...svg.matchAll(/<line class="mk"/g)].length;
+  const lines = (svg.match(/<path class="mk" d="([^"]*)"/)?.[1].match(/M/g) ?? []).length;
   const numbers = [...svg.matchAll(/<text class="num" x="([-\d.]+)" y="([-\d.]+)">(\d+)<\/text>/g)].map((m) => [m[3], Number(m[1]), Number(m[2]) - 0.36 * 11]);
   return { lines, numbers };
 }
@@ -34,6 +35,20 @@ test('a bond highlighted, then not; a bond erased takes its highlight with it', 
   M.toggleHighlight(d, 'b2');
   M.removeBond(d, 'b2');
   assert.equal(marks(d).lines, 0);
+});
+
+test('two highlighted bonds meeting on a carbon: one marker stroke, the joint no darker than the bonds', () => {
+  // The drawing of the report: C1, C2 below it on the right, C3 straight under C2, both bonds highlighted, numbered
+  // from C1. A translucent stroke painted twice on the same spot is darker there; one path's stroke is painted once.
+  const d = M.emptyDoc();
+  const [c1, c2, c3] = [[0, 0], [34.64, 20], [34.64, 60]].map(([x, y]) => M.addAtom(d, { element: 'C', x, y }).id);
+  M.addBond(d, c1, c2);
+  M.addBond(d, c2, c3);
+  M.toggleHighlight(d, 'b1');
+  M.toggleHighlight(d, 'b2');
+  M.numberFrom(d, c1);
+  assert.deepEqual(renderDoc(d).markup.match(/<\w+ class="mk"/g), ['<path class="mk"']);
+  assert.equal(marks(d).lines, 2);
 });
 
 test('a highlighted chain numbered from one end, then from the other; not from its middle, nor where it branches', () => {
