@@ -16,7 +16,7 @@ import * as A from './apparatus.js';
 import { LEVELS, series } from './naming/generate.js';
 import { answerDrawing, answerName, solution, startDoc } from './naming/exercise.js';
 import { DRAWN, LEVELS as MECHANISM_LEVELS, partnerDrawing, series as mechanismSeries } from './mechanism/generate.js';
-import { choiceCard, choiceOf, detail, goLabel, levelOf, sheet, styleSentence } from './chooser.js';
+import { choiceCard, choiceOf, detail, found, goLabel, levelOf, sheet, styleSentence } from './chooser.js';
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
@@ -1264,10 +1264,23 @@ export function startEditor(root) {
       }
       /** @type {HTMLElement | null} */ (panel.querySelector('#ex-count'))?.focus();
     });
+    // The search: the cards it finds, their sections; what it found said to a screen reader; the card chosen, hidden,
+    // has no details, nothing to start that one cannot see.
+    const search = /** @type {HTMLInputElement} */ (dlg.querySelector('#chooser-search'));
+    dlg.addEventListener('input', (e) => {
+      if (e.target !== search) return;
+      const shown = new Set(found(search.value));
+      for (const tile of dlg.querySelectorAll('.tile')) /** @type {HTMLElement} */ (tile).hidden = !shown.has(/** @type {HTMLInputElement} */ (tile.querySelector('input')).value);
+      for (const section of dlg.querySelectorAll('.fam-sec')) /** @type {HTMLElement} */ (section).hidden = !section.querySelector('.tile:not([hidden])');
+      /** @type {HTMLElement} */ (dlg.querySelector('#chooser-found')).textContent = search.value.trim() ? MX.chooser.found(shown.size) : '';
+      details.innerHTML = shown.has(choice) ? detail(choice, style, ex.level, narrow()) : `<p class="empty">${MX.chooser.pickOne}</p>`;
+    });
     dlg.addEventListener('change', (e) => {
       const t = /** @type {HTMLInputElement} */ (e.target);
       if (t.name === 'rx') {
         choice = t.value;
+        // A card touched closes a tablet's keyboard, opened by the search.
+        if (document.activeElement === search) search.blur();
         details.innerHTML = detail(choice, style, ex.level, narrow());
         style = choiceOf(/** @type {HTMLElement} */ (details.querySelector('[data-go]')).dataset.go ?? '')[1];
       }

@@ -31,6 +31,25 @@ export function catalogue() {
 export const levelOf = (choice, style) => (choice.startsWith('mix-') ? choice : `${choice}-${style}`);
 /** A level's choice and style: hx-arrows → hx, arrows; a mix → itself, its questions mixed. @param {string} level */
 export const choiceOf = (level) => /** @type {[string, string]} */ (level.startsWith('mix-') ? [level, 'mixed'] : level.split('-'));
+/** Text as the search reads it: no accents, no capitals, subscripts as digits (H₂SO₄ is h2so4). @param {string} s */
+const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[₀-₉]/g, (c) => String(c.charCodeAt(0) - 0x2080)).toLowerCase();
+/** What the search looks in: a card's family, name and conditions; a mix, its names. @param {string} choice */
+function searchText(choice) {
+  const f = familyOfChoice(choice);
+  const family = f ? `${T[f]} ${SHORT[f]}` : C.allFamilies;
+  return choice.startsWith('mix-') ? `${family} ${C.mixCard} ${MIXNAMES[choice.slice(4)]}` : `${family} ${NAMES[choice]} ${CARDS[choice]}`;
+}
+/**
+ * The cards a search finds, in the catalogue's order: every word typed in the card's text, without accents, H2SO4 for
+ * H₂SO₄; nothing typed, all of them.
+ * @param {string} query
+ */
+export function found(query) {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  const { families, mixes } = catalogue();
+  const all = [...mixes, ...families.flatMap((f) => [...(f.mix ? [f.mix] : []), ...f.reactions.map((r) => r.id)])];
+  return all.filter((choice) => words.every((w) => plain(searchText(choice)).includes(w)));
+}
 /** The family of a choice; none for the méli-mélos. @param {string} choice */
 const familyOfChoice = (choice) => (choice === 'mix-all' || choice === 'mix-mech' ? null : choice.startsWith('mix-') ? choice.slice(4) : familyOf(choice));
 /** @param {string} choice */
@@ -133,7 +152,10 @@ export function sheet(level, narrow) {
   const sections = families.map((f) => `<section class="fam-sec" id="sec-${f.id}" data-family="${f.id}"><h3 class="fam-head" tabindex="-1"><span class="glyph">${glyph(f.id)}</span>${T[f.id]} <small>${C.chapterLong(f.chapter)} · ${C.count(f.reactions.length)}</small></h3>
     <div class="tiles">${f.mix ? `<label class="tile mixfam">${radio(f.mix)}<span class="mixicon">${icon('mixed')}</span><span><span class="t">${C.mixCard}${now(f.mix)}</span><span class="c">${C.mixLine(f.reactions.length)}</span></span></label>` : ''}${
     f.reactions.map((r) => `<label class="tile">${radio(r.id)}<span class="t">${NAMES[r.id]}${now(r.id)}</span><span class="c">${CARDS[r.id]}</span>${r.mechanism ? mark() : ''}</label>`).join('')}</div></section>`).join('');
-  return `<div class="sheet-in"><div class="sheet-head"><h2 id="sheet-title">${C.title}</h2><button type="button" class="close" data-close>${C.close}</button>
+  return `<div class="sheet-in"><div class="sheet-head"><h2 id="sheet-title">${C.title}</h2>
+      <label class="sr-only" for="chooser-search">${C.search}</label><input type="search" id="chooser-search" class="search" placeholder="${C.searchHint}" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="button" class="close" data-close>${C.close}</button>
+      <p class="sr-only" role="status" id="chooser-found"></p>
       <div class="fchips" role="group" aria-label="${C.jump}">${families.map((f) => `<button type="button" class="fchip" data-family="${f.id}" data-jump="${f.id}"><span class="glyph">${glyph(f.id)}</span>${SHORT[f.id]} <small>· ${f.chapter}</small></button>`).join('')}</div>
       <p class="legend"><span class="mk">${icon('arrows')}</span>${C.legend}</p></div>
     <div class="sheet-body"><div class="cat"><fieldset><legend class="sr-only">${C.title}</legend>${top}${sections}</fieldset></div><div class="detail" id="chooser-detail">${detail(choice, style, level, narrow)}</div></div></div>`;

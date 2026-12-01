@@ -101,6 +101,9 @@ const CHECK = `(async () => {
       else {
         const box = sheet.getBoundingClientRect();
         if (!inScreen(box) || sheet.scrollWidth > sheet.clientWidth + 1) problems.push('catalogue hors écran ou plus large que lui');
+        // Room in the search field for a name (« Lindlar », « Grignard »), and its font big enough not to zoom iOS.
+        const field = sheet.querySelector('#chooser-search');
+        if (!field || field.getBoundingClientRect().width < 140 || parseFloat(getComputedStyle(field).fontSize) < 16) problems.push('champ de recherche du catalogue écrasé ou trop petit');
         for (const chip of sheet.querySelectorAll('.fchip')) {
           const r = chip.getBoundingClientRect();
           if (r.left < box.left || r.right > box.right) problems.push('puce ' + chip.textContent.trim() + ' hors du catalogue');
