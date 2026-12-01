@@ -43,7 +43,7 @@ JSON `.doublet.json` : objets à plat reliés par identifiants (`atoms`, `bonds`
 
 ## Exercices de nomenclature
 
-Le mode Exercice montre une molécule à nommer ou un nom à dessiner. Les molécules sont générées selon le niveau choisi : une famille de la section 2.5 du manuel du cours, ou un mélange. Une série compte dix molécules, avec le score à la fin. Son lien (niveau et graine) se partage pour un devoir. Le dessin enregistré de l'étudiant n'est pas touché.
+Le mode Exercice montre une molécule à nommer ou un nom à dessiner. Les molécules sont générées selon le niveau choisi : une famille de la section 2.5 du manuel du cours, ou un mélange. Une série compte dix ou vingt-cinq molécules (section « Dix ou vingt-cinq questions » des mécanismes), avec le score à la fin. Son lien (niveau et graine) se partage pour un devoir. Le dessin enregistré de l'étudiant n'est pas touché.
 
 **Règles suivies** : celles du manuel (Girouard, Marrano et Lapierre, *Chimie organique*, 3e éd., chapitre 2, section 2.5), même là où l'IUPAC 2013 a changé. La chaîne principale porte d'abord le plus de liaisons multiples, puis elle est la plus longue ; un cycle plus court que la plus longue chaîne devient un substituant ; on écrit « phényloxy ». Un test cite la section du manuel et la règle IUPAC 2013 (P-x), avec l'écart s'il y en a un.
 
@@ -88,7 +88,7 @@ Ces critères sont des listes ordonnées : une famille y ajoute des entrées et 
   - Une carte par niveau, dans l'ordre du cours : la section, la famille, une molécule dessinée par l'app et son nom. La molécule vient du générateur (série 1 du niveau), choisie simple : de 5 à 8 carbones et un indice dans le nom ; celle du Mélange porte deux familles (une insaturation et un suffixe). Elles sont toutes à la même échelle et prennent l'encre de la page (mode sombre).
   - Le Mélange vient en dernier, comme dans le cours, sur deux colonnes, et il dit « Plusieurs familles à la fois · figure 2.21 ». La grille a quatre colonnes au plus, pour finir pleine sur 2, 3 ou 4 colonnes.
   - « En cours » est écrit sur la série en cours.
-  - Le détail, à droite (en bas sur une tablette debout) : la section, la famille, le sens sous « Ce que vous pratiquez », puis « Commencer la série », ou « Continuer la série » quand rien ne change (ce bouton ferme seulement).
+  - Le détail, à droite (en bas sur une tablette debout) : la section, la famille, le sens sous « Ce que vous pratiquez », le nombre de questions (10 ou 25), puis « Commencer la série », ou « Continuer la série » quand rien ne change (ce bouton ferme seulement).
   - Comme pour les mécanismes : le menu Exercice l'ouvre d'abord, rien ne se lance en choisissant, le focus va à la carte en cours à l'ouverture, les cibles font 44 px.
 - **Le sens**, retenu par l'enseignant le 2026-12-01, en boutons radio (en pastilles sur une tablette debout, avec leur nom court) :
 
@@ -563,6 +563,7 @@ Les problèmes à régler :
 - **Le détail de la carte choisie,** à droite (en bas sur une tablette debout) :
   - sa famille, son nom, ses conditions ;
   - ses styles en boutons radio natifs, sous « Ce que vous pratiquez » (en pastilles sur une tablette debout). La phrase du style choisi s'affiche, et Progressif est marqué « Recommandé ». Une réaction d'un seul style montre sa phrase, sans bouton radio ;
+  - le nombre de questions, 10 ou 25 (section « Dix ou vingt-cinq questions ») ;
   - « Commencer la série », ou « Continuer la série » quand rien ne change (ce bouton ferme seulement).
 - **Rien ne se lance en choisissant** : ni une carte, ni un style, ni une flèche du clavier (WCAG 3.2.2). Une réaction cachée par la recherche n'a pas de détail : rien ne se lance qu'on ne voit pas.
 - **Cibles de 44 px.** Le focus suit les écrans : la carte en cours à l'ouverture, pas la recherche, pour ne pas faire surgir le clavier de l'iPad ; « Question 1 sur 10 » après « Commencer ».
@@ -621,6 +622,19 @@ Ligne de conditions de chaque carte, dans `fr.js`. Elle résume ce que les séri
 | | Alkylation de Friedel-Crafts | R–Cl + AlCl₃ |
 | | Acylation de Friedel-Crafts | RCOCl + AlCl₃ |
 
+### Dix ou vingt-cinq questions
+
+Demandé par l'enseignant le 2026-12-01, ses choix en cartes : une série de 10 ou de 25 questions, en nomenclature et en mécanismes. Les synthèses restent à 10 voies ou 5 cartes : une voie de quatre étapes est déjà longue.
+- **Le choix**, dans le détail du catalogue, sous « Ce que vous pratiquez » : « Nombre de questions », deux boutons radio en pastilles, « 10 questions » et « 25 questions ». Le détail reprend la longueur de la série en cours, 10 quand le menu Exercice ouvre le catalogue. Rien ne se lance en choisissant ; « Continuer la série » seulement quand ni la carte, ni le style ou le sens, ni la longueur ne changent.
+- **La série** : « Question 3 sur 25 », un point de progression par question, le score sur 25. Une série neuve (« Nouvelle série ») garde sa longueur.
+- **Le lien** d'une série de 25 porte la longueur entre le niveau et la graine : `#exercice-alcohols-25-4821`, `#mecanisme-hx-arrows-25-4821`. Les liens d'aujourd'hui, sans longueur, restent des séries de 10.
+- **La nomenclature** tient 25 molécules différentes à chaque niveau sans rien changer ; les 10 premières d'une série de 25 sont celles de la série de 10 de même graine.
+- **Les mécanismes** : les séries de 10 ne changent pas (comparées à `main`). Pour en tenir 25 :
+  - **Progressif** : la même montée, étirée. La question i (de 0 à 24) prend le style de la question ⌊i × 10 / 25⌋ de la série de 10 : 3 Flèches, 3 Structures, 2 Complet, 2 Produit donnent 8, 7, 5 et 5 ; un Progressif propre à une réaction s'étire de même.
+  - **Les substrats** : quand il n'y en a plus de nouveaux (les alcanes et les alcynes de 8 carbones au plus s'épuisent avant 25), un substrat déjà pris revient avec un autre réactif : l'autre halogène, un autre alkyle ou un autre carbonyle. Jamais deux fois la même question.
+  - **Toutes les réactions d'une famille** : une réaction au plus deux fois par tranche de 10 questions (5 fois sur 25), jamais deux fois de suite.
+  - **Les méli-mélos** : des réactions toutes différentes, puis, quand toutes sont passées (23 réactions à mécanisme), le tirage repart sur toutes, sans reprendre celle qui vient d'être posée.
+
 ### Séries mélangées
 
 Trois séries mélangent les réactions, selon les choix de l'enseignant du 2026-12-01. Elles n'ont pas de style à choisir : chaque question tire sa réaction, puis un style que cette réaction permet.
@@ -633,11 +647,11 @@ Trois séries mélangent les réactions, selon les choix de l'enseignant du 2026
 
 | Série | Réactions | Tirage |
 |---|---|---|
-| Toutes les réactions (une par famille de plusieurs réactions, donc pas pour les alcanes) | Celles de la famille | Au hasard. Une réaction au plus deux fois et jamais deux fois de suite ; une réaction peut manquer |
-| Méli-mélo des mécanismes | Les 23 réactions à mécanisme | 10 réactions différentes |
-| Méli-mélo complet | Les 38 réactions | 10 réactions différentes |
+| Toutes les réactions (une par famille de plusieurs réactions, donc pas pour les alcanes) | Celles de la famille | Au hasard. Une réaction au plus deux fois par tranche de 10 questions et jamais deux fois de suite ; une réaction peut manquer |
+| Méli-mélo des mécanismes | Les 23 réactions à mécanisme | Des réactions différentes ; sur 25, deux reviennent |
+| Méli-mélo complet | Les 38 réactions | Des réactions différentes |
 
-- **Dix questions,** dans l'ordre du tirage, comme à un examen.
+- **Dix ou vingt-cinq questions** (section « Dix ou vingt-cinq questions »), dans l'ordre du tirage, comme à un examen.
 - **Jamais deux fois la même question :** même réaction, même molécule de départ, mêmes conditions et même style. Ce n'est pas « une molécule par série », parce que tous les aromatiques partent du benzène.
 - **Un tirage sans issue recommence,** de la même façon pour la même graine. C'est le cas quand la seule réaction encore libre est celle de la question d'avant.
 - **Un lien par série,** et la même graine donne la même série à tous : `#mecanisme-mix-alkene-4821`, `#mecanisme-mix-mech-4821`, `#mecanisme-mix-all-4821`.
@@ -780,3 +794,5 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 49 | Nomenclature, le catalogue : la carte de choix à la place du menu Niveau, la feuille de onze cartes (section, famille, molécule d'exemple, le Mélange en dernier), Commencer et Continuer, Revenir | Chaque niveau a sa carte et son exemple tiré du générateur, de 5 à 8 carbones avec un indice (le Mélange, deux familles), imprimés et relus ; Commencer lance le niveau choisi, Continuer ferme seulement ; Revenir rend la série d'avant ; `edges.mjs` : la carte, Changer et Revenir atteignables à côté du zoom, la feuille aux six tailles, vu échouer d'abord ; dans l'app, par de vrais événements, changer de niveau sur tablette debout et couchée | faite |
 | 50 | Nomenclature, le sens : Nommer et dessiner, Nommer seulement, Dessiner seulement ; la pastille de la carte ; les liens d'un seul sens | Une même graine donne les mêmes molécules dans les trois sens ; les séries d'aujourd'hui (graines 1 à 40 de chaque niveau) identiques à `main` ; la pastille ouvre le catalogue sur le sens ; dans l'app, un lien `-name-` et un lien `-draw-` ouverts, une série « Dessiner seulement » commencée sur tablette | faite |
 | 51 | Le menu Exercice ouvre le catalogue (Mécanismes, Nomenclature) : rien « En cours », Commencer, pas de Revenir à la série du menu ; au retour, la série où on l'a laissée | La feuille sans série en cours n'a ni « En cours » ni « Continuer » ; `edges.mjs` : le catalogue ouvert par le menu aux six tailles, vu échouer d'abord ; dans l'app, par de vrais événements : Exercice → Nomenclature, une famille commencée sans Revenir, puis un mécanisme libre et le retour sur la même question | faite |
+| 52 | Nomenclature, 10 ou 25 questions : « Nombre de questions » dans le détail du catalogue, la série de 25, son lien `-25-`, Nouvelle série qui garde la longueur | Le détail reprend la longueur en cours, Continuer seulement sans changement ; les 10 premières molécules d'une série de 25 sont celles de la série de 10 ; un lien `-25-` ouvre 25 questions, un lien d'aujourd'hui 10 ; `edges.mjs` : les 25 points de progression dans le panneau et les pastilles atteignables, aux six tailles, vu échouer d'abord ; dans l'app, par de vrais événements, une série de 25 commencée sur tablette debout et la fin de série | à faire |
+| 53 | Mécanismes, 25 questions : le Progressif étiré, les substrats qui reviennent avec un autre réactif, les réactions d'une famille et des méli-mélos qui reviennent ; « Nombre de questions » dans leur catalogue | Graines 1 à 40 de chaque niveau à 25 questions sans plantage ni question en double ; les séries de 10 identiques à `main` (`compare-main.mjs mechanism`) ; un Progressif de 25 donne 8, 7, 5, 5 ; deux ou trois séries de 25 imprimées et relues en chimiste ; dans l'app, une série de 25 commencée | à faire |
