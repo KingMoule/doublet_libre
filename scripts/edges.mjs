@@ -1,7 +1,8 @@
 // Checks, on tablet and short screens and in each mode, that every tool's option window and every top-bar menu
 // stays inside the screen without hiding its button, that every tool and the zoom buttons stay reachable,
 // that every help text fits in the one line of the status bar, that no selection's panel squashes a field,
-// that the nomenclature exercise keeps room to draw, its answer field room for a name and its buttons in reach,
+// that the nomenclature exercise keeps room to draw, its answer field room for a name, its buttons and its
+// catalogue's cards in reach (and Revenir, after a series started from it),
 // that a mechanism exercise has its curved arrow, its Recommencer button and its catalogue in the screen (its chips,
 // its last style and its go button in reach), and that a route of synthesis has room for its steps.
 // Usage: node scripts/edges.mjs   (needs Edge or Chrome, see browser.mjs; exits 1 on a problem)
@@ -21,6 +22,8 @@ const CHECK = `(async () => {
   // One pixel of slack: a button scrolled into view sits right on the edge, give or take a fraction of a pixel.
   const inScreen = (r) => r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
   const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  // A point is reached when what is drawn at its middle is the element itself or inside it.
+  const reached = (el) => { const r = el.getBoundingClientRect(); return inScreen(r) && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
   const problems = [];
   // Each mode: drawing a mechanism, a lab set-up, then the three exercises of the Exercice menu, each with its own tools.
   for (const mode of ['mécanisme', 'montage', 'mécanismes', 'synthèses', 'nomenclature']) {
@@ -92,8 +95,7 @@ const CHECK = `(async () => {
       if (!again || !inScreen(again.getBoundingClientRect())) problems.push('bouton Recommencer inaccessible');
       // The catalogue (SPEC, Choisir la série), from Changer: the sheet inside the screen and no wider; each family's
       // chip inside it; a five-style reaction chosen, its last style and its go button in view, nothing on them; then
-      // Fermer. A point is reached when what is drawn there is the element itself or inside it.
-      const reached = (el) => { const r = el.getBoundingClientRect(); return inScreen(r) && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+      // Fermer.
       document.querySelector('[data-ex="choose"]')?.click();
       await wait(80);
       const sheet = document.querySelector('dialog.sheet[open]');
@@ -174,13 +176,37 @@ const CHECK = `(async () => {
   // In reach: what a finger at its middle touches is it, not the status bar over it. Only the panel scrolls: the app's
   // frame (overflow hidden) that had to scroll to show it means no student could reach it.
   const frame = document.querySelector('.app');
-  for (const s of ['[data-ex="check"]', '[data-ex="solution"]', '[data-ex="next"]', '#ex-level']) {
+  for (const s of ['[data-ex="check"]', '[data-ex="solution"]', '[data-ex="next"]', '[data-ex="choose"]']) {
     const e = document.querySelector('.panel ' + s);
     e?.scrollIntoView({ block: 'nearest' });
-    const r = e?.getBoundingClientRect();
-    const t = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    if (!e || !inScreen(r) || !(t === e || e.contains(t)) || frame.scrollTop > 0) problems.push(s + ' de la nomenclature inaccessible');
+    if (!e || !reached(e) || frame.scrollTop > 0) problems.push(s + ' de la nomenclature inaccessible');
     frame.scrollTop = 0;
+  }
+  // Its catalogue (SPEC, Exercices de nomenclature, Choisir la série): the sheet inside the screen and no wider, each
+  // card in reach, scrolled to; the Mélange, the last, started; then the Revenir line in reach, beside the zoom bar.
+  document.querySelector('.panel [data-ex="choose"]')?.click();
+  await wait(80);
+  const levels = document.querySelector('dialog.sheet[open]');
+  if (!levels) problems.push('catalogue de la nomenclature absent');
+  else {
+    if (!inScreen(levels.getBoundingClientRect()) || levels.scrollWidth > levels.clientWidth + 1) problems.push('catalogue de la nomenclature hors écran ou plus large que lui');
+    for (const tile of levels.querySelectorAll('.tile')) {
+      tile.scrollIntoView({ block: 'nearest' });
+      if (!reached(tile)) problems.push('carte ' + tile.querySelector('input').value + ' du catalogue de la nomenclature cachée');
+    }
+    levels.querySelector('input[value="mix"]').click();
+    await wait(30);
+    const go = levels.querySelector('[data-go]');
+    go?.scrollIntoView({ block: 'nearest' });
+    if (!go || !reached(go)) problems.push('bouton Commencer de la nomenclature inaccessible');
+    go?.click();
+    await wait(80);
+    const back = document.querySelector('.panel [data-ex="back"]');
+    back?.scrollIntoView({ block: 'nearest' });
+    if (!back || !reached(back) || frame.scrollTop > 0) problems.push('ligne Revenir de la nomenclature inaccessible');
+    frame.scrollTop = 0;
+    back?.click();
+    await wait(50);
   }
   const zoom = document.querySelector('.zoom-bar');
   zoom.scrollIntoView({ block: 'nearest' });

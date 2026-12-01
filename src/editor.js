@@ -16,7 +16,8 @@ import * as A from './apparatus.js';
 import { LEVELS, series } from './naming/generate.js';
 import { answerDrawing, answerName, solution, startDoc } from './naming/exercise.js';
 import { DRAWN, LEVELS as MECHANISM_LEVELS, partnerDrawing, series as mechanismSeries } from './mechanism/generate.js';
-import { choiceCard, choiceOf, detail, found, goLabel, levelOf, sheet, styleSentence } from './chooser.js';
+import * as mechanismChooser from './chooser.js';
+import * as namingChooser from './naming/chooser.js';
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
@@ -71,8 +72,9 @@ const KINDS = {
     levels: LEVELS, series, link: 'exercice', title: X.title, seriesOf: X.seriesOf, clear: X.clear,
     // A name to draw: the drawing tools and the marks; a molecule to name takes only the marks (showItem).
     tools: ['select', 'bond', 'chain', 'ring', 'atom', ...MARKERS, 'erase'],
-    /** One menu, the level. @param {string} level @returns {Menu[]} */
-    menus: (level) => [{ id: 'ex-level', label: X.level, value: level, options: named(X.levels, LEVELS) }],
+    // No menus: the level is chosen in its catalogue (naming/chooser.js; SPEC, Exercices de nomenclature).
+    chooser: namingChooser,
+    /** @returns {Menu[]} */ menus: () => [],
     /** @param {string[]} values */ join: ([level]) => level,
     /** @param {string} l */ levelName: (l) => /** @type {Record<string, string>} */ (X.levels)[l],
     /** @param {any} it */ typed: (it) => it.dir === 'name',
@@ -87,6 +89,7 @@ const KINDS = {
     levels: MECHANISM_LEVELS, series: mechanismSeries, link: 'mecanisme', title: MX.title, seriesOf: MX.seriesOf, clear: MX.restart,
     tools: ['select', 'bond', 'chain', 'ring', 'atom', 'lonePair', 'charge', 'curved', 'erase'],
     // No menus: the series is chosen in the catalogue (chooser.js; SPEC, Choisir la série).
+    chooser: mechanismChooser,
     /** @returns {Menu[]} */ menus: () => [],
     /** @param {string[]} values */ join: ([level]) => level,
     // A mix says its own name, never the reaction of a question: a Voie item is filed under its path.
@@ -109,6 +112,7 @@ const KINDS = {
   synthesis: {
     levels: SYNTHESIS_LEVELS, series: synthesisSeries, link: 'synthese', title: SX.title, seriesOf: SX.seriesOf, clear: MX.restart,
     tools: ['select', 'bond', 'chain', 'ring', 'atom', 'charge', 'erase'],
+    chooser: null,
     /** One menu, the type: a route or a map. @param {string} level @returns {Menu[]} */
     menus: (level) => [{ id: 'ex-type', label: SX.type, value: level, options: named(SX.levels, SYNTHESIS_LEVELS) }],
     /** @param {string[]} values */ join: ([level]) => level,
@@ -1225,18 +1229,20 @@ export function startEditor(root) {
   /**
    * The catalogue (SPEC, Choisir la série) in a native dialog: the focus stays in it, Échap and its backdrop close it,
    * the page behind is inert. Choosing a card or a style starts nothing and redraws only what follows from it; its
-   * button starts the series, or only closes on the series under way.
+   * button starts the series, or only closes on the series under way. The exercise's own: a mechanism's
+   * (chooser.js, its search and family chips), a nomenclature's (naming/chooser.js).
    * @param {boolean} styleFirst opened by the style's chip: the focus on the chosen style
    */
   function openChooser(styleFirst) {
     const ex = S.ex;
-    if (!ex) return;
+    const UI = ex && KINDS[ex.kind].chooser;
+    if (!ex || !UI) return;
     const narrow = () => matchMedia('(max-width: 900px)').matches;
-    let [choice, style] = choiceOf(ex.level);
+    let [choice, style] = UI.choiceOf(ex.level);
     const dlg = document.createElement('dialog');
     dlg.className = 'sheet';
     dlg.setAttribute('aria-labelledby', 'sheet-title');
-    dlg.innerHTML = sheet(ex.level, narrow());
+    dlg.innerHTML = UI.sheet(ex.level, narrow());
     document.body.append(dlg);
     const details = /** @type {HTMLElement} */ (dlg.querySelector('#chooser-detail'));
     dlg.addEventListener('close', () => dlg.remove());
@@ -1264,33 +1270,33 @@ export function startEditor(root) {
       }
       /** @type {HTMLElement | null} */ (panel.querySelector('#ex-count'))?.focus();
     });
-    // The search: the cards it finds, their sections; what it found said to a screen reader; the card chosen, hidden,
-    // has no details, nothing to start that one cannot see.
-    const search = /** @type {HTMLInputElement} */ (dlg.querySelector('#chooser-search'));
+    // The search, a mechanism's only: the cards it finds, their sections; what it found said to a screen reader; the
+    // card chosen, hidden, has no details, nothing to start that one cannot see.
+    const search = /** @type {HTMLInputElement | null} */ (dlg.querySelector('#chooser-search'));
     dlg.addEventListener('input', (e) => {
-      if (e.target !== search) return;
-      const shown = new Set(found(search.value));
+      if (!search || e.target !== search) return;
+      const shown = new Set(mechanismChooser.found(search.value));
       for (const tile of dlg.querySelectorAll('.tile')) /** @type {HTMLElement} */ (tile).hidden = !shown.has(/** @type {HTMLInputElement} */ (tile.querySelector('input')).value);
       for (const section of dlg.querySelectorAll('.fam-sec')) /** @type {HTMLElement} */ (section).hidden = !section.querySelector('.tile:not([hidden])');
       /** @type {HTMLElement} */ (dlg.querySelector('#chooser-found')).textContent = search.value.trim() ? MX.chooser.found(shown.size) : '';
-      details.innerHTML = shown.has(choice) ? detail(choice, style, ex.level, narrow()) : `<p class="empty">${MX.chooser.pickOne}</p>`;
+      details.innerHTML = shown.has(choice) ? UI.detail(choice, style, ex.level, narrow()) : `<p class="empty">${MX.chooser.pickOne}</p>`;
     });
     dlg.addEventListener('change', (e) => {
       const t = /** @type {HTMLInputElement} */ (e.target);
       if (t.name === 'rx') {
         choice = t.value;
         // A card touched closes a tablet's keyboard, opened by the search.
-        if (document.activeElement === search) search.blur();
-        details.innerHTML = detail(choice, style, ex.level, narrow());
-        style = choiceOf(/** @type {HTMLElement} */ (details.querySelector('[data-go]')).dataset.go ?? '')[1];
+        if (search && document.activeElement === search) search.blur();
+        details.innerHTML = UI.detail(choice, style, ex.level, narrow());
+        style = UI.choiceOf(/** @type {HTMLElement} */ (details.querySelector('[data-go]')).dataset.go ?? '')[1];
       }
       if (t.name === 'style') {
         style = t.value;
         const go = /** @type {HTMLElement} */ (details.querySelector('[data-go]'));
-        go.dataset.go = levelOf(choice, style);
-        go.textContent = goLabel(go.dataset.go, ex.level);
+        go.dataset.go = UI.levelOf(choice, style);
+        go.textContent = UI.goLabel(go.dataset.go, ex.level);
         const sentence = details.querySelector('#style-desc');
-        if (sentence) sentence.innerHTML = styleSentence(style);
+        if (sentence) sentence.innerHTML = mechanismChooser.styleSentence(style);
       }
     });
     dlg.showModal();
@@ -1657,18 +1663,20 @@ export function startEditor(root) {
     const dots = `<div class="dots" aria-hidden="true">${ex.items.map((_, i) => `<i${ex.res[i] ? ` data-r="${ex.res[i]}"` : ''}${i === ex.cur ? ' class="cur"' : ''}></i>`).join('')}</div>`;
     const menus = K.menus(ex.level).map((m) => `<label for="${m.id}">${m.label}</label>
       <select id="${m.id}" data-menu>${menuOptions(m)}</select>`).join('');
-    // A nomenclature exercise has its panel under the drawing: what is done first on top, the progress and the level
-    // last, no title card (SPEC, Disposition).
+    // A nomenclature exercise has its panel under the drawing: what is done first on top, the progress and its choice
+    // card last, no title card (SPEC, Disposition).
     const under = ex.kind === 'naming';
-    // A mechanism: the choice card, the catalogue behind its two buttons (SPEC, Choisir la série); a synthesis, its title.
-    let h = under ? '' : ex.kind === 'mechanism' ? choiceCard(ex.level, ex.previous ? K.levelName(ex.previous.level) : undefined) : `<div class="card"><span class="card-icon"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">${ICONS.rxn}</svg></span>
+    // A mechanism or a nomenclature: the choice card, the catalogue behind it (SPEC, Choisir la série); a synthesis,
+    // its title and its menu.
+    const card = K.chooser ? K.chooser.choiceCard(ex.level, ex.previous ? K.levelName(ex.previous.level) : undefined) : '';
+    let h = under ? '' : K.chooser ? card : `<div class="card"><span class="card-icon"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">${ICONS.rxn}</svg></span>
       <div><h2>${K.title}</h2><p class="muted small">${K.seriesOf(n)}</p></div></div>${menus}`;
     if (ex.cur >= n) {
       const good = ex.res.filter((r) => r !== 'wrong').length;
       return `${h}<h2>${X.done}</h2><p class="score">${good} / ${n}</p>${dots}
         <ul class="recap">${ex.items.map((it, i) => `<li><span class="mark" data-r="${ex.res[i] ?? 'wrong'}">${ex.res[i] === 'wrong' ? '✗' : '✓'}</span>
           <span><span class="chem">${esc(K.ask(it).target)}</span> <span class="muted small">· ${K.ask(it).how}${ex.res[i] === 'remark' ? `, ${X.withRemark}` : ''}</span></span></li>`).join('')}</ul>
-        <div class="row"><button type="button" class="primary" data-ex="restart">${X.again}</button><button type="button" data-ex="new">${X.newSeries}</button></div>${under ? menus : ''}`;
+        <div class="row"><button type="button" class="primary" data-ex="restart">${X.again}</button><button type="button" data-ex="new">${X.newSeries}</button></div>${under ? card : ''}`;
     }
     const it = ex.items[ex.cur];
     const ask = K.ask(it);
@@ -1711,7 +1719,7 @@ export function startEditor(root) {
       <button type="button" data-ex="next"${ex.res[ex.cur] ? '' : ' disabled'}>${ex.cur === n - 1 ? X.score : X.next}</button></div>`;
     if (ex.showSol) h += `<h3>${X.solution}</h3><ol class="steps">${K.solution(it).steps.map((/** @type {string} */ s) => `<li>${esc(s)}</li>`).join('')}</ol>`;
     else if (!ex.res[ex.cur]) h += `<p class="muted small">${X.firstCheck}</p>`;
-    return under ? h + progress + menus : h;
+    return under ? h + progress + card : h;
   }
 
   function renderPanel() {
