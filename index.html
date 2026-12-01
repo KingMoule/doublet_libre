@@ -69,12 +69,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden;
 }
 
-/* A nomenclature exercise: no column on the right, the panel under the drawing, its content in the middle (SPEC,
-   Disposition). A phone has it there already (max-width: 760px); a short screen keeps it on the right, or the panel
-   would leave no room to draw (edges.mjs, 1100 × 500 and 812 × 375). */
+/* A nomenclature exercise: no column on the right; the panel floats in the drawing, without a background, just under
+   the molecule (--under, editor.js placePanel), and only its own controls take a touch (SPEC, Disposition). A phone
+   has it under the drawing already (max-width: 760px); a short screen keeps it on the right, or it would cover the
+   room to draw (edges.mjs, 1100 × 500 and 812 × 375). --floats tells the editor. */
 @media (min-width: 761px) and (min-height: 600px) {
-  .app[data-ex="naming"] { grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "top top" "tools stage" "tools panel" "status status"; }
-  .app[data-ex="naming"] .panel { border-left: 0; border-top: 1px solid var(--rule); max-height: 50vh; padding-inline: max(1rem, calc(50% - 14rem)); }
+  .app[data-ex="naming"] { grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: "top top" "tools stage" "status status"; }
+  .app[data-ex="naming"] .panel {
+    --floats: 1; grid-area: stage; position: relative; z-index: 1; align-self: start; justify-self: center;
+    width: min(28rem, 100% - 2rem); margin-top: var(--under, 0px); max-height: calc(100% - var(--under, 0px));
+    padding: 0 0 1rem; border: 0; background: transparent; pointer-events: none;
+  }
+  .app[data-ex="naming"] .panel > * { pointer-events: auto; }
 }
 
 /* Top bar */

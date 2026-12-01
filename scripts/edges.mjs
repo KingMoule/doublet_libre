@@ -136,6 +136,14 @@ const CHECK = `(async () => {
   if (!answer || answer.getBoundingClientRect().width < 140) problems.push('champ de réponse trop étroit (' + Math.round(answer?.getBoundingClientRect().width ?? 0) + ' px)');
   if (answer && !inScreen(answer.getBoundingClientRect())) problems.push('champ de réponse hors écran');
   if (document.querySelector('.stage').getBoundingClientRect().height < 150) problems.push('zone de dessin de la nomenclature trop basse');
+  // On a screen wide and tall enough, the panel floats in the drawing, just under the molecule: no block of its own.
+  if (innerWidth > 760 && innerHeight >= 600) {
+    const stage = document.querySelector('.stage').getBoundingClientRect(), box = document.querySelector('.panel').getBoundingClientRect();
+    // What is drawn, not the invisible circles a touch finds the atoms by: bonds, symbols, texts.
+    const drawn = Math.max(...[...document.querySelectorAll('#content .bd, #content .lbl, #content .txt')].map((e) => e.getBoundingClientRect().bottom));
+    if (box.top < stage.top - 1 || box.bottom > stage.bottom + 1) problems.push('panneau de la nomenclature hors de la zone de dessin');
+    if (box.top < drawn || box.top > drawn + 60) problems.push('panneau de la nomenclature pas juste sous la molécule (' + Math.round(box.top) + ' contre ' + Math.round(drawn) + ')');
+  }
   // In reach: what a finger at its middle touches is it, not the status bar over it. Only the panel scrolls: the app's
   // frame (overflow hidden) that had to scroll to show it means no student could reach it.
   const frame = document.querySelector('.app');

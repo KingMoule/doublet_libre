@@ -380,6 +380,8 @@ export function startEditor(root) {
     });
     content.innerHTML = r.markup;
     S.layout = r.layout;
+    // What is drawn changed: a floating panel follows its bottom.
+    placePanel();
   }
 
   function size() {
@@ -395,6 +397,22 @@ export function startEditor(root) {
     bg.setAttribute('width', String(v.w));
     bg.setAttribute('height', String(v.h));
     zoomEl.textContent = `${Math.round((100 * size().w) / v.w)} %`;
+    placePanel();
+  }
+
+  /** Whether the panel floats in the drawing: a nomenclature exercise on a screen wide and tall enough (index.html). */
+  const floats = () => getComputedStyle(panel).getPropertyValue('--floats').trim() === '1';
+
+  /**
+   * A floating panel goes just under the drawing, the molecule to name or the name to draw, and follows it (SPEC,
+   * Disposition): 10 under its lowest atom, past the circle a touch finds it by (8), then 12 px.
+   */
+  function placePanel() {
+    if (!floats()) return;
+    const b = docBounds(S.doc, S.layout);
+    const m = svg.getScreenCTM();
+    const under = b && m ? new DOMPoint(0, b.b + 10).matrixTransform(m).y - svg.getBoundingClientRect().top + 12 : 0;
+    panel.style.setProperty('--under', `${Math.max(0, Math.round(under))}px`);
   }
 
   function fit() {
@@ -415,12 +433,14 @@ export function startEditor(root) {
     const [own, whole] = [docBounds(S.doc, S.layout), answer ? { ...answer, ...more } : above ?? (map ? roomOf(map) : route ? routeRoom(route) : null)];
     const b = own && whole ? { l: Math.min(own.l, whole.l), t: Math.min(own.t, whole.t), r: Math.max(own.r, whole.r), b: Math.max(own.b, whole.b) } : own ?? whole;
     const minW = 420;
+    // A floating panel takes the room under the drawing: it is framed in what is left above, a third at least.
+    const top = Math.max(ch - (floats() ? panel.scrollHeight + 32 : 0), ch / 3) / cw;
     if (!b) {
       S.view = { x: -minW / 2, y: (-minW * ar) / 2, w: minW, h: minW * ar };
     } else {
       const pad = 40;
-      const w = Math.max(b.r - b.l + 2 * pad, (b.b - b.t + 2 * pad) / ar, minW);
-      S.view = { x: (b.l + b.r) / 2 - w / 2, y: (b.t + b.b) / 2 - (w * ar) / 2, w, h: w * ar };
+      const w = Math.max(b.r - b.l + 2 * pad, (b.b - b.t + 2 * pad) / top, minW);
+      S.view = { x: (b.l + b.r) / 2 - w / 2, y: (b.t + b.b) / 2 - (w * top) / 2, w, h: w * ar };
     }
     applyView();
   }
