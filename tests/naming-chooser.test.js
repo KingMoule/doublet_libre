@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS } from '../src/naming/generate.js';
 import { choiceCard, choiceOf, detail, example, levelOf, sheet, styleSentence } from '../src/naming/chooser.js';
+import { seriesId } from '../src/chooser.js';
 
 // Phase 49: the catalogue a nomenclature series is chosen in (SPEC, Exercices de nomenclature, Choisir la série), in
 // place of the Niveau menu.
@@ -46,10 +47,10 @@ test('the choice card: the section, the family, Changer; Revenir while the serie
 });
 
 test('the details: Continuer on the series under way, which only closes; Commencer on another', () => {
-  assert.match(detail('alkanes', 'both', 'alkanes', false), /data-go="alkanes">Continuer la série</);
-  assert.match(detail('ketones', 'both', 'alkanes', false), /<h3>Cétones<\/h3>[\s\S]*data-go="ketones">Commencer la série</);
+  assert.match(detail('alkanes', 'both', 'alkanes', false), /data-go="alkanes" data-count="10">Continuer la série</);
+  assert.match(detail('ketones', 'both', 'alkanes', false), /<h3>Cétones<\/h3>[\s\S]*data-go="ketones" data-count="10">Commencer la série</);
   // Another direction is another series.
-  assert.match(detail('alkanes', 'draw', 'alkanes', false), /data-go="alkanes-draw">Commencer la série</);
+  assert.match(detail('alkanes', 'draw', 'alkanes', false), /data-go="alkanes-draw" data-count="10">Commencer la série</);
 });
 
 test('opened by the Exercice menu, nothing under way yet: Alcanes chosen, not « En cours », Commencer', () => {
@@ -57,7 +58,23 @@ test('opened by the Exercice menu, nothing under way yet: Alcanes chosen, not «
   const html = sheet('alkanes', false, '');
   assert.match(html, /value="alkanes" checked>/);
   assert.doesNotMatch(html, /aria-current|>En cours</);
-  assert.match(html, /data-go="alkanes">Commencer la série</);
+  assert.match(html, /data-go="alkanes" data-count="10">Commencer la série</);
+});
+
+test('10 or 25 questions in pills, 10 by default; Continuer only when neither the level nor the length change', () => {
+  // Phase 52 (SPEC, Dix ou vingt-cinq questions).
+  const d = detail('alkanes', 'both', 'alkanes', false);
+  assert.match(d, /<legend class="label">Nombre de questions<\/legend>/);
+  assert.deepEqual([...d.matchAll(/name="count" value="(\d+)"( checked)?/g)].map((m) => m[1] + (m[2] ?? '')), ['10 checked', '25']);
+  assert.match(d, />10 questions</);
+  assert.match(d, /data-go="alkanes" data-count="10">Continuer la série</);
+  // The same level in 25 is another series; a series of 25 under way, the details say so.
+  assert.match(detail('alkanes', 'both', 'alkanes', false, 25), /data-go="alkanes" data-count="25">Commencer la série</);
+  assert.match(detail('alkanes', 'both', seriesId('alkanes', 25), false, 25), /value="25" checked[\s\S]*data-count="25">Continuer la série</);
+  assert.match(sheet('alkanes', false, seriesId('alkanes', 25), 25), /value="25" checked/);
+  // As its link names it: the length after the level, never for 10.
+  assert.equal(seriesId('alcohols-name', 25), 'alcohols-name-25');
+  assert.equal(seriesId('alcohols'), 'alcohols');
 });
 
 // Phase 50: the direction (SPEC, Exercices de nomenclature, Choisir la série, Le sens).

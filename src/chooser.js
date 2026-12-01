@@ -105,6 +105,12 @@ export function choiceCard(level, back) {
 
 /** What « Commencer » says: Continuer on the series under way, which it only closes. @param {string} next @param {string} level */
 export const goLabel = (next, level) => (next === level ? C.keep : C.start);
+/** How many questions a series may have, 10 by default (SPEC, Dix ou vingt-cinq questions). */
+export const COUNTS = [10, 25];
+/** A series as its link names it: its level, then its length when not 10 (alcohols-25). @param {string} level @param {number} [count] */
+export const seriesId = (level, count = 10) => (count === 10 ? level : `${level}-${count}`);
+/** The length of a series, in pills under what is practised. @param {number} count */
+export const countPills = (count) => `<fieldset class="styles pills"><legend class="label">${C.length}</legend>${COUNTS.map((n) => `<label class="style"><input type="radio" name="count" value="${n}"${n === count ? ' checked' : ''}><span class="t">${C.questions(n)}</span></label>`).join('')}</fieldset>`;
 /** The sentence of a style. @param {string} s */
 export const styleSentence = (s) => `<strong>${STYLE[s]}.</strong> ${HELP[s]}`;
 
