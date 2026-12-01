@@ -1,10 +1,10 @@
 // @ts-check
 import {
-  add, sub, scale, norm, mid, dot, cross, fromAngle, angleOf, angleDiff, angularGaps, boxExit,
+  add, sub, scale, norm, mid, dot, cross, fromAngle, angleOf, angleDiff, angularGaps, boxExit, nextBondAngle,
 } from './geometry.js';
 import { formatChem, H_FIRST } from './chem.js';
 import { PIECES, corners } from './apparatus.js';
-import { findAtom, findBond, bondsOf, otherEnd, hydrogenCount, substituentSides, DEFAULT_BEND } from './model.js';
+import { findAtom, findBond, bondsOf, otherEnd, hydrogenCount, substituentSides, numberedChain, DEFAULT_BEND } from './model.js';
 
 /**
  * Layout and SVG rendering of a document.
@@ -575,6 +575,28 @@ function reactionShape(ra) {
 // ---------- whole document ----------
 
 /**
+ * The numbers of each numbered chain (SPEC, Annotations), 17 from their carbon as the solution has always written
+ * them: where a new bond would go, else in the next largest free angle. A number that would come within 16 of one
+ * already placed, or within 12 of an atom, takes the next angle: a chain folded in a U has its 2 and its 7 face to face.
+ * @param {Doc} doc @param {ReturnType<typeof layout>} L @returns {{x: number, y: number, text: string}[]}
+ */
+function chainNumbers(doc, L) {
+  /** @type {{x: number, y: number, text: string}[]} */ const placed = [];
+  for (const one of doc.atoms) {
+    const order = one.number === 1 ? numberedChain(doc, one.id) : null;
+    for (const [k, id] of (order ?? []).entries()) {
+      const atom = /** @type {import('./model.js').Atom} */ (findAtom(doc, id));
+      const angles = L.atoms.get(id)?.bondAngles ?? [];
+      const turns = [nextBondAngle(angles), ...(angles.length === 1 ? [angles[0] + 120, angles[0] - 120, angles[0] + 180] : angularGaps(angles).map((g) => g.mid))];
+      const spots = turns.map((a) => add(atom, fromAngle(a, 17)));
+      const clear = (/** @type {Vec} */ p) => placed.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= 16) && doc.atoms.every((a) => Math.hypot(p.x - a.x, p.y - a.y) >= 12);
+      placed.push({ ...(spots.find(clear) ?? spots[0]), text: String(k + 1) });
+    }
+  }
+  return placed;
+}
+
+/**
  * @param {Doc} doc
  * @param {{selection?: {kind: string, id: string, ids?: string[]} | null, hover?: {kind: string, id: string} | null,
  *   preview?: {points: Vec[]} | null, marquee?: {l: number, t: number, r: number, b: number} | null,
@@ -605,6 +627,11 @@ export function renderDoc(doc, opts = {}) {
     const s = st('piece', g.id, group.has(g.id));
     out += wrap('piece', g.id, s, `<g transform="translate(${n2(g.x)} ${n2(g.y)}) rotate(${n2(g.angle)})">${s.lit ? rectEl(def.box, 4, 'hl') : ''}<path class="gw" d="${def.d}"/>${rectEl(def.box, 2, 'hit')}</g>`);
   }
+  // A highlighted bond: a wide marker line under it, from atom to atom (SPEC, Annotations).
+  for (const b of doc.bonds) {
+    const [p, q] = [findAtom(doc, b.a), findAtom(doc, b.b)];
+    if (b.highlight && p && q) out += lineEl(p, q, 'mk');
+  }
   for (const b of doc.bonds) {
     const g = bondGeometry(L, b);
     if (!g) continue;
@@ -619,6 +646,7 @@ export function renderDoc(doc, opts = {}) {
     const hit = label ? rectEl(label.box, 3, 'hit') : circleEl(atom, 8, 'hit');
     out += wrap('atom', atom.id, s, hl + vis + hit);
   }
+  for (const c of chainNumbers(doc, L)) out += `<text class="num" x="${n2(c.x)}" y="${n2(c.y + 0.36 * 11)}">${c.text}</text>`;
   for (const m of doc.marks) {
     const pos = L.marks.get(m.id);
     if (!pos) continue;
@@ -696,6 +724,8 @@ export function docBounds(doc, L) {
   }
   for (const m of L.marks.values()) { xs.push(m.center.x); ys.push(m.center.y); }
   for (const c of L.charges.values()) { xs.push(c.center.x); ys.push(c.center.y); }
+  // The numbers of a chain, a little wider than their glyphs (11 high).
+  for (const c of chainNumbers(doc, L)) { xs.push(c.x - 6, c.x + 6); ys.push(c.y - 7, c.y + 7); }
   for (const g of L.curved.values()) if (g) for (const p of [g.p0, g.c1, g.c2, g.p3]) { xs.push(p.x); ys.push(p.y); }
   for (const r of doc.reactionArrows) { const box = reactionShape(r).box; xs.push(box.l, box.r); ys.push(box.t, box.b); }
   for (const t of doc.texts) {

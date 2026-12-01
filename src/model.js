@@ -9,9 +9,11 @@ import { implicitHydrogens } from './chem.js';
  * Functions that change a document mutate it in place; the editor records a snapshot first.
  *
  * @typedef {{id: string, element: string, x: number, y: number, charge: number,
- *   chargeAngle?: number, hSide?: 'right' | 'left' | 'top' | 'bottom'}} Atom
+ *   chargeAngle?: number, hSide?: 'right' | 'left' | 'top' | 'bottom', number?: 1 | 2}} Atom
+ *   number: the carbon 1 and the carbon 2 of a highlighted chain; the next numbers follow its highlighted bonds
  * @typedef {{id: string, a: string, b: string, order: 1 | 2 | 3,
- *   stereo?: 'wedge' | 'hash', doubleSide?: -1 | 0 | 1}} Bond
+ *   stereo?: 'wedge' | 'hash', doubleSide?: -1 | 0 | 1, highlight?: true}} Bond
+ *   highlight: marked by the student, the parent chain of a name (SPEC, Annotations)
  * @typedef {{id: string, atom: string, kind: 'lonePair' | 'radical' | 'partial',
  *   value?: string, angle?: number}} Mark
  * @typedef {{mark: string} | {bond: string} | {atom: string} | {between: [string, string]}} Anchor
@@ -325,6 +327,67 @@ export function removeBond(doc, id) {
 export function removeMark(doc, id) {
   doc.marks = doc.marks.filter((m) => m.id !== id);
   pruneArrows(doc);
+}
+
+// ---------- the marks of a name: a highlighted chain, numbered (SPEC, Annotations) ----------
+
+/** The atoms bonded to atomId by a highlighted bond. @param {Doc} doc @param {string} atomId */
+const marked = (doc, atomId) => bondsOf(doc, atomId).filter((b) => b.highlight).map((b) => otherEnd(b, atomId));
+
+/** A bond highlighted, or no more. @param {Doc} doc @param {string} id */
+export function toggleHighlight(doc, id) {
+  const b = findBond(doc, id);
+  if (b?.highlight) delete b.highlight;
+  else if (b) b.highlight = true;
+}
+
+/**
+ * Why an atom cannot be carbon 1: nothing highlighted on it ('none'), the highlighted part it is on branches
+ * ('branched'), or it is inside a highlighted chain, not at an end ('middle'); '' when it can. Any carbon of a
+ * highlighted ring can.
+ * @param {Doc} doc @param {string} atomId @returns {'' | 'none' | 'branched' | 'middle'}
+ */
+export function cannotNumber(doc, atomId) {
+  const next = marked(doc, atomId);
+  if (!next.length) return 'none';
+  const part = new Set([atomId]);
+  for (const id of part) for (const n of marked(doc, id)) part.add(n);
+  if ([...part].some((id) => marked(doc, id).length > 2)) return 'branched';
+  const ring = [...part].every((id) => marked(doc, id).length === 2);
+  return !ring && next.length === 2 ? 'middle' : '';
+}
+
+/**
+ * Numbers the highlighted chain from atomId, its carbon 1: 2 goes to its highlighted neighbour, on a ring to the
+ * other one when atomId was 1 already (the other way round). The molecule's former 1 and 2 go.
+ * @param {Doc} doc @param {string} atomId
+ */
+export function numberFrom(doc, atomId) {
+  if (cannotNumber(doc, atomId)) return;
+  const next = marked(doc, atomId);
+  const was = findAtom(doc, atomId)?.number === 1 ? next.find((id) => findAtom(doc, id)?.number === 2) : undefined;
+  for (const id of component(doc, atomId)) delete findAtom(doc, id)?.number;
+  const one = findAtom(doc, atomId), two = findAtom(doc, next.find((id) => id !== was) ?? next[0]);
+  if (one && two) { one.number = 1; two.number = 2; }
+}
+
+/**
+ * The chain numbered from its carbon 1, atomId, in order: from its carbon 2 along the highlighted bonds, to the end or
+ * round to 1 on a ring. Null when atomId is no carbon 1, its 2 is no longer bonded to it by a highlighted bond, or the
+ * highlighted part now branches or goes on past it.
+ * @param {Doc} doc @param {string} atomId @returns {string[] | null}
+ */
+export function numberedChain(doc, atomId) {
+  if (findAtom(doc, atomId)?.number !== 1 || cannotNumber(doc, atomId)) return null;
+  const two = marked(doc, atomId).find((id) => findAtom(doc, id)?.number === 2);
+  if (!two) return null;
+  const order = [atomId, two];
+  for (;;) {
+    const [prev, cur] = order.slice(-2);
+    const next = marked(doc, cur).find((id) => id !== prev);
+    if (!next || next === atomId) return order;
+    order.push(next);
+  }
 }
 
 /** @param {Doc} doc @param {string} id */

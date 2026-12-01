@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
 import { formatChem } from '../src/chem.js';
+import { renderDoc } from '../src/render.js';
 import { LEVELS, series } from '../src/naming/generate.js';
 import { answerDrawing, answerName, solution, startDoc } from '../src/naming/exercise.js';
 
@@ -103,7 +104,9 @@ test('a name to draw starts written in the middle of the canvas, an ordinary tex
 
 test('the solution numbers the parent chain on the drawing and says how the name is built', () => {
   const s = solution(item);
-  assert.deepEqual(s.doc.texts.map((t) => t.text), ['1', '2', '3', '4', '5', '6']);
+  // Its parent highlighted and numbered, the marks a student makes (SPEC, Annotations).
+  assert.deepEqual([...renderDoc(s.doc).markup.matchAll(/<text class="num"[^>]*>(\d+)</g)].map((m) => m[1]), ['1', '2', '3', '4', '5', '6']);
+  assert.equal(s.doc.bonds.filter((b) => b.highlight).length, 5);
   assert.equal(s.doc.atoms.length, item.doc.atoms.length);
   assert.ok(s.steps[s.steps.length - 1].includes('3-méthylhexane'));
 });
