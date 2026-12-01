@@ -449,6 +449,8 @@ export const fr = {
       practise: 'Ce que vous pratiquez', recommended: 'Recommandé', current: 'En cours',
       start: 'Commencer la série', keep: 'Continuer la série', allFamilies: 'Toutes les familles', mixCard: 'Toutes les réactions', mixed: 'Mélange',
       /** @param {string} style */ styleOf: (style) => `Changer de style : ${style}`,
+      // After Commencer, until the first check of the new series: the series left, kept as it was.
+      /** @param {string} series */ back: (series) => `Revenir à : ${series}`,
       /** @param {number} n */ chapter: (n) => `ch. ${n}`,
       /** @param {number} n */ chapterLong: (n) => `Chapitre ${n}`,
       /** @param {number} n */ count: (n) => `${n} réaction${n > 1 ? 's' : ''}`,

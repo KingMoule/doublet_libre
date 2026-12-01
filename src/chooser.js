@@ -67,8 +67,12 @@ const icon = (s) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" 
 /** The mark of a reaction whose mechanism is learned: the curved arrow, in the colour the app draws them. */
 const mark = () => `<span class="mk" title="${C.mark}">${icon('arrows')}<span class="sr-only">${C.mark}</span></span>`;
 
-/** The choice card of the panel: the family and its chapter, the whole name, the style (a button), Changer. @param {string} level */
-export function choiceCard(level) {
+/**
+ * The choice card of the panel: the family and its chapter, the whole name, the style (a button), Changer; and, after
+ * Commencer until the first check, the series left, to go back to.
+ * @param {string} level @param {string} [back] the name of the series left
+ */
+export function choiceCard(level, back) {
   const [choice, style] = choiceOf(level);
   const f = familyOfChoice(choice);
   const styleName = style === 'mixed' ? C.mixed : STYLE[style];
@@ -76,6 +80,7 @@ export function choiceCard(level) {
     <span class="glyph">${f ? glyph(f) : icon(choice === 'mix-mech' ? 'arrows' : 'mixed')}</span>
     <div><div class="fam">${familyLine(f)}</div><div class="name">${nameOf(choice)}</div></div>
     <div class="row"><button type="button" class="chip" data-ex="styles" aria-label="${C.styleOf(style === 'mixed' ? STYLE.mixed : STYLE[style])}">${icon(style)}${styleName}</button><button type="button" data-ex="choose">${C.change}</button></div>
+    ${back ? `<button type="button" class="undo" data-ex="back"><span aria-hidden="true">‹ </span>${C.back(back)}</button>` : ''}
   </div>`;
 }
 

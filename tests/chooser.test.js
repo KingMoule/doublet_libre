@@ -62,6 +62,14 @@ test('the choice card: the family and its chapter, the whole name, the style; a 
   assert.match(choiceCard('mix-all'), /Toutes les familles.*Méli-mélo complet/s);
 });
 
+test('Revenir: after Commencer, the card offers the series left, by its name; nothing before', () => {
+  // Phase 47 (SPEC, Choisir la série): the line stays until the first check of the new series (editor.js).
+  assert.doesNotMatch(choiceCard('hydration-arrows'), /data-ex="back"/);
+  const card = choiceCard('hydration-arrows', 'Hydroboration-oxydation · Réactifs à choisir');
+  assert.match(card, /data-ex="back"><span aria-hidden="true">‹ <\/span>Revenir à : Hydroboration-oxydation · Réactifs à choisir</);
+  assert.match(choiceCard('mix-all', 'Toutes les réactions des alcènes'), /Revenir à : Toutes les réactions des alcènes/);
+});
+
 test('what a mix asks, by kind of reaction', () => {
   const halides = detail('mix-halide', 'mixed', 'hx-progressive', false);
   assert.match(halides, /4 réactions à mécanisme/);

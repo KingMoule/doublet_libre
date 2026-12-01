@@ -333,7 +333,8 @@ export function startEditor(root) {
      * The series of each exercise, kept while the student goes to the other one or back to the other modes.
      * @type {Record<Kind, {kind: Kind, level: string, seed: number, items: any[], cur: number,
      *   res: ('ok' | 'remark' | 'wrong')[], answers: string[], drafts: M.Doc[], showSol: boolean, kept?: string[][], keptMarks?: {ids: string[], ok: boolean}[],
-     *   fb: {verdict: string, title: string, lines: string[], ids?: string[], marks?: {ids: string[], ok: boolean}[]} | null} | null>}
+     *   fb: {verdict: string, title: string, lines: string[], ids?: string[], marks?: {ids: string[], ok: boolean}[]} | null, previous?: any} | null>}
+     *   previous: the series a Commencer of the catalogue left, until the first check of this one (SPEC, Choisir la série)
      */
     exs: { naming: null, mechanism: null, synthesis: null },
     /** The series shown. */
@@ -1221,7 +1222,6 @@ export function startEditor(root) {
     updateStatus();
   }
 
-  /** @param {string} act a button of the exercise panel @param {string} [pick] the conditions it stands for (Réactifs) */
   /**
    * The catalogue (SPEC, Choisir la série) in a native dialog: the focus stays in it, Échap and its backdrop close it,
    * the page behind is inert. Choosing a card or a style starts nothing and redraws only what follows from it; its
@@ -1254,7 +1254,14 @@ export function startEditor(root) {
       if (!go) return;
       const level = go.dataset.go ?? ex.level;
       dlg.close();
-      if (level !== ex.level) startSeries(level, newSeed());
+      if (level !== ex.level) {
+        // The series left, its drawing with it, kept for Revenir: one step back only.
+        keepDraft();
+        delete ex.previous;
+        startSeries(level, newSeed());
+        /** @type {NonNullable<typeof S.ex>} */ (S.ex).previous = ex;
+        renderPanel();
+      }
       /** @type {HTMLElement | null} */ (panel.querySelector('#ex-count'))?.focus();
     });
     dlg.addEventListener('change', (e) => {
@@ -1280,18 +1287,29 @@ export function startEditor(root) {
     /** @type {HTMLInputElement | null} */ ((styleFirst && details.querySelector('input:checked')) || card)?.focus({ preventScroll: true });
   }
 
+  /** @param {string} act a button of the exercise panel @param {string} [pick] the conditions it stands for (Réactifs) */
   function exerciseAction(act, pick) {
     const ex = /** @type {NonNullable<typeof S.ex>} */ (S.ex);
     const K = KINDS[ex.kind];
     const it = ex.items[ex.cur];
-    // The choice card: Changer opens the catalogue on the series under way, the style's chip on its styles.
+    // The choice card: Changer opens the catalogue on the series under way, the style's chip on its styles; Revenir
+    // gives back the series left, as it was (answers, drawings, score), this one dropped.
     if (act === 'choose' || act === 'styles') { openChooser(act === 'styles'); return; }
+    if (act === 'back' && ex.previous) {
+      S.exs[ex.kind] = ex.previous;
+      showItem();
+      renderPanel();
+      /** @type {HTMLElement | null} */ (panel.querySelector('#ex-count'))?.focus();
+      return;
+    }
     // Touching conditions checks them at once, as Vérifier would; a path (Voie) is only chosen, the product still to draw.
     if (act === 'pick') {
       ex.answers[ex.cur] = pick ?? '';
       if (it.style === 'pathway') { ex.fb = null; renderPanel(); return; }
       act = 'check';
     }
+    // The first check of a series: the one left is no longer offered.
+    if (act === 'check') delete ex.previous;
     // A route's arrows: one more before the target, or the last one off with what is drawn after it.
     if (act === 'add-step' || act === 'drop-step') {
       const n = S.doc.reactionArrows.length + (act === 'add-step' ? 1 : -1);
@@ -1630,7 +1648,7 @@ export function startEditor(root) {
     // last, no title card (SPEC, Disposition).
     const under = ex.kind === 'naming';
     // A mechanism: the choice card, the catalogue behind its two buttons (SPEC, Choisir la série); a synthesis, its title.
-    let h = under ? '' : ex.kind === 'mechanism' ? choiceCard(ex.level) : `<div class="card"><span class="card-icon"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">${ICONS.rxn}</svg></span>
+    let h = under ? '' : ex.kind === 'mechanism' ? choiceCard(ex.level, ex.previous ? K.levelName(ex.previous.level) : undefined) : `<div class="card"><span class="card-icon"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">${ICONS.rxn}</svg></span>
       <div><h2>${K.title}</h2><p class="muted small">${K.seriesOf(n)}</p></div></div>${menus}`;
     if (ex.cur >= n) {
       const good = ex.res.filter((r) => r !== 'wrong').length;
