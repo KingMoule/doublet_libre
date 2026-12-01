@@ -630,9 +630,11 @@ function chainNumbers(doc, L) {
 /**
  * @param {Doc} doc
  * @param {{selection?: {kind: string, id: string, ids?: string[]} | null, hover?: {kind: string, id: string} | null,
- *   preview?: {points: Vec[]} | null, marquee?: {l: number, t: number, r: number, b: number} | null,
+ *   preview?: {points: Vec[], atoms?: string[]} | null, marquee?: {l: number, t: number, r: number, b: number} | null,
  *   plain?: boolean, warnings?: string[], marks?: {ids: string[], ok: boolean}[], zones?: {x: number, y: number, w: number, h: number}[]}} [opts]
- *   plain: drawing only, without the invisible click areas (for export); warnings: ids of objects to outline; marks:
+ *   preview: what a drag would add; atoms, those of the forming bond a curved arrow is dragged to, lit as selected
+ *   (SPEC, Flèches courbes). plain: drawing only, without the invisible click areas (for export); warnings: ids of
+ *   objects to outline; marks:
  *   molecules an exercise marks, a ✓ or a ✗ at their top right (a map's letters); zones: where an exercise wants a
  *   molecule drawn, dashed frames under everything (a route's cells)
  */
@@ -640,7 +642,7 @@ export function renderDoc(doc, opts = {}) {
   const L = layout(doc);
   const sel = opts.selection ?? null;
   const hov = opts.hover ?? null;
-  const group = new Set(sel?.kind === 'group' ? sel.ids : []);
+  const group = new Set([...(sel?.kind === 'group' ? sel.ids ?? [] : []), ...(opts.preview?.atoms ?? [])]);
   /** @param {string} kind @param {string} id @param {boolean} [inGroup] */
   const st = (kind, id, inGroup = false) => {
     const s = inGroup || (!!sel && sel.kind === kind && sel.id === id);
