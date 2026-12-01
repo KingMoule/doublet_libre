@@ -1,7 +1,6 @@
 // @ts-check
 import { fr } from '../i18n/fr.js';
 import * as M from '../model.js';
-import { add, angleOf, fromAngle, nextBondAngle, sub } from '../geometry.js';
 import { checkName } from './check.js';
 import { sameMolecule, toGraph } from './graph.js';
 import { NamingError, nameOf, spell } from './namer.js';
@@ -57,18 +56,19 @@ export function answerDrawing(item, doc) {
 }
 
 /**
- * The solution: the molecule with its parent chain numbered beside each atom, in the free direction,
- * and how the name is built.
+ * The solution: the molecule with its parent chain highlighted and numbered from its carbon 1, the marks a student
+ * makes (SPEC, Annotations), and how the name is built.
  * @param {Item} item
  */
 export function solution(item) {
   const doc = structuredClone(item.doc);
-  item.parentIds.forEach((id, k) => {
-    const a = /** @type {M.Atom} */ (M.findAtom(doc, id));
-    const angles = doc.bonds.filter((b) => b.a === id || b.b === id).map((b) => angleOf(sub(/** @type {M.Atom} */ (M.findAtom(doc, b.a === id ? b.b : b.a)), a)));
-    M.addText(doc, { ...add(a, fromAngle(nextBondAngle(angles), 17)), text: String(k + 1), size: 11 });
-  });
   const { ring, prefixes, parent, doubles, triples, suffix, word } = item.naming;
+  const ids = item.parentIds;
+  const pairs = ids.slice(1).map((id, k) => [ids[k], id]);
+  if (ring) pairs.push([ids[ids.length - 1], ids[0]]);
+  for (const [a, b] of pairs) { const bond = M.bondBetween(doc, a, b); if (bond) bond.highlight = true; }
+  const [one, two] = ids.map((id) => M.findAtom(doc, id));
+  if (one && two) { one.number = 1; two.number = 2; }
   const n = parent.length;
   const why = suffix.at.length ? suffix.end : doubles.length + triples.length ? 'multiples' : 'longest';
   const principal = /** @type {Record<string, (at: number[], written: boolean) => string>} */ (X.steps.principal)[suffix.end];

@@ -22,6 +22,7 @@
   --accent-soft: #E3ECF8;
   --hl: rgba(29, 88, 166, 0.16);
   --hl-strong: rgba(29, 88, 166, 0.3);
+  --marker: rgba(255, 212, 59, 0.75);
   --warn: #B3600A;
   --warn-bg: #FBEFD9;
   --ok: #1E6A3F;
@@ -36,14 +37,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0B1015; --surface: #151D25; --paper: #111820; --ink: #E5EBEF; --muted: #9AA7B3; --rule: #2A3642; --hex: #19222B;
-    --e-arrow: #FF7088; --accent: #7EB3F4; --accent-soft: #172A40; --hl: rgba(126, 179, 244, 0.18); --hl-strong: rgba(126, 179, 244, 0.34); --warn: #F2B65C; --warn-bg: #36270F;
+    --e-arrow: #FF7088; --accent: #7EB3F4; --accent-soft: #172A40; --hl: rgba(126, 179, 244, 0.18); --hl-strong: rgba(126, 179, 244, 0.34); --marker: rgba(255, 212, 59, 0.4); --warn: #F2B65C; --warn-bg: #36270F;
     --ok: #86D3A4; --ok-bg: #13291D; --danger: #FF8A80; --danger-rule: #6B2B26;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0B1015; --surface: #151D25; --paper: #111820; --ink: #E5EBEF; --muted: #9AA7B3; --rule: #2A3642; --hex: #19222B;
-  --e-arrow: #FF7088; --accent: #7EB3F4; --accent-soft: #172A40; --hl: rgba(126, 179, 244, 0.18); --hl-strong: rgba(126, 179, 244, 0.34); --warn: #F2B65C; --warn-bg: #36270F;
+  --e-arrow: #FF7088; --accent: #7EB3F4; --accent-soft: #172A40; --hl: rgba(126, 179, 244, 0.18); --hl-strong: rgba(126, 179, 244, 0.34); --marker: rgba(255, 212, 59, 0.4); --warn: #F2B65C; --warn-bg: #36270F;
   --ok: #86D3A4; --ok-bg: #13291D; --danger: #FF8A80; --danger-rule: #6B2B26;
   color-scheme: dark;
 }
@@ -141,6 +142,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #canvas .lp circle { fill: var(--ink); }
 #canvas .pc, #canvas .chgt { font-family: var(--font-chem); font-size: 12px; fill: var(--ink); text-anchor: middle; }
 #canvas .txt { font-family: var(--font-chem); fill: var(--ink); text-anchor: middle; }
+/* The marks of a name: a highlighted bond, and the numbers of its chain (SPEC, Annotations). */
+#canvas .mk { stroke: var(--marker); stroke-width: 14; stroke-linecap: round; pointer-events: none; }
+#canvas .num { font-family: var(--font-chem); font-size: 11px; fill: var(--ink); text-anchor: middle; pointer-events: none; }
 #canvas .rx line, #canvas .rx polyline { stroke: var(--ink); stroke-width: 1.4; fill: none; }
 #canvas .rxh { fill: var(--ink); }
 #canvas .cond { font-family: var(--font-chem); font-size: 12px; fill: var(--ink); text-anchor: middle; }
