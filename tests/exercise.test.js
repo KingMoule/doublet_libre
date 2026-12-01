@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
-import { series } from '../src/naming/generate.js';
-import { answerDrawing, answerName, solution } from '../src/naming/exercise.js';
+import { formatChem } from '../src/chem.js';
+import { LEVELS, series } from '../src/naming/generate.js';
+import { answerDrawing, answerName, solution, startDoc } from '../src/naming/exercise.js';
 
 const item = series('alkanes', 1).items[4]; // 3-méthylhexane
 
@@ -78,6 +79,26 @@ test('a ketone: the solution chooses the chain by its C=O, says where the -one g
   assert.ok(steps.some((s) => s.includes('-one en 2') && s.includes('ne s’écrit pas')));
   const written = series('ketones', 1).items.find((i) => i.name === 'but-3-yn-2-one');
   assert.ok(written && !solution(written).steps.some((s) => s.includes('ne s’écrit pas')));
+});
+
+test('a name to draw starts written in the middle of the canvas, an ordinary text that counts for nothing (SPEC, Disposition)', () => {
+  const draw = series('alkanes', 15).items[1]; // 3-méthylnonane, the item of the trial
+  const start = startDoc(draw);
+  assert.deepEqual(start.texts.map((t) => [t.text, t.x, t.y, t.size]), [['3-méthylnonane', 0, 0, 22]]);
+  assert.deepEqual([start.atoms.length, start.bonds.length], [0, 0]);
+  assert.equal(answerDrawing(draw, start).verdict, 'empty');
+  // The molecule drawn over its name is right; the name stays.
+  const drawn = structuredClone(start);
+  M.paste(drawn, draw.doc, 0, -60);
+  assert.equal(answerDrawing(draw, drawn).verdict, 'right');
+  // A molecule to name starts as itself, a copy.
+  const name = series('alkanes', 15).items[0];
+  assert.deepEqual(startDoc(name), name.doc);
+  assert.notEqual(startDoc(name), name.doc);
+  // Each name of every level is written as it is: no digit lowered, no dash raised as a charge.
+  for (const level of LEVELS) for (const it of series(level, 1).items) {
+    assert.deepEqual(formatChem(it.name), [{ text: it.name, mode: 'normal' }], it.name);
+  }
 });
 
 test('the solution numbers the parent chain on the drawing and says how the name is built', () => {

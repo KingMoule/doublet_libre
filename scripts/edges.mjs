@@ -1,8 +1,9 @@
 // Checks, on tablet and short screens and in each mode, that every tool's option window and every top-bar menu
 // stays inside the screen without hiding its button, that every tool and the zoom buttons stay reachable,
 // that every help text fits in the one line of the status bar, that no selection's panel squashes a field,
-// that the nomenclature exercise's answer field has room for a name, that a mechanism exercise has its
-// curved arrow and its Recommencer button, and that a route of synthesis has room for its steps.
+// that the nomenclature exercise keeps room to draw, its answer field room for a name and its buttons in reach,
+// that a mechanism exercise has its curved arrow and its Recommencer button, and that a route of synthesis has room
+// for its steps.
 // Usage: node scripts/edges.mjs   (needs Edge or Chrome, see browser.mjs; exits 1 on a problem)
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -128,9 +129,24 @@ const CHECK = `(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     }
   }
-  // The exercise opens on a molecule to name: its answer field has room for a whole name.
+  // The exercise opens on a molecule to name, its panel under the drawing (SPEC, Disposition): the drawing keeps room
+  // to show the molecule, the answer field has room for a whole name, and each button is in reach, scrolled to.
   const answer = document.querySelector('#ex-answer');
-  if (!answer || answer.getBoundingClientRect().width < 140) problems.push('champ de réponse trop étroit');
+  answer?.scrollIntoView({ block: 'nearest' });
+  if (!answer || answer.getBoundingClientRect().width < 140) problems.push('champ de réponse trop étroit (' + Math.round(answer?.getBoundingClientRect().width ?? 0) + ' px)');
+  if (answer && !inScreen(answer.getBoundingClientRect())) problems.push('champ de réponse hors écran');
+  if (document.querySelector('.stage').getBoundingClientRect().height < 150) problems.push('zone de dessin de la nomenclature trop basse');
+  // In reach: what a finger at its middle touches is it, not the status bar over it. Only the panel scrolls: the app's
+  // frame (overflow hidden) that had to scroll to show it means no student could reach it.
+  const frame = document.querySelector('.app');
+  for (const s of ['[data-ex="check"]', '[data-ex="solution"]', '[data-ex="next"]', '#ex-level']) {
+    const e = document.querySelector('.panel ' + s);
+    e?.scrollIntoView({ block: 'nearest' });
+    const r = e?.getBoundingClientRect();
+    const t = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!e || !inScreen(r) || !(t === e || e.contains(t)) || frame.scrollTop > 0) problems.push(s + ' de la nomenclature inaccessible');
+    frame.scrollTop = 0;
+  }
   const zoom = document.querySelector('.zoom-bar');
   zoom.scrollIntoView({ block: 'nearest' });
   if (!inScreen(zoom.getBoundingClientRect())) problems.push('boutons de zoom hors écran');
