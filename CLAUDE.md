@@ -82,3 +82,4 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - Une nouvelle sorte de jonction dans `apparatus.js` : chercher dans `fr.js` les aides qui nomment les jonctions (« rodage ») ; un bécher ou un trépied n'en a pas.
 - Une nouvelle famille de réactions : chercher `familyOf(` dans tout `src` ; chaque texte choisi par famille doit la connaître (la consigne disait « cet alcène » devant un alcool).
 - Une nouvelle sorte d'exercice : chercher dans `editor.js` et `edges.mjs` les sortes nommées en dur (`'naming'`, `'mechanism'`) ; le menu du haut n'en ouvrait que deux.
+- Avant de changer ce que fait une fonction, chercher tous ses appels : `openExercise` servait aussi aux liens de série, qui auraient ouvert le catalogue avec le menu.
