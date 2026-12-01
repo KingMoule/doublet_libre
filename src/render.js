@@ -4,7 +4,7 @@ import {
 } from './geometry.js';
 import { formatChem, H_FIRST } from './chem.js';
 import { PIECES, corners } from './apparatus.js';
-import { findAtom, findBond, bondsOf, otherEnd, hydrogenCount, substituentSides, numberedChain, DEFAULT_BEND } from './model.js';
+import { findAtom, findBond, bondsOf, otherEnd, hydrogenCount, substituentSides, numberedChain, regions, DEFAULT_BEND } from './model.js';
 
 /**
  * Layout and SVG rendering of a document.
@@ -310,26 +310,31 @@ export function meeting(doc, A, B) {
 /**
  * The bond an arrow dropped at p would form: one of the atoms its electrons come from (a lone pair's or a single
  * electron's atom, either atom of a bond) and another atom, as two half arrows meet on the bond they form (radical
- * chain, textbook ch. 6). The nearest to p within tol, by the middle of the two atoms or by where the arrow is drawn
- * (meeting), the student aiming at one or the other; from a bond, toward an atom with a single electron if one is
- * near: a bond's electron goes to meet a radical's. Reported 2026-12-01: beside the + of cyclohexane + Br₂, where
- * the C–Br bond is drawn, the half arrow of Br–Br took the middle of the far Br and another carbon of the ring, 1.8
- * away. Null when none is near.
+ * chain, textbook ch. 6), with an atom on the same side of the same reaction arrow (regions). The nearest to p within
+ * tol, by the middle of the two atoms or by where the arrow is drawn (meeting), the student aiming at one or the
+ * other. Two preferences, when such a bond is near: from a bond, toward an atom with a single electron (a bond's
+ * electron goes to meet a radical's); in a radical step, with an H drawn, there to be taken. Reported 2026-12-01:
+ * beside the + of cyclohexane + Br₂, the half arrow of Br–Br took the far Br and another carbon of the ring, drawn
+ * 1.8 away; under the + of R• + H–Br, the Br of R's CH₂Br on the middle of C• and H, both half arrows took C–Br with
+ * the Br of HBr, drawn where the student aimed, 21 from C–H. Null when none is near.
  * @param {Doc} doc @param {string[]} from @param {Vec} p @param {number} [tol]
  * @returns {[string, string] | null}
  */
-export function formingBond(doc, from, p, tol = 16) {
+export function formingBond(doc, from, p, tol = 24) {
   const ends = doc.atoms.filter((t) => from.includes(t.id));
-  const near = ends.flatMap((a) => doc.atoms.filter((o) => !from.includes(o.id)).map((o) => {
+  const side = regions(doc).states.find((s) => s.includes(from[0]));
+  const radical = (/** @type {string} */ id) => doc.marks.some((k) => k.atom === id && k.kind === 'radical');
+  const near = ends.flatMap((a) => doc.atoms.filter((o) => !from.includes(o.id) && (!side || side.includes(o.id))).map((o) => {
     // Drawn 80 from the middle at most (meeting): farther than that, not worth placing.
     const m = dist(mid(a, o), p);
     return {
       pair: /** @type {[string, string]} */ ([a.id, o.id]),
       d: m < tol + 80 ? Math.min(m, dist(meeting(doc, a, o), p)) : m,
-      radical: doc.marks.some((k) => k.atom === o.id && k.kind === 'radical'),
+      radical: radical(o.id), h: a.element === 'H' || o.element === 'H',
     };
   })).filter((c) => c.d < tol);
-  const pool = ends.length > 1 && near.some((c) => c.radical) ? near.filter((c) => c.radical) : near;
+  let pool = ends.length > 1 && near.some((c) => c.radical) ? near.filter((c) => c.radical) : near;
+  if ((ends.length > 1 ? pool.some((c) => c.radical) : radical(from[0])) && pool.some((c) => c.h)) pool = pool.filter((c) => c.h);
   return pool.reduce((/** @type {typeof near[number] | null} */ a, c) => (!a || c.d < a.d ? c : a), null)?.pair ?? null;
 }
 
