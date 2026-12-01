@@ -1,7 +1,7 @@
 // @ts-check
 import { LEVELS, series } from './generate.js';
 import { docBounds, renderDoc } from '../render.js';
-import { goLabel } from '../chooser.js';
+import { countPills, goLabel, seriesId } from '../chooser.js';
 import { fr } from '../i18n/fr.js';
 
 /**
@@ -82,25 +82,28 @@ export function choiceCard(level, back) {
 
 /**
  * The details of the card chosen: its section and family, its directions as radios (pills with their short names on
- * a standing tablet), the chosen one's sentence shown, both ways recommended; then the go button.
- * @param {string} family @param {string} dir @param {string} level the series under way @param {boolean} narrow
+ * a standing tablet), the chosen one's sentence shown, both ways recommended; how many questions; then the go button.
+ * @param {string} family @param {string} dir @param {string} level the series under way, as its link names it
+ * (seriesId) @param {boolean} narrow @param {number} [count] the length chosen
  */
-export function detail(family, dir, level, narrow) {
+export function detail(family, dir, level, narrow, count = 10) {
   const { name, section } = parts(family);
   const next = levelOf(family, dir);
   const dirs = Object.keys(DIRS).map((d) => `<label class="style"><input type="radio" name="style" value="${d}"${d === dir ? ' checked' : ''} aria-describedby="sd-${d}">${icon(d)}<span class="t">${narrow ? SHORT[d] : DIRS[d]}${d === 'both' ? `<span class="badge recommended">${C.recommended}</span>` : ''}</span><span class="m" id="sd-${d}">${HELP[d]}</span></label>`).join('');
   return `<div class="fam" data-family="all">${N.line(section)}</div><h3>${name}</h3>
     <fieldset class="styles${narrow ? ' pills' : ''}"><legend class="label">${C.practise}</legend>${dirs}</fieldset>${narrow ? `<p class="desc" id="style-desc">${styleSentence(dir)}</p>` : ''}
-    <div class="go"><button type="button" class="primary" data-go="${next}">${goLabel(next, level)}</button></div>`;
+    ${countPills(count)}
+    <div class="go"><button type="button" class="primary" data-go="${next}" data-count="${count}">${goLabel(seriesId(next, count), level)}</button></div>`;
 }
 
 /**
  * The sheet: its title and Fermer; a card per level in the order of the course, the Mélange last; the details of the
  * series chosen.
  * @param {string} level the series chosen @param {boolean} narrow a standing tablet or a phone
- * @param {string} [under] the series under way: none when the Exercice menu opens the catalogue (SPEC)
+ * @param {string} [under] the series under way, as its link names it: none when the Exercice menu opens the catalogue
+ * (SPEC) @param {number} [count] its length
  */
-export function sheet(level, narrow, under = level) {
+export function sheet(level, narrow, under = level, count = 10) {
   const [family, dir] = choiceOf(level);
   const tiles = LEVELS.map((l) => {
     const { name, section } = parts(l), ex = example(l), busy = !!under && l === family;
@@ -108,5 +111,5 @@ export function sheet(level, narrow, under = level) {
   }).join('');
   return `<div class="sheet-in"><div class="sheet-head"><h2 id="sheet-title">${C.title}</h2><button type="button" class="close" data-close>${C.close}</button></div>
     <div class="sheet-body"><div class="cat"><fieldset><legend class="sr-only">${C.title}</legend><p class="intro">${N.intro}</p><div class="tiles naming">${tiles}</div></fieldset></div>
-    <div class="detail" id="chooser-detail">${detail(family, dir, under, narrow)}</div></div></div>`;
+    <div class="detail" id="chooser-detail">${detail(family, dir, under, narrow, count)}</div></div></div>`;
 }

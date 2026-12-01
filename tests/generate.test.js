@@ -34,6 +34,15 @@ test('a series of one direction: the same molecules for the same seed, all to na
   }
 });
 
+test('a series of 25: 25 different molecules, its first ten those of the series of ten', () => {
+  // Phase 52 (SPEC, Dix ou vingt-cinq questions): the nomenclature holds 25 at every level as it is.
+  for (const level of LEVELS) for (const seed of [1, 15]) {
+    const long = series(level, seed, 25).items, short = series(level, seed).items;
+    assert.equal(new Set(long.map((i) => i.name)).size, 25, `${level} ${seed}`);
+    assert.deepEqual(long.slice(0, 10).map((i) => `${i.name} ${i.dir}`), short.map((i) => `${i.name} ${i.dir}`), `${level} ${seed}`);
+  }
+});
+
 test('each molecule is drawn as named, with the wrong names that break one rule', () => {
   for (const item of series('cycloalkanes', 3).items) {
     assert.equal(nameOf(toGraph(item.doc)).name, item.name);

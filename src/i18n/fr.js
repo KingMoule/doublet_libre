@@ -448,6 +448,8 @@ export const fr = {
       legend: 'Réaction dont on apprend le mécanisme', mark: 'Mécanisme à apprendre',
       practise: 'Ce que vous pratiquez', recommended: 'Recommandé', current: 'En cours',
       start: 'Commencer la série', keep: 'Continuer la série', allFamilies: 'Toutes les familles', mixCard: 'Toutes les réactions', mixed: 'Mélange',
+      // How long a series is (SPEC, Dix ou vingt-cinq questions).
+      length: 'Nombre de questions', /** @param {number} n */ questions: (n) => `${n} questions`,
       /** @param {string} style */ styleOf: (style) => `Changer de style : ${style}`,
       // The search of the catalogue, what it found (said to a screen reader), and the details of a card it hides.
       search: 'Chercher une réaction', searchHint: 'Chercher : SN2, Lindlar, ozonolyse…', pickOne: 'Touchez une réaction pour voir ce que vous pouvez pratiquer.',

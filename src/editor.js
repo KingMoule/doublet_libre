@@ -17,6 +17,7 @@ import { LEVELS, ONLY, series } from './naming/generate.js';
 import { answerDrawing, answerName, solution, startDoc } from './naming/exercise.js';
 import { DRAWN, LEVELS as MECHANISM_LEVELS, partnerDrawing, series as mechanismSeries } from './mechanism/generate.js';
 import * as mechanismChooser from './chooser.js';
+import { COUNTS, seriesId } from './chooser.js';
 import * as namingChooser from './naming/chooser.js';
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
@@ -71,6 +72,8 @@ const KINDS = {
   naming: {
     // Each level both ways (the link of today), then to name only, to draw only (alkanes-name; SPEC, Le sens).
     levels: [...LEVELS, ...LEVELS.flatMap((l) => ONLY.map((d) => `${l}-${d}`))], series, link: 'exercice', title: X.title, seriesOf: X.seriesOf, clear: X.clear,
+    // 10 or 25 questions (SPEC, Dix ou vingt-cinq questions); the other exercises, 10.
+    counts: COUNTS,
     // A name to draw: the drawing tools and the marks; a molecule to name takes only the marks (showItem).
     tools: ['select', 'bond', 'chain', 'ring', 'atom', ...MARKERS, 'erase'],
     // No menus: the level is chosen in its catalogue (naming/chooser.js; SPEC, Exercices de nomenclature).
@@ -112,7 +115,8 @@ const KINDS = {
   // A synthesis, drawn: a route (it.route), the conditions of each arrow chosen by touching it and each molecule
   // between two arrows drawn; a map, a casse-tête, each letter replaced by its molecule. A − for an ion (Charge).
   synthesis: {
-    levels: SYNTHESIS_LEVELS, series: synthesisSeries, link: 'synthese', title: SX.title, seriesOf: SX.seriesOf, clear: MX.restart,
+    // Its own lengths: 10 routes, 5 maps.
+    levels: SYNTHESIS_LEVELS, series: (/** @type {string} */ level, /** @type {number} */ seed) => synthesisSeries(level, seed), link: 'synthese', title: SX.title, seriesOf: SX.seriesOf, clear: MX.restart,
     tools: ['select', 'bond', 'chain', 'ring', 'atom', 'charge', 'erase'],
     chooser: null,
     /** One menu, the type: a route or a map. @param {string} level @returns {Menu[]} */
@@ -337,7 +341,7 @@ export function startEditor(root) {
     /** The exercise of the Exercice menu shown. @type {Kind} */ kind: 'naming',
     /**
      * The series of each exercise, kept while the student goes to the other one or back to the other modes.
-     * @type {Record<Kind, {kind: Kind, level: string, seed: number, items: any[], cur: number,
+     * @type {Record<Kind, {kind: Kind, level: string, seed: number, count: number, items: any[], cur: number,
      *   res: ('ok' | 'remark' | 'wrong')[], answers: string[], drafts: M.Doc[], showSol: boolean, kept?: string[][], keptMarks?: {ids: string[], ok: boolean}[],
      *   fb: {verdict: string, title: string, lines: string[], ids?: string[], marks?: {ids: string[], ok: boolean}[]} | null, previous?: any} | null>}
      *   previous: the series a Commencer of the catalogue left, until the first check of this one (SPEC, Choisir la série)
@@ -1194,9 +1198,12 @@ export function startEditor(root) {
     setMode('exercise');
   }
 
-  /** A new series of the level; its link (level and seed) gives the same series to anyone. @param {string} level @param {number} seed */
-  function startSeries(level, seed) {
-    S.exs[S.kind] = { kind: S.kind, level, seed, items: KINDS[S.kind].series(level, seed).items, cur: 0, res: [], answers: [], drafts: [], showSol: false, fb: null };
+  /**
+   * A new series of the level; its link (level, length and seed) gives the same series to anyone.
+   * @param {string} level @param {number} seed @param {number} [count] 10 or 25 questions (SPEC, Dix ou vingt-cinq questions)
+   */
+  function startSeries(level, seed, count = 10) {
+    S.exs[S.kind] = { kind: S.kind, level, seed, count, items: KINDS[S.kind].series(level, seed, count).items, cur: 0, res: [], answers: [], drafts: [], showSol: false, fb: null };
     showItem();
   }
 
@@ -1212,7 +1219,7 @@ export function startEditor(root) {
     const ex = /** @type {NonNullable<typeof S.ex>} */ (S.ex);
     const K = KINDS[ex.kind];
     const it = ex.items[ex.cur];
-    try { window.history.replaceState(null, '', `#${K.link}-${ex.level}-${ex.seed}`); } catch { /* no history to edit */ }
+    try { window.history.replaceState(null, '', `#${K.link}-${seriesId(ex.level, ex.count)}-${ex.seed}`); } catch { /* no history to edit */ }
     S.history = M.createHistory();
     S.selection = S.hover = null;
     S.doc = !it ? M.emptyDoc() : ex.showSol ? K.solution(it).doc : ex.drafts[ex.cur] || structuredClone(K.start(it));
@@ -1242,12 +1249,13 @@ export function startEditor(root) {
     const UI = ex && KINDS[ex.kind].chooser;
     if (!ex || !UI) return;
     const narrow = () => matchMedia('(max-width: 900px)').matches;
-    const under = fresh ? '' : ex.level;
-    let [choice, style] = UI.choiceOf(ex.level);
+    // The series under way as its link names it (seriesId): Continuer only when neither it nor its length change.
+    const under = fresh ? '' : seriesId(ex.level, ex.count);
+    let [choice, style] = UI.choiceOf(ex.level), count = ex.count;
     const dlg = document.createElement('dialog');
     dlg.className = 'sheet';
     dlg.setAttribute('aria-labelledby', 'sheet-title');
-    dlg.innerHTML = UI.sheet(ex.level, narrow(), under);
+    dlg.innerHTML = UI.sheet(ex.level, narrow(), under, count);
     document.body.append(dlg);
     const details = /** @type {HTMLElement} */ (dlg.querySelector('#chooser-detail'));
     dlg.addEventListener('close', () => dlg.remove());
@@ -1263,13 +1271,13 @@ export function startEditor(root) {
       }
       const go = /** @type {HTMLElement | null} */ (t.closest('[data-go]'));
       if (!go) return;
-      const level = go.dataset.go ?? ex.level;
+      const level = go.dataset.go ?? ex.level, n = Number(go.dataset.count ?? 10);
       dlg.close();
-      if (level !== ex.level) {
+      if (seriesId(level, n) !== seriesId(ex.level, ex.count)) {
         // The series left, its drawing with it, kept for Revenir: one step back only.
         keepDraft();
         delete ex.previous;
-        startSeries(level, newSeed());
+        startSeries(level, newSeed(), n);
         if (!fresh) /** @type {NonNullable<typeof S.ex>} */ (S.ex).previous = ex;
         renderPanel();
       }
@@ -1284,7 +1292,7 @@ export function startEditor(root) {
       for (const tile of dlg.querySelectorAll('.tile')) /** @type {HTMLElement} */ (tile).hidden = !shown.has(/** @type {HTMLInputElement} */ (tile.querySelector('input')).value);
       for (const section of dlg.querySelectorAll('.fam-sec')) /** @type {HTMLElement} */ (section).hidden = !section.querySelector('.tile:not([hidden])');
       /** @type {HTMLElement} */ (dlg.querySelector('#chooser-found')).textContent = search.value.trim() ? MX.chooser.found(shown.size) : '';
-      details.innerHTML = shown.has(choice) ? UI.detail(choice, style, under, narrow()) : `<p class="empty">${MX.chooser.pickOne}</p>`;
+      details.innerHTML = shown.has(choice) ? UI.detail(choice, style, under, narrow(), count) : `<p class="empty">${MX.chooser.pickOne}</p>`;
     });
     dlg.addEventListener('change', (e) => {
       const t = /** @type {HTMLInputElement} */ (e.target);
@@ -1292,17 +1300,18 @@ export function startEditor(root) {
         choice = t.value;
         // A card touched closes a tablet's keyboard, opened by the search.
         if (search && document.activeElement === search) search.blur();
-        details.innerHTML = UI.detail(choice, style, under, narrow());
+        details.innerHTML = UI.detail(choice, style, under, narrow(), count);
         style = UI.choiceOf(/** @type {HTMLElement} */ (details.querySelector('[data-go]')).dataset.go ?? '')[1];
       }
+      const go = /** @type {HTMLElement} */ (details.querySelector('[data-go]'));
       if (t.name === 'style') {
         style = t.value;
-        const go = /** @type {HTMLElement} */ (details.querySelector('[data-go]'));
         go.dataset.go = UI.levelOf(choice, style);
-        go.textContent = UI.goLabel(go.dataset.go, under);
         const sentence = details.querySelector('#style-desc');
         if (sentence) sentence.innerHTML = UI.styleSentence(style);
       }
+      if (t.name === 'count') go.dataset.count = String(count = Number(t.value));
+      if (t.name === 'style' || t.name === 'count') go.textContent = UI.goLabel(seriesId(go.dataset.go ?? '', count), under);
     });
     dlg.showModal();
     // The focus on the series under way, not on anything that would bring up a tablet's keyboard.
@@ -1389,7 +1398,7 @@ export function startEditor(root) {
       showItem();
       /** @type {HTMLInputElement | null} */ (panel.querySelector('#ex-answer'))?.focus();
     } else if (act === 'restart' || act === 'new') {
-      startSeries(ex.level, act === 'new' ? newSeed() : ex.seed);
+      startSeries(ex.level, act === 'new' ? newSeed() : ex.seed, ex.count);
     }
   }
 
@@ -2019,15 +2028,17 @@ export function startEditor(root) {
   fit();
   setMode('mechanism');
   // A series' link (#exercice-alkanes-4821, #mecanisme-hydration-arrows-4821, #synthese-route-4821) opens that
-  // series, the same for everyone, on load or pasted later.
+  // series, the same for everyone, on load or pasted later; 25 questions, its length after the level
+  // (#exercice-alkanes-25-4821), where the exercise has them.
   const openLink = () => {
-    const link = /^#(exercice|mecanisme|synthese)-([a-z]+\d?(?:-[a-z]+)?)-(\d+)$/.exec(location.hash);
+    const link = /^#(exercice|mecanisme|synthese)-([a-z]+\d?(?:-[a-z]+)?)(?:-(25))?-(\d+)$/.exec(location.hash);
     const kind = /** @type {Kind} */ (Object.keys(KINDS).find((k) => KINDS[/** @type {Kind} */ (k)].link === link?.[1]) ?? 'naming');
-    if (!link || !KINDS[kind].levels.includes(link[2])) return;
-    const [level, seed] = [link[2], Number(link[3])];
-    if (S.mode === 'exercise' && S.kind === kind && S.ex?.level === level && S.ex.seed === seed) return;
+    const K = /** @type {{levels: string[], counts?: number[]}} */ (KINDS[kind]);
+    const [level, count, seed] = [link?.[2] ?? '', Number(link?.[3] ?? 10), Number(link?.[4])];
+    if (!link || !K.levels.includes(level) || (count !== 10 && !K.counts?.includes(count))) return;
+    if (S.mode === 'exercise' && S.kind === kind && S.ex?.level === level && S.ex.seed === seed && S.ex.count === count) return;
     openExercise(kind);
-    startSeries(level, seed);
+    startSeries(level, seed, count);
   };
   openLink();
   window.addEventListener('hashchange', openLink);

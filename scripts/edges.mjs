@@ -211,6 +211,10 @@ const CHECK = `(async () => {
     const lastDir = [...levels.querySelectorAll('.detail .style')].at(-1);
     lastDir?.scrollIntoView({ block: 'nearest' });
     if (!lastDir || !reached(lastDir)) problems.push('dernier sens du catalogue de la nomenclature caché');
+    // And how many questions: 25, the last pill (SPEC, Dix ou vingt-cinq questions).
+    const lastCount = [...levels.querySelectorAll('input[name="count"]')].at(-1)?.closest('.style');
+    lastCount?.scrollIntoView({ block: 'nearest' });
+    if (!lastCount || !reached(lastCount)) problems.push('pastille « 25 questions » du catalogue de la nomenclature cachée');
     const go = levels.querySelector('[data-go]');
     go?.scrollIntoView({ block: 'nearest' });
     if (!go || !reached(go)) problems.push('bouton Commencer de la nomenclature inaccessible');
@@ -223,6 +227,12 @@ const CHECK = `(async () => {
     back?.click();
     await wait(50);
   }
+  // A series of 25, by its link: a point of progress per question, all inside the panel.
+  location.hash = '#exercice-alkanes-25-1';
+  await wait(80);
+  const dots = document.querySelector('.panel .dots');
+  dots?.scrollIntoView({ block: 'nearest' });
+  if (!dots || dots.children.length !== 25 || dots.scrollWidth > dots.clientWidth + 1 || dots.getBoundingClientRect().right > document.querySelector('.panel').getBoundingClientRect().right + 1) problems.push('points de progression d’une série de 25 absents ou hors du panneau');
   const zoom = document.querySelector('.zoom-bar');
   zoom.scrollIntoView({ block: 'nearest' });
   if (!inScreen(zoom.getBoundingClientRect())) problems.push('boutons de zoom hors écran');
