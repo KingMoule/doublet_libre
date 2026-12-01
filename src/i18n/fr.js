@@ -450,6 +450,11 @@ export const fr = {
       start: 'Commencer la série', keep: 'Continuer la série', allFamilies: 'Toutes les familles', mixCard: 'Toutes les réactions', mixed: 'Mélange',
       // How long a series is (SPEC, Dix ou vingt-cinq questions).
       length: 'Nombre de questions', /** @param {number} n */ questions: (n) => `${n} questions`,
+      // Why a series holds 10 questions only (mechanism/generate.js, countsOf).
+      onlyTen: /** @type {Record<string, string>} */ ({
+        'mix-aromatic': '10 questions seulement : tout part du benzène, et la nitration et la sulfonation n’ont qu’un réactif.',
+        'alcohole1-product': '10 questions seulement : peu d’alcools de 8 carbones au plus laissent, par E1, un choix entre deux alcènes ou entre E et Z.',
+      }),
       /** @param {string} style */ styleOf: (style) => `Changer de style : ${style}`,
       // The search of the catalogue, what it found (said to a screen reader), and the details of a card it hides.
       search: 'Chercher une réaction', searchHint: 'Chercher : SN2, Lindlar, ozonolyse…', pickOne: 'Touchez une réaction pour voir ce que vous pouvez pratiquer.',
@@ -459,11 +464,12 @@ export const fr = {
       /** @param {number} n */ chapter: (n) => `ch. ${n}`,
       /** @param {number} n */ chapterLong: (n) => `Chapitre ${n}`,
       /** @param {number} n */ count: (n) => `${n} réaction${n > 1 ? 's' : ''}`,
-      /** @param {number} n */ mixLine: (n) => `10 questions mélangées parmi ses ${n} réactions`,
-      /** @param {number} n */ allLine: (n) => `10 questions tirées au hasard parmi les ${n} réactions des six familles`,
-      /** @param {number} n */ mechLine: (n) => `10 questions parmi les ${n} réactions à mécanisme : flèches, structures ou complet`,
-      /** @param {number} n */ drawnFamily: (n) => `10 questions dans le désordre, tirées au hasard parmi ${n} réactions : au plus deux fois la même, jamais deux fois de suite.`,
-      /** @param {number} n */ drawnOnce: (n) => `10 questions dans le désordre, tirées au hasard parmi ${n} réactions, sans en répéter une.`,
+      // A mix's card and details say no length: 10 or 25 is chosen under them (SPEC, Dix ou vingt-cinq questions).
+      /** @param {number} n */ mixLine: (n) => `Questions mélangées parmi ses ${n} réactions`,
+      /** @param {number} n */ allLine: (n) => `Questions tirées au hasard parmi les ${n} réactions des six familles`,
+      /** @param {number} n */ mechLine: (n) => `Questions parmi les ${n} réactions à mécanisme : flèches, structures ou complet`,
+      /** @param {number} n */ drawnFamily: (n) => `Des questions dans le désordre, tirées au hasard parmi ${n} réactions : au plus deux fois la même par tranche de 10, jamais deux fois de suite.`,
+      /** @param {number} n */ drawnOnce: (n) => `Des questions dans le désordre, tirées au hasard parmi ${n} réactions, sans en répéter une avant de les avoir toutes posées.`,
       asks: 'Ce que les questions demandent',
       /** @param {number} n */ askMech: (n) => `${n} réaction${n > 1 ? 's' : ''} à mécanisme : flèches, structures ou mécanisme complet.`,
       // The styles of the global reactions of a mix, those they have: the halides' have no Substrat.
@@ -1221,7 +1227,7 @@ export const fr = {
       // The direction (SPEC, Le sens): its name, its short name in a pill, its sentence.
       dirs: { both: 'Nommer et dessiner', name: 'Nommer seulement', draw: 'Dessiner seulement' },
       dirsShort: { both: 'Nommer + dessiner', name: 'Nommer', draw: 'Dessiner' },
-      dirHelp: { both: 'Une molécule à nommer, puis un nom à dessiner, à tour de rôle.', name: 'Dix molécules dessinées : écrivez leur nom.', draw: 'Dix noms : dessinez chaque molécule au-dessus de son nom.' },
+      dirHelp: { both: 'Une molécule à nommer, puis un nom à dessiner, à tour de rôle.', name: 'Des molécules dessinées : écrivez leur nom.', draw: 'Des noms : dessinez chaque molécule au-dessus de son nom.' },
       /** @param {string} dir */ dirOf: (dir) => `Changer de sens : ${dir}`,
     },
     levels: { alkanes: 'Alcanes (2.5.1)', cycloalkanes: 'Cycloalcanes (2.5.2)', halogens: 'Halogénés (2.5.3)', alkenes: 'Alcènes (2.5.4)', alkynes: 'Alcynes (2.5.5)', aromatics: 'Benzéniques (2.5.6)', ethers: 'Éthers (2.5.7)', alcohols: 'Alcools (2.5.8)', aldehydes: 'Aldéhydes (2.5.9)', ketones: 'Cétones (2.5.10)', mix: 'Mélange' },

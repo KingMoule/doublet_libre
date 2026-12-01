@@ -1,5 +1,5 @@
 // @ts-check
-import { MIXES, REACTIONS, stylesOf } from './mechanism/generate.js';
+import { MIXES, REACTIONS, countsOf, stylesOf } from './mechanism/generate.js';
 import { familyOf } from './mechanism/reactions.js';
 import { fr } from './i18n/fr.js';
 
@@ -116,13 +116,21 @@ export const styleSentence = (s) => `<strong>${STYLE[s]}.</strong> ${HELP[s]}`;
 
 /**
  * The details of the card chosen: its family, name and conditions, then its styles as radios (pills on a standing
- * tablet), the chosen one's sentence shown; or, for a mix, what its questions ask. The go button last.
- * @param {string} choice @param {string} style @param {string} level the series under way @param {boolean} narrow
+ * tablet), the chosen one's sentence shown; or, for a mix, what its questions ask. How many questions, then the go
+ * button last.
+ * @param {string} choice @param {string} style @param {string} level the series under way, as its link names it
+ * (seriesId) @param {boolean} narrow @param {number} [count] the length chosen
  */
-export function detail(choice, style, level, narrow) {
+export function detail(choice, style, level, narrow, count = 10) {
   const f = familyOfChoice(choice);
   const head = `<div class="fam" data-family="${f ?? 'all'}">${familyLine(f)}</div><h3>${choice.startsWith('mix-') ? MIXNAMES[choice.slice(4)] : NAMES[choice]}</h3>`;
-  const go = (/** @type {string} */ next) => `<div class="go"><button type="button" class="primary" data-go="${next}">${goLabel(next, level)}</button></div>`;
+  // A level that holds 10 only (the aromatics' mix, the alcohols' E1 in Produit) says why, and starts 10 whatever was
+  // chosen.
+  const go = (/** @type {string} */ next) => {
+    const n = countsOf(next).includes(count) ? count : 10;
+    return `${countsOf(next).length > 1 ? countPills(n) : `<p class="desc">${C.onlyTen[next]}</p>`}
+      <div class="go"><button type="button" class="primary" data-go="${next}" data-count="${n}">${goLabel(seriesId(next, n), level)}</button></div>`;
+  };
   if (choice.startsWith('mix-')) {
     const scope = choice.slice(4);
     const pool = scope === 'all' ? REACTIONS : scope === 'mech' ? REACTIONS.filter((r) => stylesOf(r).includes('arrows')) : REACTIONS.filter((r) => familyOf(r) === scope);
@@ -145,9 +153,10 @@ export function detail(choice, style, level, narrow) {
  * The sheet: its head (title, Fermer, a chip per family, the legend of the mark), the catalogue (the two méli-mélos,
  * then each family under its heading, its mix first), and the details of the series chosen.
  * @param {string} level the series chosen @param {boolean} narrow a standing tablet or a phone
- * @param {string} [under] the series under way: none when the Exercice menu opens the catalogue (SPEC)
+ * @param {string} [under] the series under way, as its link names it: none when the Exercice menu opens the catalogue
+ * (SPEC) @param {number} [count] its length
  */
-export function sheet(level, narrow, under = level) {
+export function sheet(level, narrow, under = level, count = 10) {
   const [choice, style] = choiceOf(level);
   const { families, mixes } = catalogue();
   const busy = (/** @type {string} */ id) => !!under && id === choice;
@@ -166,5 +175,5 @@ export function sheet(level, narrow, under = level) {
       <p class="sr-only" role="status" id="chooser-found"></p>
       <div class="fchips" role="group" aria-label="${C.jump}">${families.map((f) => `<button type="button" class="fchip" data-family="${f.id}" data-jump="${f.id}"><span class="glyph">${glyph(f.id)}</span>${SHORT[f.id]} <small>· ${f.chapter}</small></button>`).join('')}</div>
       <p class="legend"><span class="mk">${icon('arrows')}</span>${C.legend}</p></div>
-    <div class="sheet-body"><div class="cat"><fieldset><legend class="sr-only">${C.title}</legend>${top}${sections}</fieldset></div><div class="detail" id="chooser-detail">${detail(choice, style, under, narrow)}</div></div></div>`;
+    <div class="sheet-body"><div class="cat"><fieldset><legend class="sr-only">${C.title}</legend>${top}${sections}</fieldset></div><div class="detail" id="chooser-detail">${detail(choice, style, under, narrow, count)}</div></div></div>`;
 }

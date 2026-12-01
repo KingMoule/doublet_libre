@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
-import { LEVELS, series } from '../src/mechanism/generate.js';
+import { LEVELS, countsOf, series } from '../src/mechanism/generate.js';
 import { atomsOf, checkMechanism } from '../src/mechanism/check.js';
 import { answerMechanism, solution } from '../src/mechanism/exercise.js';
 import { addition, fixes } from '../src/mechanism/reactions.js';
@@ -66,6 +66,41 @@ test('where two half arrows meet, a bond forming, nothing else is drawn: no + no
   assert.ok(meetings > 100, `${meetings}`);
   assert.deepEqual(crowded, []);
   assert.deepEqual(taken, []);
+});
+
+test('a series of 25: never twice the same question, Progressif stretched, a mix\'s reactions back in turn', () => {
+  // Phase 53 (SPEC, Dix ou vingt-cinq questions). Those that ran short of 25: the alkanes and alkynes of 8 carbons at
+  // most, a family's mix (each reaction twice a ten), the mix of the 23 mechanisms; and one that always held.
+  const asked = (/** @type {any} */ i) => `${i.reaction}|${i.alkene}|${i.reagent}|${i.style}`;
+  // The aromatics' mix stays at 10 (the teacher's choice, 2026-12-01): all from benzene, nitration and sulfonation
+  // ask 3 questions each, 21 at most. So does the alcohols' E1 in Produit: one reagent, and 19 alcohols at most
+  // whose E1 leaves a choice (two alkenes, or E and Z).
+  const ten = ['mix-aromatic', 'alcohole1-product'];
+  for (const l of ten) assert.deepEqual(countsOf(l), [10], l);
+  assert.ok(LEVELS.filter((l) => !ten.includes(l)).every((l) => countsOf(l).includes(25)));
+  // An alkane back again in Produit takes the other halogen: Cl₂ then Br₂.
+  for (const level of ['alkanehalogenation-product', 'alkanehalogenation-progressive', 'alkynealkylation-progressive', 'alkynecarbonyl-progressive', 'alkyneoxidation-progressive',
+    'alkyneoxidation-product', 'mix-alkene', 'mix-alkyne', 'mix-halide', 'mix-alcohol', 'mix-mech', 'hx-progressive']) {
+    const { items } = series(level, 42, 25);
+    assert.equal(items.length, 25, level);
+    assert.equal(new Set(items.map(asked)).size, 25, level);
+    // A mix: a reaction drawn 5 times at most out of 25, never twice in a row; a Voie question is drawn for the
+    // competition, though filed under its path (E2).
+    const drawn = items.map((i) => (i.style === 'pathway' ? 'competition' : i.reaction));
+    if (level.startsWith('mix-')) for (const [k, r] of drawn.entries()) {
+      assert.ok(drawn.filter((x) => x === r).length <= 5, `${level} ${r}`);
+      if (level !== 'mix-mech') assert.notEqual(r, drawn[k - 1], `${level} ${k}`);
+    }
+  }
+  // The climb of a series of ten, stretched: question i takes the style of question ⌊i × 10 / 25⌋.
+  const PROGRESSIVE = ['arrows', 'arrows', 'arrows', 'structures', 'structures', 'structures', 'complete', 'complete', 'product', 'product'];
+  const styles = series('hx-progressive', 42, 25).items.map((i) => i.style);
+  assert.deepEqual(styles, Array.from({ length: 25 }, (_, i) => PROGRESSIVE[Math.floor((i * 10) / 25)]));
+  assert.deepEqual(['arrows', 'structures', 'complete', 'product'].map((s) => styles.filter((x) => x === s).length), [8, 7, 5, 5]);
+  // The 23 mechanisms each once, then two come back, neither the one just asked.
+  const mech = series('mix-mech', 42, 25).items.map((i) => i.reaction);
+  assert.equal(new Set(mech.slice(0, 23)).size, 23);
+  assert.ok(mech[23] !== mech[22] && mech[24] !== mech[23]);
 });
 
 test('a product the namer leaves out takes the next alkene instead of failing the series', () => {

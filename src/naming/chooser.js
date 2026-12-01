@@ -13,7 +13,6 @@ import { fr } from '../i18n/fr.js';
 // The catalogue's words are the mechanisms' (Changer, Fermer, Commencer…), but for those of the sections.
 const X = fr.exercise, C = fr.mechanism.chooser, N = fr.exercise.chooser;
 const DIRS = /** @type {Record<string, string>} */ (N.dirs), SHORT = /** @type {Record<string, string>} */ (N.dirsShort), HELP = /** @type {Record<string, string>} */ (N.dirHelp);
-export { goLabel };
 
 /** A family's name and section: « Alcools (2.5.8) » → Alcools, 2.5.8; the Mélange's is the figure of its priorities. @param {string} family */
 function parts(family) {
