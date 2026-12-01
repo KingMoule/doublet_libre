@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
 import { builder } from '../src/templates.js';
-import { checkMechanism } from '../src/mechanism/check.js';
+import { atomsOf, checkMechanism } from '../src/mechanism/check.js';
+import { arrowGeometry, formingBond, layout } from '../src/render.js';
 import { fromSmiles, toGraph } from '../src/naming/graph.js';
 import { nameOf } from '../src/naming/namer.js';
 import { fr } from '../src/i18n/fr.js';
@@ -142,6 +143,25 @@ test('figure 6.13 checks as drawn, each half arrow said by what it does', () => 
   // Cl• drawn twice instead of 2 Cl•.
   assert.equal(said((d) => { d.texts = d.texts.filter((t) => t.text !== '2'); M.addAtom(d, { element: 'Cl', x: 260, y: 0 }); M.addMark(d, /** @type {M.Atom} */ (d.atoms.at(-1)).id, 'radical'); }),
     'Amorçage, produits : Cl• est déjà dessiné : une seule fois, avec son coefficient devant (2 Cl•).');
+});
+
+test('each half arrow dropped where the solution draws its end is right: cyclohexane + Br₂ (reported 2026-12-01)', () => {
+  // Série Flèches 2, question 1. The half arrow of Br–Br, dropped on the end of the radical's above the +, took the
+  // far Br and another carbon of the ring: drawn 1.8 away, said wrong.
+  const it = series('alkanehalogenation-arrows', 2).items[0];
+  assert.equal(`${it.alkene} ${it.x}`, 'cyclohexane Br');
+  const L = layout(it.answer.doc);
+  // A finger, not a point: on the end, or 4 beside it.
+  for (const [dx, dy] of [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]]) {
+    const d = structuredClone(it.answer.doc);
+    const ends = d.curvedArrows.filter((ca) => 'between' in ca.to);
+    assert.equal(ends.length, 4);
+    for (const ca of ends) {
+      const p = /** @type {NonNullable<ReturnType<typeof arrowGeometry>>} */ (arrowGeometry(d, L, ca)).p3;
+      ca.to = { between: /** @type {[string, string]} */ (formingBond(d, atomsOf(d, ca.from), { x: p.x + dx, y: p.y + dy })) };
+    }
+    assert.equal(answerMechanism(it, d).verdict, 'right', `${dx} ${dy}`);
+  }
 });
 
 test('the radical on another carbon: the rule of the halogen says which H leaves', () => {

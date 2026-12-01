@@ -5,7 +5,7 @@ import { LEVELS, series } from '../src/mechanism/generate.js';
 import { atomsOf, checkMechanism } from '../src/mechanism/check.js';
 import { answerMechanism, solution } from '../src/mechanism/exercise.js';
 import { addition, fixes } from '../src/mechanism/reactions.js';
-import { arrowGeometry, layout } from '../src/render.js';
+import { arrowGeometry, formingBond, layout } from '../src/render.js';
 
 const SEEDS = [1, 2, 3, 4, 5];
 const hx = SEEDS.flatMap((s) => series('hx-progressive', s).items);
@@ -45,7 +45,7 @@ test('where two half arrows meet, a bond forming, nothing else is drawn: no + no
     const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
     return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
   };
-  const crowded = [];
+  const crowded = [], taken = [];
   let meetings = 0;
   for (const { level, items } of levels) for (const { answer: { doc }, alkene } of items) {
     const L = layout(doc);
@@ -57,10 +57,15 @@ test('where two half arrows meet, a bond forming, nothing else is drawn: no + no
       if (doc.atoms.some((t) => !pair.includes(t.id) && Math.hypot(t.x - p.x, t.y - p.y) < 30)
         || doc.texts.some((t) => Math.hypot(t.x - p.x, t.y - p.y) < 20)
         || doc.bonds.some((b) => seg(p, at(b.a), at(b.b)) < 10)) crowded.push(`${level} ${alkene}`);
+      // Dropped there, where the student sees the other half arrow end, an arrow forms that bond. Reported 2026-12-01:
+      // above the + of cyclohexane + Br₂ lies the middle of the far Br and another carbon of the ring, a bond of 140.
+      const got = formingBond(doc, atomsOf(doc, ca.from), p);
+      if (got?.slice().sort().join() !== [...pair].sort().join()) taken.push(`${level} ${alkene}: ${got?.join('–')}`);
     }
   }
   assert.ok(meetings > 100, `${meetings}`);
   assert.deepEqual(crowded, []);
+  assert.deepEqual(taken, []);
 });
 
 test('a product the namer leaves out takes the next alkene instead of failing the series', () => {

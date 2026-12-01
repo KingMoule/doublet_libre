@@ -129,23 +129,6 @@ test('the δ tool puts the chosen sign, changes the other one, and takes the sam
   assert.deepEqual(values, ['δ+', 'δ−', null]);
 });
 
-test('dropping an arrow between two atoms targets the bond that forms, from a lone pair or from a bond', () => {
-  const d = sampleSN2();
-  assert.deepEqual(M.formingBond(d, ['a1'], { x: 151, y: 101 }), ['a1', 'a3'], 'midpoint of HO⁻ and the carbon');
-  assert.equal(M.formingBond(d, ['a1'], { x: 120, y: 160 }), null, 'nowhere near a midpoint');
-  // Radical chlorination (textbook, ch. 6): Cl• takes the H of C–H; the half arrow of the C–H bond goes to the
-  // middle of H and Cl, as Cl•'s does. A bond's electron may form a bond from either of its atoms, not with each other.
-  const e = M.emptyDoc();
-  const [c, h, cl] = [[0, 0, 'C'], [40, 0, 'H'], [100, 0, 'Cl']].map(([x, y, element]) => M.addAtom(e, { x: +x, y: +y, element: String(element) }).id);
-  M.addBond(e, c, h);
-  assert.deepEqual(M.formingBond(e, [c, h], { x: 70, y: 0 }), [h, cl]);
-  // Not right on it: a little off the middle still forms that bond.
-  assert.deepEqual(M.formingBond(e, [c, h], { x: 70, y: 12 }), [h, cl]);
-  assert.deepEqual(M.formingBond(e, [cl], { x: 68, y: -10 }), [cl, h]);
-  // The middle of the bond itself forms nothing.
-  assert.equal(M.formingBond(e, [c, h], { x: 20, y: 0 }), null);
-});
-
 test('undo and redo restore the saved states', () => {
   const h = M.createHistory();
   const d = M.emptyDoc();

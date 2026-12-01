@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
-import { layout, renderDoc, docBounds, doubleBondSide, controlPoints, bendFromControl, defaultBend } from '../src/render.js';
+import { layout, renderDoc, docBounds, doubleBondSide, controlPoints, bendFromControl, defaultBend, formingBond } from '../src/render.js';
 import { sampleSN2 } from '../src/sample.js';
 
 const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} should be close to ${b}`);
@@ -168,6 +168,25 @@ test('an arrow to a forming bond ends between the two atoms: at their middle, or
   const g = layout(d).curved.get(ca.id);
   close(g.p3.x, 150);
   close(g.p3.y, 100);
+});
+
+test('dropping an arrow between two atoms targets the bond that forms, from a lone pair or from a bond', () => {
+  const d = sampleSN2();
+  assert.deepEqual(formingBond(d, ['a1'], { x: 151, y: 101 }), ['a1', 'a3'], 'midpoint of HO⁻ and the carbon');
+  // Or where the arrow is drawn, 20 above the + that stands on that midpoint.
+  assert.deepEqual(formingBond(d, ['a1'], { x: 150, y: 80 }), ['a1', 'a3']);
+  assert.equal(formingBond(d, ['a1'], { x: 120, y: 160 }), null, 'nowhere near a midpoint');
+  // Radical chlorination (textbook, ch. 6): Cl• takes the H of C–H; the half arrow of the C–H bond goes to the
+  // middle of H and Cl, as Cl•'s does. A bond's electron may form a bond from either of its atoms, not with each other.
+  const e = M.emptyDoc();
+  const [c, h, cl] = [[0, 0, 'C'], [40, 0, 'H'], [100, 0, 'Cl']].map(([x, y, element]) => M.addAtom(e, { x: +x, y: +y, element: String(element) }).id);
+  M.addBond(e, c, h);
+  assert.deepEqual(formingBond(e, [c, h], { x: 70, y: 0 }), [h, cl]);
+  // Not right on it: a little off the middle still forms that bond.
+  assert.deepEqual(formingBond(e, [c, h], { x: 70, y: 12 }), [h, cl]);
+  assert.deepEqual(formingBond(e, [cl], { x: 68, y: -10 }), [cl, h]);
+  // The middle of the bond itself forms nothing.
+  assert.equal(formingBond(e, [c, h], { x: 20, y: 0 }), null);
 });
 
 test('a new arrow bulges away from its molecule', () => {

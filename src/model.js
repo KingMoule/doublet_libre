@@ -156,26 +156,6 @@ export function regions(doc) {
 /** Reaction arrows closer than this in height are on the same line: two and a half bonds. */
 const LINE = 100;
 
-/**
- * The bond an arrow dropped at p would form: one of the atoms its electrons come from (a lone pair's or a single
- * electron's atom, either atom of a bond) and another atom, their midpoint the nearest to p within tol, as two half
- * arrows meet in the middle of the bond they form (radical chain, textbook ch. 6). Null when none is near.
- * @param {Doc} doc @param {string[]} from @param {{x: number, y: number}} p @param {number} [tol]
- * @returns {[string, string] | null}
- */
-export function formingBond(doc, from, p, tol = 16) {
-  /** @type {[string, string] | null} */
-  let best = null;
-  let bestD = tol;
-  for (const a of doc.atoms.filter((t) => from.includes(t.id))) {
-    for (const o of doc.atoms) {
-      const d = Math.hypot((a.x + o.x) / 2 - p.x, (a.y + o.y) / 2 - p.y);
-      if (!from.includes(o.id) && d < bestD) { best = [a.id, o.id]; bestD = d; }
-    }
-  }
-  return best;
-}
-
 /** @param {Doc} doc @param {Anchor} an */
 export function anchorExists(doc, an) {
   if (!an || typeof an !== 'object') return false;
