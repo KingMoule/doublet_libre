@@ -137,14 +137,16 @@ export function detail(choice, style, level, narrow) {
 
 /**
  * The sheet: its head (title, Fermer, a chip per family, the legend of the mark), the catalogue (the two méli-mélos,
- * then each family under its heading, its mix first), and the details of the series under way.
- * @param {string} level the series under way @param {boolean} narrow a standing tablet or a phone
+ * then each family under its heading, its mix first), and the details of the series chosen.
+ * @param {string} level the series chosen @param {boolean} narrow a standing tablet or a phone
+ * @param {string} [under] the series under way: none when the Exercice menu opens the catalogue (SPEC)
  */
-export function sheet(level, narrow) {
+export function sheet(level, narrow, under = level) {
   const [choice, style] = choiceOf(level);
   const { families, mixes } = catalogue();
-  const radio = (/** @type {string} */ id) => `<input type="radio" name="rx" value="${id}"${id === choice ? ' checked aria-current="true"' : ''}>`;
-  const now = (/** @type {string} */ id) => (id === choice ? `<span class="badge current">${C.current}</span>` : '');
+  const busy = (/** @type {string} */ id) => !!under && id === choice;
+  const radio = (/** @type {string} */ id) => `<input type="radio" name="rx" value="${id}"${id === choice ? ' checked' : ''}${busy(id) ? ' aria-current="true"' : ''}>`;
+  const now = (/** @type {string} */ id) => (busy(id) ? `<span class="badge current">${C.current}</span>` : '');
   const all = families.flatMap((f) => f.reactions);
   const top = `<section class="fam-sec" data-family="all"><div class="tiles mixes">${mixes.map((m) => `<label class="tile mixall">${radio(m)}${m === 'mix-mech'
     ? `<span class="mixicon mech">${icon('arrows')}</span>` : `<span class="mixicons" aria-hidden="true">${families.map((f) => `<span class="glyph" data-family="${f.id}">${glyph(f.id)}</span>`).join('')}</span>`}
@@ -158,5 +160,5 @@ export function sheet(level, narrow) {
       <p class="sr-only" role="status" id="chooser-found"></p>
       <div class="fchips" role="group" aria-label="${C.jump}">${families.map((f) => `<button type="button" class="fchip" data-family="${f.id}" data-jump="${f.id}"><span class="glyph">${glyph(f.id)}</span>${SHORT[f.id]} <small>· ${f.chapter}</small></button>`).join('')}</div>
       <p class="legend"><span class="mk">${icon('arrows')}</span>${C.legend}</p></div>
-    <div class="sheet-body"><div class="cat"><fieldset><legend class="sr-only">${C.title}</legend>${top}${sections}</fieldset></div><div class="detail" id="chooser-detail">${detail(choice, style, level, narrow)}</div></div></div>`;
+    <div class="sheet-body"><div class="cat"><fieldset><legend class="sr-only">${C.title}</legend>${top}${sections}</fieldset></div><div class="detail" id="chooser-detail">${detail(choice, style, under, narrow)}</div></div></div>`;
 }

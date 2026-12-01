@@ -42,6 +42,14 @@ test('every style says what it asks, in a sentence', () => {
   assert.doesNotMatch(detail('competition', 'pathway', 'hx-progressive', false), /type="radio"/);
 });
 
+test('opened by the Exercice menu, nothing under way yet: the first series chosen, not « En cours », Commencer', () => {
+  // Phase 51 (SPEC, Choisir la série, Le menu Exercice ouvre le catalogue).
+  const html = sheet('alkanehalogenation-progressive', false, '');
+  assert.match(html, /value="alkanehalogenation" checked>/);
+  assert.doesNotMatch(html, /aria-current|>En cours</);
+  assert.match(html, /data-go="alkanehalogenation-progressive">Commencer la série</);
+});
+
 test('Continuer on the series under way, Commencer on any other; nothing starts on its own', () => {
   assert.match(detail('hx', 'progressive', 'hx-progressive', false), /data-go="hx-progressive">Continuer la série</);
   assert.match(detail('hx', 'arrows', 'hx-progressive', false), /data-go="hx-arrows">Commencer la série</);

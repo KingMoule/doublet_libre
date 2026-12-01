@@ -96,16 +96,17 @@ export function detail(family, dir, level, narrow) {
 
 /**
  * The sheet: its title and Fermer; a card per level in the order of the course, the Mélange last; the details of the
- * series under way.
- * @param {string} level the series under way @param {boolean} narrow a standing tablet or a phone
+ * series chosen.
+ * @param {string} level the series chosen @param {boolean} narrow a standing tablet or a phone
+ * @param {string} [under] the series under way: none when the Exercice menu opens the catalogue (SPEC)
  */
-export function sheet(level, narrow) {
+export function sheet(level, narrow, under = level) {
   const [family, dir] = choiceOf(level);
   const tiles = LEVELS.map((l) => {
-    const { name, section } = parts(l), ex = example(l);
-    return `<label class="tile nm${l === 'mix' ? ' mix' : ''}"><input type="radio" name="rx" value="${l}"${l === family ? ' checked aria-current="true"' : ''}><span class="mol">${ex.svg}</span><span class="sec">${l === 'mix' ? N.mixLine : section}</span><span class="t">${name}${l === family ? `<span class="badge current">${C.current}</span>` : ''}</span><span class="c">${ex.name}</span></label>`;
+    const { name, section } = parts(l), ex = example(l), busy = !!under && l === family;
+    return `<label class="tile nm${l === 'mix' ? ' mix' : ''}"><input type="radio" name="rx" value="${l}"${l === family ? ' checked' : ''}${busy ? ' aria-current="true"' : ''}><span class="mol">${ex.svg}</span><span class="sec">${l === 'mix' ? N.mixLine : section}</span><span class="t">${name}${busy ? `<span class="badge current">${C.current}</span>` : ''}</span><span class="c">${ex.name}</span></label>`;
   }).join('');
   return `<div class="sheet-in"><div class="sheet-head"><h2 id="sheet-title">${C.title}</h2><button type="button" class="close" data-close>${C.close}</button></div>
     <div class="sheet-body"><div class="cat"><fieldset><legend class="sr-only">${C.title}</legend><p class="intro">${N.intro}</p><div class="tiles naming">${tiles}</div></fieldset></div>
-    <div class="detail" id="chooser-detail">${detail(family, dir, level, narrow)}</div></div></div>`;
+    <div class="detail" id="chooser-detail">${detail(family, dir, under, narrow)}</div></div></div>`;
 }
