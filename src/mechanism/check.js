@@ -178,7 +178,8 @@ const FORMULAS = /** @type {Record<string, string>} */ ({ COO0: 'CO₂', OORR0: 
  */
 export function label(g) {
   const single = radicals(g) ? '•' : '';
-  if (g.atoms.length === 1) {
+  // A lone atom by its formula, but methane by its name, as ethane.
+  if (g.atoms.length === 1 && (g.atoms[0].el !== 'C' || g.atoms[0].charge || single)) {
     const { el, charge: c } = g.atoms[0];
     return single ? `${el}•` : ALONE[el]?.[c] ?? `${el}${c < 0 ? '⁻' : c > 0 ? '⁺' : ''}`;
   }
