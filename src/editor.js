@@ -15,7 +15,8 @@ import { TEMPLATES, SETUP_TEMPLATES } from './templates.js';
 import * as A from './apparatus.js';
 import { LEVELS, series } from './naming/generate.js';
 import { answerDrawing, answerName, solution, startDoc } from './naming/exercise.js';
-import { DRAWN, LEVELS as MECHANISM_LEVELS, MIXES, REACTIONS, partnerDrawing, series as mechanismSeries, stylesOf } from './mechanism/generate.js';
+import { DRAWN, LEVELS as MECHANISM_LEVELS, partnerDrawing, series as mechanismSeries } from './mechanism/generate.js';
+import { choiceCard, choiceOf, detail, goLabel, levelOf, sheet, styleSentence } from './chooser.js';
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
@@ -85,24 +86,9 @@ const KINDS = {
   mechanism: {
     levels: MECHANISM_LEVELS, series: mechanismSeries, link: 'mecanisme', title: MX.title, seriesOf: MX.seriesOf, clear: MX.restart,
     tools: ['select', 'bond', 'chain', 'ring', 'atom', 'lonePair', 'charge', 'curved', 'erase'],
-    /** Two menus, the reaction and the style. @param {string} level @returns {Menu[]} */
-    menus: (level) => {
-      // A mixed series is chosen as a reaction, its questions mixed as its one style (SPEC, Séries mélangées).
-      const mix = level.startsWith('mix-');
-      const [r, s] = mix ? [level, 'mixed'] : level.split('-');
-      const mixes = /** @type {Record<string, string>} */ (MX.mixes);
-      /** @type {[string, string, string][]} */
-      const reactions = ['all', 'mech'].map((m) => /** @type {[string, string, string]} */ ([`mix-${m}`, mixes[m], MX.mixHeading]));
-      // The reactions under the heading of their family, a family's own mix first.
-      for (const v of REACTIONS) {
-        const f = familyOf(v);
-        if (MIXES.includes(f) && !reactions.some((o) => o[0] === `mix-${f}`)) reactions.push([`mix-${f}`, mixes[f], MX.families[f]]);
-        reactions.push([v, /** @type {Record<string, string>} */ (MX.reactions)[v], MX.families[f]]);
-      }
-      return [{ id: 'ex-reaction', label: MX.reactionMenu, value: r, options: reactions }, { id: 'ex-style', label: MX.styleMenu, value: s, options: mix ? [['mixed', MX.levels.mixed]] : named(MX.levels, stylesOf(r)) }];
-    },
-    // A style the reaction has not (Flèches for an ozonolysis) goes back to its first, Progressif; a mix has no style.
-    /** @param {string[]} values */ join: ([reaction, style]) => (reaction.startsWith('mix-') ? reaction : `${reaction}-${stylesOf(reaction).includes(style) ? style : 'progressive'}`),
+    // No menus: the series is chosen in the catalogue (chooser.js; SPEC, Choisir la série).
+    /** @returns {Menu[]} */ menus: () => [],
+    /** @param {string[]} values */ join: ([level]) => level,
     // A mix says its own name, never the reaction of a question: a Voie item is filed under its path.
     /** @param {string} l */ levelName: (l) => { if (l.startsWith('mix-')) return /** @type {Record<string, string>} */ (MX.mixes)[l.slice(4)]; const [r, s] = l.split('-'); return `${/** @type {Record<string, string>} */ (MX.reactions)[r]} · ${/** @type {Record<string, string>} */ (MX.levels)[s]}`; },
     typed: () => false,
@@ -1236,10 +1222,70 @@ export function startEditor(root) {
   }
 
   /** @param {string} act a button of the exercise panel @param {string} [pick] the conditions it stands for (Réactifs) */
+  /**
+   * The catalogue (SPEC, Choisir la série) in a native dialog: the focus stays in it, Échap and its backdrop close it,
+   * the page behind is inert. Choosing a card or a style starts nothing and redraws only what follows from it; its
+   * button starts the series, or only closes on the series under way.
+   * @param {boolean} styleFirst opened by the style's chip: the focus on the chosen style
+   */
+  function openChooser(styleFirst) {
+    const ex = S.ex;
+    if (!ex) return;
+    const narrow = () => matchMedia('(max-width: 900px)').matches;
+    let [choice, style] = choiceOf(ex.level);
+    const dlg = document.createElement('dialog');
+    dlg.className = 'sheet';
+    dlg.setAttribute('aria-labelledby', 'sheet-title');
+    dlg.innerHTML = sheet(ex.level, narrow());
+    document.body.append(dlg);
+    const details = /** @type {HTMLElement} */ (dlg.querySelector('#chooser-detail'));
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.addEventListener('click', (e) => {
+      const t = /** @type {HTMLElement} */ (e.target);
+      if (t === dlg || t.closest('[data-close]')) { dlg.close(); return; }
+      const jump = /** @type {HTMLElement | null} */ (t.closest('[data-jump]'));
+      if (jump) {
+        const head = /** @type {HTMLElement} */ (dlg.querySelector(`#sec-${jump.dataset.jump} .fam-head`));
+        head.scrollIntoView({ block: 'start' });
+        head.focus({ preventScroll: true });
+        return;
+      }
+      const go = /** @type {HTMLElement | null} */ (t.closest('[data-go]'));
+      if (!go) return;
+      const level = go.dataset.go ?? ex.level;
+      dlg.close();
+      if (level !== ex.level) startSeries(level, newSeed());
+      /** @type {HTMLElement | null} */ (panel.querySelector('#ex-count'))?.focus();
+    });
+    dlg.addEventListener('change', (e) => {
+      const t = /** @type {HTMLInputElement} */ (e.target);
+      if (t.name === 'rx') {
+        choice = t.value;
+        details.innerHTML = detail(choice, style, ex.level, narrow());
+        style = choiceOf(/** @type {HTMLElement} */ (details.querySelector('[data-go]')).dataset.go ?? '')[1];
+      }
+      if (t.name === 'style') {
+        style = t.value;
+        const go = /** @type {HTMLElement} */ (details.querySelector('[data-go]'));
+        go.dataset.go = levelOf(choice, style);
+        go.textContent = goLabel(go.dataset.go, ex.level);
+        const sentence = details.querySelector('#style-desc');
+        if (sentence) sentence.innerHTML = styleSentence(style);
+      }
+    });
+    dlg.showModal();
+    // The focus on the series under way, not on anything that would bring up a tablet's keyboard.
+    const card = /** @type {HTMLInputElement | null} */ (dlg.querySelector('.cat input:checked'));
+    card?.closest('.tile')?.scrollIntoView({ block: 'center' });
+    /** @type {HTMLInputElement | null} */ ((styleFirst && details.querySelector('input:checked')) || card)?.focus({ preventScroll: true });
+  }
+
   function exerciseAction(act, pick) {
     const ex = /** @type {NonNullable<typeof S.ex>} */ (S.ex);
     const K = KINDS[ex.kind];
     const it = ex.items[ex.cur];
+    // The choice card: Changer opens the catalogue on the series under way, the style's chip on its styles.
+    if (act === 'choose' || act === 'styles') { openChooser(act === 'styles'); return; }
     // Touching conditions checks them at once, as Vérifier would; a path (Voie) is only chosen, the product still to draw.
     if (act === 'pick') {
       ex.answers[ex.cur] = pick ?? '';
@@ -1583,7 +1629,8 @@ export function startEditor(root) {
     // A nomenclature exercise has its panel under the drawing: what is done first on top, the progress and the level
     // last, no title card (SPEC, Disposition).
     const under = ex.kind === 'naming';
-    let h = under ? '' : `<div class="card"><span class="card-icon"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">${ex.kind === 'mechanism' ? ICONS.curved : ex.kind === 'synthesis' ? ICONS.rxn : ICONS.chain}</svg></span>
+    // A mechanism: the choice card, the catalogue behind its two buttons (SPEC, Choisir la série); a synthesis, its title.
+    let h = under ? '' : ex.kind === 'mechanism' ? choiceCard(ex.level) : `<div class="card"><span class="card-icon"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">${ICONS.rxn}</svg></span>
       <div><h2>${K.title}</h2><p class="muted small">${K.seriesOf(n)}</p></div></div>${menus}`;
     if (ex.cur >= n) {
       const good = ex.res.filter((r) => r !== 'wrong').length;
@@ -1598,7 +1645,8 @@ export function startEditor(root) {
     const question = ex.kind === 'naming'
       ? `<p>${ask.prompt} <strong class="chem">${esc(ask.target)}</strong></p>`
       : `<p><strong class="chem">${esc(ask.target)}</strong></p><p>${ask.prompt}</p>`;
-    const progress = `<div class="progress"><span class="count">${X.question(ex.cur + 1, n)}</span>${dots}</div>`;
+    // The count takes the focus when a series starts from the catalogue.
+    const progress = `<div class="progress"><span class="count" id="ex-count" tabindex="-1">${X.question(ex.cur + 1, n)}</span>${dots}</div>`;
     if (!under) h += progress;
     // Conditions to choose (Réactifs): one button each, the one touched marked right or wrong. A path (Voie): the one
     // touched pressed, then marked once Vérifier has said whether it is the one.
