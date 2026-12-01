@@ -108,9 +108,9 @@ const KINDS = {
     /** @param {any} it */ solution: (it) => mechanismSolution(it),
     /** @param {any} it */ tool: (it) => (it.style === 'arrows' ? 'curved' : 'chain'),
     /** @param {any} it */
-    // The alkene of a Substrat item is what the student finds: the title keeps it hidden. Réactifs and Substrat name
-    // what the student starts from, by the reaction's family (cet alcool).
-    ask: (it) => ({ prompt: ['substrate', 'reagents'].includes(it.style) ? MX.prompts[/** @type {'substrate' | 'reagents'} */ (it.style)](familyOf(it.reaction))
+    // The alkene of a Substrat item is what the student finds: the title and the prompt keep it hidden, its family too.
+    // Réactifs names what the student starts from, by the reaction's family (cet alcool).
+    ask: (it) => ({ prompt: it.style === 'reagents' ? MX.prompts.reagents(familyOf(it.reaction))
       : /** @type {Record<string, unknown>} */ (MX.prompts)[it.style], target: it.style === 'reagents' ? MX.reaction(it.alkene, '?') : MX.reaction(it.style === 'substrate' ? '?' : it.alkene, it.reagent),
       help: it.style === 'pathway' ? MX.helpPathway : it.choices ? MX.helpPick : it.style === 'product' || it.style === 'substrate' ? MX.helpDraw : MX.help, how: /** @type {Record<string, string>} */ (MX.levels)[it.style] }),
   },

@@ -10,8 +10,7 @@ const count = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 /** In mechanism messages: an atom with its article, and the group a product carries (Markovnikov). @type {Record<string, string>} */
 const ELEMENTS = { Cl: 'le chlore', Br: 'le brome', I: 'l’iode', O: 'l’oxygène', C: 'le carbone', N: 'l’azote' };
 /** What a reaction of each family starts from, as « cet … » and « l’… » say it (a Réactifs or Substrat prompt). */
-const STARTS = /** @type {Record<string, [string, string]>} */ ({ alkane: ['cet alcane', 'l’alcane'], alkene: ['cet alcène', 'l’alcène'], alkyne: ['cet alcyne', 'l’alcyne'],
-  halide: ['ce composé halogéné', 'le composé halogéné'], alcohol: ['cet alcool', 'l’alcool'] });
+const STARTS = /** @type {Record<string, string>} */ ({ alkane: 'cet alcane', alkene: 'cet alcène', alkyne: 'cet alcyne', halide: 'ce composé halogéné', alcohol: 'cet alcool' });
 /** What a β carbon is next to: the carbocation of an E1 (figures 9.23, 10.13), else the carbon of X or of the OH. @param {string} [reaction] */
 const BETA = (reaction) => (reaction === 'e1' || reaction === 'alcohole1' ? 'du carbocation' : reaction === 'alcohole2' ? 'du carbone lié à l’oxygène' : 'du carbone lié à l’halogène');
 /** The ion a base takes an H from: an SN1's oxonium (figure 9.11), the ammonium ion of NH₃ (exemple 9.2). @param {string} [reaction] */
@@ -567,11 +566,11 @@ export const fr = {
       complete: 'Dessinez le mécanisme : les flèches courbes de chaque étape, chaque intermédiaire, puis le produit.',
       product: 'Dessinez le ou les produits majeurs après la flèche de réaction.',
       pathway: 'Choisissez la voie que prend la réaction, puis dessinez le produit majoritaire après la flèche de réaction.',
-      // What the student starts from, by the reaction's family (reactions.js familyOf).
+      // What the student starts from, by the reaction's family (reactions.js familyOf): drawn in Réactifs; in Substrat,
+      // the answer, so no family (reported 2026-12-01: « l’alcyne de départ » before Na, NH₃ gave it away).
       /** @param {string} family */
-      reagents: (family) => `Choisissez les conditions qui transforment ${STARTS[family][0]} en ce produit.`,
-      /** @param {string} family */
-      substrate: (family) => `Dessinez ${STARTS[family][1]} de départ avant la flèche de réaction.`,
+      reagents: (family) => `Choisissez les conditions qui transforment ${STARTS[family]} en ce produit.`,
+      substrate: 'Dessinez la molécule de départ avant la flèche de réaction.',
     },
     help: 'Une flèche courbe part d’un doublet ou d’une liaison : l’outil Doublet en ajoute un sur un ion ou sur l’eau. Un H visé par une flèche se dessine (outil Atome).',
     // The Produit and Substrat styles, where nothing moves electrons.
