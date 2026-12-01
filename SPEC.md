@@ -72,9 +72,33 @@ Ces critères sont des listes ordonnées : une famille y ajoute des entrées et 
   3. le retour ;
   4. Solution et Suivant ;
   5. la progression ;
-  6. le niveau.
+  6. la carte de choix de la série (ci-dessous).
 - Sur téléphone, rien ne change : le panneau y est déjà sous le dessin. Un écran de moins de 600 px de haut (portable bas, téléphone couché) garde le panneau à droite, dans le même ordre : par-dessus, il couvrirait la place pour dessiner (`edges.mjs`).
 - Un nom à dessiner est écrit au milieu de la zone de dessin, à la taille d'un titre, et l'étudiant construit la molécule au-dessus. C'est un texte ordinaire du dessin : on peut le déplacer ou le gommer. Effacer le dessin le remet. La vue cadre le nom et, au-dessus, la place de la molécule attendue, comme un mécanisme cadre la place de ce qui reste à dessiner.
+
+**Choisir la série** : le catalogue des mécanismes (section « Choisir la série » des mécanismes), adapté à onze niveaux, d'après la maquette du 2026-12-01 (https://claude.ai/artifact/Jc4xbAc9gQVQ4Vd62dv4Xp). Le menu Niveau disparaît.
+- **La carte de choix**, au bas du panneau :
+  - la section et la famille (« Nomenclature · 2.5.1 », « Alcanes »), sans glyphe : la famille est le nom ;
+  - la pastille du sens, qui ouvre le catalogue sur le sens ;
+  - « Changer », qui ouvre le catalogue sur la série en cours ;
+  - après « Commencer », la ligne « ‹ Revenir à : Alcools (2.5.8) », jusqu'à la première vérification, comme pour les mécanismes.
+  
+  Elle tient sur une ligne, comme le menu qu'elle remplace : le zoom reste libre en dessous. Sur téléphone, elle passe à la ligne.
+- **Le catalogue** est la même feuille que pour les mécanismes, sans recherche ni puces de familles : onze cartes tiennent sur un écran.
+  - Une carte par niveau, dans l'ordre du cours : la section, la famille, une molécule dessinée par l'app et son nom. La molécule vient du générateur (série 1 du niveau), choisie simple : de 5 à 8 carbones et un indice dans le nom ; celle du Mélange porte deux familles (une insaturation et un suffixe). Elles sont toutes à la même échelle et prennent l'encre de la page (mode sombre).
+  - Le Mélange vient en dernier, comme dans le cours, sur deux colonnes, et il dit « Plusieurs familles à la fois · figure 2.21 ». La grille a quatre colonnes au plus, pour finir pleine sur 2, 3 ou 4 colonnes.
+  - « En cours » est écrit sur la série en cours.
+  - Le détail, à droite (en bas sur une tablette debout) : la section, la famille, le sens sous « Ce que vous pratiquez », puis « Commencer la série », ou « Continuer la série » quand rien ne change (ce bouton ferme seulement).
+  - Comme pour les mécanismes : rien ne se lance en choisissant, le focus va à la carte en cours à l'ouverture, les cibles font 44 px.
+- **Le sens**, retenu par l'enseignant le 2026-12-01, en boutons radio (en pastilles sur une tablette debout, avec leur nom court) :
+
+  | Sens | Nom court | Phrase |
+  |---|---|---|
+  | Nommer et dessiner (Recommandé) | Nommer + dessiner | Une molécule à nommer, puis un nom à dessiner, à tour de rôle. |
+  | Nommer seulement | Nommer | Dix molécules dessinées : écrivez leur nom. |
+  | Dessiner seulement | Dessiner | Dix noms : dessinez chaque molécule au-dessus de son nom. |
+
+  Une même graine donne les mêmes molécules dans les trois sens. Le lien d'aujourd'hui garde l'alternance (`#exercice-alkanes-15`), et un sens seul s'ajoute au niveau (`#exercice-alkanes-name-15`, `#exercice-alkanes-draw-15`) : les liens déjà donnés mènent aux mêmes séries.
 
 **Annotations**, deux outils, seulement dans les exercices de nomenclature :
 - **Surligneur** (U) : toucher une liaison la surligne d'un trait jaune translucide, derrière elle ; la retoucher l'efface.
@@ -472,7 +496,7 @@ Dans l'éditeur, l'option Simple de l'outil Liaison sur un coin le rend simple ;
   Les centres sont justes tous pareils ou tous inversés : un seul énantiomère suffit, le produit étant un mélange racémique. Un centre dessiné à plat, ou dont le coin a son bout étroit ailleurs, a son retour. Sur une chaîne, la stéréo n'est pas corrigée (rubriques Enrichissement du manuel).
 - Le premier écart est montré, avec son étape, et entouré sur le dessin.
 
-**Interface** : la série se choisit dans le catalogue (section « Choisir la série » ; la nomenclature garde son menu Niveau). En Réactifs, les quatre conditions sont des boutons : celui touché se marque juste ou faux, et le retour s'affiche dessous ; outils de la nomenclature plus Doublet, Charge et Flèche courbe ; Recommencer remet ce qui est donné ; la vue encadre tout le mécanisme attendu, la place à dessiner comprise, et deux liaisons de plus du côté où l'on dessine ; ce que dit le retour est entouré sur le dessin ; lien `#mecanisme-<réaction>-<style>-<graine>` (`#mecanisme-hydration-arrows-4821`).
+**Interface** : la série se choisit dans le catalogue (section « Choisir la série » ; la nomenclature a le sien, dans sa section). En Réactifs, les quatre conditions sont des boutons : celui touché se marque juste ou faux, et le retour s'affiche dessous ; outils de la nomenclature plus Doublet, Charge et Flèche courbe ; Recommencer remet ce qui est donné ; la vue encadre tout le mécanisme attendu, la place à dessiner comprise, et deux liaisons de plus du côté où l'on dessine ; ce que dit le retour est entouré sur le dessin ; lien `#mecanisme-<réaction>-<style>-<graine>` (`#mecanisme-hydration-arrows-4821`).
 
 **Retours** :
 - espèce manquante, dite « parmi les produits » au dernier état, ou de trop ;
@@ -747,3 +771,5 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 46 | Le catalogue : la carte de choix, la feuille (familles, cartes et leurs conditions, la marque des mécanismes, les séries mélangées), les styles en boutons radio, Commencer et Continuer ; il remplace les menus Réaction et Style | Une ligne de conditions par réaction ; chaque paire réaction-style du catalogue donne exactement les niveaux existants ; une flèche du clavier ne lance plus rien ; `edges.mjs` parcourt les séries par leurs liens et vérifie la feuille aux six tailles, vu échouer d'abord ; dans l'app, par de vrais événements : changer de réaction, puis seulement de style par la pastille, lancer une série mélangée, sur tablette debout et couchée | faite |
 | 47 | Revenir : la série d'avant gardée, la ligne « Revenir » de la carte de choix jusqu'à la première vérification | Une série commencée puis une autre : Revenir rend réponses, brouillons et score ; la ligne disparaît à la première vérification ; dans l'app, par de vrais événements | faite |
 | 48 | La recherche du catalogue : sans accents, H2SO4, chaque mot, le nombre de résultats annoncé, une réaction cachée sans détail | « elongation », « H2SO4 », « alcyne oxydation » trouvent ce qu'on attend ; une réaction cachée ne se lance pas ; dans l'app, une recherche tapée sur tablette | faite |
+| 49 | Nomenclature, le catalogue : la carte de choix à la place du menu Niveau, la feuille de onze cartes (section, famille, molécule d'exemple, le Mélange en dernier), Commencer et Continuer, Revenir | Chaque niveau a sa carte et son exemple tiré du générateur, de 5 à 8 carbones avec un indice (le Mélange, deux familles), imprimés et relus ; Commencer lance le niveau choisi, Continuer ferme seulement ; Revenir rend la série d'avant ; `edges.mjs` : la carte, Changer et Revenir atteignables à côté du zoom, la feuille aux six tailles, vu échouer d'abord ; dans l'app, par de vrais événements, changer de niveau sur tablette debout et couchée | à faire |
+| 50 | Nomenclature, le sens : Nommer et dessiner, Nommer seulement, Dessiner seulement ; la pastille de la carte ; les liens d'un seul sens | Une même graine donne les mêmes molécules dans les trois sens ; les séries d'aujourd'hui (graines 1 à 40 de chaque niveau) identiques à `main` ; la pastille ouvre le catalogue sur le sens ; dans l'app, un lien `-name-` et un lien `-draw-` ouverts, une série « Dessiner seulement » commencée sur tablette | à faire |
