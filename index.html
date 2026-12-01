@@ -392,6 +392,34 @@ dialog.sheet::backdrop { background: rgba(11, 16, 21, 0.45); }
   .sheet-head { padding: 0.7rem 0.8rem 0.6rem; }
   .detail { max-height: 40vh; max-height: 40dvh; }
 }
+/* A nomenclature's choice card and catalogue (SPEC, Exercices de nomenclature, Choisir la série). The card on one line
+   under the progress, no taller than the Niveau menu it replaced (the zoom bar is under it); it wraps on a phone. */
+.panel .choice.naming { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; padding: 0.5rem 0.5rem 0.5rem 0.75rem; background: var(--surface); }
+.panel .choice.naming > div:first-child { flex: 1 1 7rem; min-width: 0; }
+.panel .choice.naming .row { flex: none; margin: 0; }
+.panel .choice.naming .undo { flex: 1 1 100%; }
+/* No search: Fermer in the corner. */
+.sheet-head h2 + .close { margin-left: auto; }
+.cat .intro { margin: 0.9rem 0 0.6rem; font-size: 0.85rem; color: var(--muted); }
+/* Its cards: a molecule of the level's series at one scale (naming/chooser.js), in the page's ink. Four columns at
+   most: ten cards and a Mélange two wide fill 2, 3 or 4 columns, where 5 would leave it alone on its row. */
+.tiles.naming { grid-template-columns: repeat(auto-fill, minmax(max(148px, calc((100% - 3 * 0.6rem) / 4)), 1fr)); }
+.tile.nm { gap: 0.15rem; padding-top: 0.5rem; }
+.tile.nm:has(:checked) { padding-top: calc(0.5rem - 1px); }
+.tile .mol { display: grid; place-items: center; height: 76px; margin-bottom: 0.2rem; border-radius: 6px; background: var(--paper); color: var(--ink); }
+.tile .mol svg { max-width: calc(100% - 0.6rem); max-height: 68px; width: auto; height: auto; }
+.mol .bd line { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.mol .lbl { font-family: var(--font-chem); font-size: 16px; fill: currentColor; }
+.tile.nm .sec { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; color: var(--muted); }
+.tile.nm .c { color: var(--muted); font-family: var(--font-chem); overflow-wrap: anywhere; }
+.tile.nm.mix { grid-column: span 2; border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
+.tile.nm.mix:has(:checked) { border-style: solid; }
+.tile.nm.mix .mol { background: var(--surface); }
+@media (max-width: 560px) {
+  .tiles.naming { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile .mol { height: 62px; }
+  .tile .mol svg { max-height: 54px; }
+}
 
 /* Status line: one line, for what the pointer is over and for messages, so that the canvas never moves. */
 .status { grid-area: status; display: flex; padding: 0.4rem 0.9rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.82rem; }
