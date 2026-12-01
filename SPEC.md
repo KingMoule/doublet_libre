@@ -11,13 +11,13 @@ Proposition complète, avec la recherche sur ChemDraw, ChemSketch, Kekule.js et 
 | Vérifications pédagogiques | Dans la première version, en avertissements non bloquants |
 | Remise des travaux | Image collée dans Word ou Google Docs (PNG et SVG ré-éditable) |
 | Licence | MIT, dépôt public |
-| Appareils | Ordinateur d'abord ; tablette plus tard |
+| Appareils | Tablette et ordinateur : la plupart des étudiants font les exercices sur tablette (surtout iPad), une part non négligeable sur ordinateur ; cibles tactiles de 44 px |
 | Langue | Français ; tous les textes dans `src/i18n/fr.js` |
 | Réglage d'un outil | Petite fenêtre verticale à côté de l'outil (simple, double, triple, coin plein ou haché pour l'outil Liaison, élément de l'outil Atome, taille de l'outil Cycle, groupe de l'outil Groupe, doublet ou électron seul, charge +1 ou −1, δ+ ou δ−, flèche courbe à 2 ou 1 électron, type de flèche de réaction) ; l'icône montre le choix. Maj + clic donne l'autre choix des outils à deux choix |
 | Interface | Ce que l'outil va dessiner se choisit dans la petite fenêtre à côté de l'outil ; ce qui est sélectionné se règle dans le panneau ; sans sélection, le panneau explique l'outil ; la barre du bas ne sert qu'aux messages. Barre du haut : sélecteur Mécanisme \| Montage \| Exercice ▾ (menu : Nomenclature, Mécanismes), annuler, Modèles, Fichier, et Copier l'image en bouton principal. Sur un téléphone, le sélecteur montre les noms sans icônes. Maquettes : https://claude.ai/artifact/8dfrzyt2TVefRm6GXTwstX |
 | Montages de laboratoire | Mode « Montage » séparé (sélecteur Mécanisme \| Montage dans la barre du haut) avec ses outils par famille de verrerie ; même document que le mécanisme. Pièces aimantées aux rodages ; un montage assemblé se déplace d'un bloc. Une famille garde son icône (une pièce haute serait illisible en 22 pixels) |
 | Exercices de nomenclature | Troisième choix du sélecteur (Mécanisme \| Montage \| Exercice) ; molécules générées, nommées selon le manuel du cours ; voir la section « Exercices de nomenclature » |
-| Exercices de mécanisme | Le bouton Exercice ouvre un menu : Nomenclature, Mécanismes. Un numéro est un mécanisme complet dont des parties sont cachées ; voir la section « Exercices de mécanisme » |
+| Exercices de mécanisme | Le bouton Exercice ouvre un menu : Nomenclature, Mécanismes. Un numéro est un mécanisme complet dont des parties sont cachées ; la série se choisit dans un catalogue, une réaction et son style ou une série mélangée ; voir la section « Exercices de mécanisme » |
 | Technique | Site statique sans build ni dépendance ; JavaScript en modules avec JSDoc `// @ts-check` ; tests `node --test` |
 
 ## Ce que l'app dessine
@@ -472,7 +472,7 @@ Dans l'éditeur, l'option Simple de l'outil Liaison sur un coin le rend simple ;
   Les centres sont justes tous pareils ou tous inversés : un seul énantiomère suffit, le produit étant un mélange racémique. Un centre dessiné à plat, ou dont le coin a son bout étroit ailleurs, a son retour. Sur une chaîne, la stéréo n'est pas corrigée (rubriques Enrichissement du manuel).
 - Le premier écart est montré, avec son étape, et entouré sur le dessin.
 
-**Interface** : deux menus dans le panneau, Réaction et Style (la nomenclature garde son menu Niveau). Le menu Style ne montre que les styles de la réaction ; un style qu'elle n'a pas revient à Progressif. En Réactifs, les quatre conditions sont des boutons : celui touché se marque juste ou faux, et le retour s'affiche dessous ; outils de la nomenclature plus Doublet, Charge et Flèche courbe ; Recommencer remet ce qui est donné ; la vue encadre tout le mécanisme attendu, la place à dessiner comprise, et deux liaisons de plus du côté où l'on dessine ; ce que dit le retour est entouré sur le dessin ; lien `#mecanisme-<réaction>-<style>-<graine>` (`#mecanisme-hydration-arrows-4821`).
+**Interface** : la série se choisit dans le catalogue (section « Choisir la série » ; la nomenclature garde son menu Niveau ; jusqu'à la phase 46, deux menus dans le panneau, Réaction et Style, le menu Style ne montrant que les styles de la réaction). En Réactifs, les quatre conditions sont des boutons : celui touché se marque juste ou faux, et le retour s'affiche dessous ; outils de la nomenclature plus Doublet, Charge et Flèche courbe ; Recommencer remet ce qui est donné ; la vue encadre tout le mécanisme attendu, la place à dessiner comprise, et deux liaisons de plus du côté où l'on dessine ; ce que dit le retour est entouré sur le dessin ; lien `#mecanisme-<réaction>-<style>-<graine>` (`#mecanisme-hydration-arrows-4821`).
 
 **Retours** :
 - espèce manquante, dite « parmi les produits » au dernier état, ou de trop ;
@@ -490,6 +490,132 @@ Dans l'éditeur, l'option Simple de l'outil Liaison sur un coin le rend simple ;
 - en Réactifs : ce que donneraient les conditions choisies.
 
 **Conventions du manuel** (figure 7.6 et addition de HBr sur l'éthène) : la flèche π va vers le H (vers la liaison C–H en formation compte aussi) ; X⁻ porte ses quatre doublets et sa flèche part de l'un d'eux ; δ+ sous le H et δ− sous X, dessinés mais non exigés ; X⁻ reste dessiné à côté du carbocation (oublié, c'est faux) ; « Étape lente » et « Étape rapide » au-dessus des flèches de réaction, dessinées mais non vérifiées ; la solution nomme le nucléophile et l'électrophile de chaque étape.
+
+### Choisir la série
+
+Le catalogue remplace les deux menus Réaction et Style. Il vient d'une étude du 2026-12-01 :
+- 15 problèmes relevés dans les menus ;
+- trois maquettes ;
+- 44 propositions d'une équipe de cinq critiques, votées à la majorité (https://claude.ai/artifact/HmiFikJdJxHjiukEqwT8N1) ;
+- puis les choix de l'enseignant, en cartes (https://claude.ai/artifact/7GijGs1frEYCtThdJQamhE).
+
+Les problèmes à régler :
+- un menu de 44 lignes, plus haut que l'écran ;
+- la famille absente du menu fermé (« Addition de HX » : alcène ou alcyne ?) ;
+- des styles sans explication ;
+- un choix qui lance aussitôt une nouvelle série et efface l'autre, une flèche du clavier suffisant ;
+- des cibles de 32 px sur tablette.
+
+**Dans le panneau, la carte de choix** remplace la carte de titre et les deux menus :
+- **en haut :** la famille, avec son glyphe et son chapitre (« Alcènes · ch. 7 »), puis le nom de la réaction en entier ;
+- **la pastille du style :** un bouton de 44 px qui ouvre le catalogue sur les styles de la réaction en cours ;
+- **« Changer » :** ouvre le catalogue sur la réaction en cours ;
+- **après « Commencer » :** une ligne « ‹ Revenir à : Addition de HX · Progressif » reste dans la carte jusqu'à la première vérification de la nouvelle série. La série d'avant est gardée, et Revenir la rend telle quelle : réponses, brouillons et score.
+
+**Le catalogue** est une feuille par-dessus l'app (un `<dialog>` natif : le focus y reste, Échap ferme, le reste de la page est inerte).
+- **En haut :**
+  - une recherche ;
+  - « Fermer », dans le coin ;
+  - une puce de 44 px par famille, avec son nom court et son chapitre (« Halogénés · 9 »). Les puces passent à la ligne, et chacune fait défiler jusqu'à sa famille.
+  
+  La recherche ignore les accents et lit H2SO4 comme H₂SO₄. Elle cherche dans la famille, le nom et les conditions, chaque mot devant s'y trouver, et annonce le nombre de résultats.
+- **Les familles :**
+  - dans l'ordre du cours, celui du menu d'aujourd'hui : Alcanes (6), Alcènes (7), Alcynes (7), Composés halogénés (9), Alcools (10), Composés aromatiques (8) ;
+  - chacune sous un en-tête qui reste en haut, avec son glyphe dessiné : un zigzag, un C=C, un C–C≡C–C droit puis coudé, un C–X, un C–OH, le benzène en Kekulé ;
+  - une couleur par famille, jamais seule : le glyphe et le nom la doublent.
+  
+  Les en-têtes de famille du menu Réaction deviennent ces sections.
+- **Une carte par réaction :**
+  - son nom et sa ligne de conditions (tableau ci-dessous) ;
+  - « En cours » écrit sur la série en cours ;
+  - pour les réactions dont on apprend le mécanisme (celles qui ont le style Flèches), une flèche courbe dans le coin, dans la couleur des flèches courbes (`--e-arrow`). Une légende sous les puces l'explique : « Réaction dont on apprend le mécanisme ».
+- **Les séries mélangées :** « Méli-mélo complet » et « Méli-mélo des mécanismes » viennent en tête, côte à côte. « Toutes les réactions » vient en tête de chaque famille qui a plusieurs réactions (section suivante).
+- **Le détail de la carte choisie,** à droite (en bas sur une tablette debout) :
+  - sa famille, son nom, ses conditions ;
+  - ses styles en boutons radio natifs, sous « Ce que vous pratiquez » (en pastilles sur une tablette debout). La phrase du style choisi s'affiche, et Progressif est marqué « Recommandé ». Une réaction d'un seul style montre sa phrase, sans bouton radio ;
+  - « Commencer la série », ou « Continuer la série » quand rien ne change (ce bouton ferme seulement).
+- **Rien ne se lance en choisissant** : ni une carte, ni un style, ni une flèche du clavier (WCAG 3.2.2). Une réaction cachée par la recherche n'a pas de détail : rien ne se lance qu'on ne voit pas.
+- **Cibles de 44 px.** Le focus suit les écrans : la carte en cours à l'ouverture, pas la recherche, pour ne pas faire surgir le clavier de l'iPad ; « Question 1 sur 10 » après « Commencer ».
+
+| Style | Phrase |
+|---|---|
+| Progressif | Un peu de tout, du plus facile au plus difficile. |
+| Flèches à compléter | Les structures sont dessinées : tracez les flèches courbes de chaque étape. |
+| Structures à compléter | Dessinez chaque intermédiaire, puis le produit, entre les flèches de réaction. |
+| Mécanisme complet | Dessinez tout : les flèches courbes, chaque intermédiaire, puis le produit. |
+| Produit majeur | Dessinez le ou les produits majeurs. |
+| Réactifs à choisir | Choisissez les conditions qui mènent au produit. |
+| Substrat de départ | Dessinez la molécule de départ. |
+| Voie et produit | Choisissez la voie (SN1, SN2, E1 ou E2), puis dessinez le produit majoritaire. |
+
+Ligne de conditions de chaque carte, dans `fr.js`. Elle résume ce que les séries de la réaction écrivent sur la flèche (graines 1 à 3), dans la même notation, et un test exige une ligne par réaction.
+
+| Famille | Réaction | Ligne de la carte |
+|---|---|---|
+| Alcanes | Halogénation radicalaire | Cl₂ ou Br₂ (hν ou Δ) |
+| Alcènes | Addition de HX | HCl, HBr ou HI |
+| | Hydratation acide | H₂O (H₂SO₄) |
+| | Addition de X₂ | Cl₂ ou Br₂ |
+| | Hydrobromation radicalaire | HBr (ROOR) |
+| | Hydroboration-oxydation | 1) BH₃ 2) H₂O₂, OH⁻ |
+| | Hydrogénation catalytique | H₂, Pt |
+| | Oxydation douce (KMnO₄ dilué) | KMnO₄, H₂O, OH⁻ |
+| | Ozonolyse réductrice | 1) O₃ 2) Zn, H₃O⁺ |
+| | Oxydation forte (coupure) | KMnO₄ conc., H₃O⁺, Δ ou 1) O₃ 2) H₂O₂, H₃O⁺ |
+| Alcynes | Addition de HX | HCl ou HBr (1 ou 2 éq.) |
+| | Addition de Br₂ | Br₂ (1 ou 2 éq.) |
+| | Hydratation des alcynes | H₂O (H₂SO₄, HgSO₄) |
+| | Élongation par un halogénure | 1) NaNH₂, NH₃(l) 2) R–X (CH₃ ou 1°) |
+| | Élongation par un aldéhyde ou une cétone | 1) NaNH₂, NH₃(l) 2) un aldéhyde ou une cétone 3) H₃O⁺ |
+| | Hydrogénation des alcynes | H₂ (excès), Pt |
+| | Hydrogénation partielle (Lindlar) | H₂, catalyseur de Lindlar |
+| | Réduction par Na dans NH₃ | Na(s), NH₃(l) |
+| | Hydroboration-oxydation des alcynes | 1) BH₃ 2) H₂O₂, OH⁻ |
+| | Oxydation des alcynes | KMnO₄ conc., H₃O⁺, Δ ou 1) O₃ 2) H₂O |
+| Composés halogénés | Substitution nucléophile (SN2) | Nucléophile fort, solvant aprotique (DMF, DMSO, acétone) |
+| | Substitution nucléophile (SN1) | H₂O ou un alcool |
+| | Élimination (E2) | Base forte, solvant aprotique, Δ |
+| | Élimination (E1) | H₂O ou un alcool, Δ |
+| | Substitution ou élimination ? | Selon l'halogénure, le réactif et le solvant |
+| | Déshydrohalogénation double | NaNH₂ (excès), NH₃(l) |
+| | Réactifs de Grignard | 1) Mg, Et₂O anhydre 2) un aldéhyde, une cétone, un ester, l'oxirane, CO₂ ou H₂O 3) H₃O⁺ |
+| Alcools | Alcool + HX (SN1) | HCl, HBr ou HI |
+| | Alcool + HX (SN2) | HBr, HI ou HCl, ZnCl₂ |
+| | Déshydratation (E1) | H₂SO₄ dilué (Δ) |
+| | Déshydratation (E2) | H₂SO₄ conc. (Δ) |
+| | Oxydation douce | PCC, CH₂Cl₂ ou CH₃SOCH₃, ClCOCOCl, Et₃N (−60 °C) |
+| | Oxydation forte | CrO₃, K₂Cr₂O₇ ou KMnO₄, en milieu acide |
+| Composés aromatiques | Halogénation | Cl₂ ou Br₂ + FeX₃ ou AlCl₃ |
+| | Nitration | HNO₃ + H₂SO₄ |
+| | Sulfonation | H₂SO₄ + H₂SO₄ |
+| | Alkylation de Friedel-Crafts | R–Cl + AlCl₃ |
+| | Acylation de Friedel-Crafts | RCOCl + AlCl₃ |
+
+### Séries mélangées
+
+Trois séries mélangent les réactions, selon les choix de l'enseignant du 2026-12-01. Elles n'ont pas de style à choisir : chaque question tire sa réaction, puis un style que cette réaction permet.
+
+| Sorte de réaction | Styles possibles |
+|---|---|
+| Mécanisme appris (la réaction a le style Flèches) | Flèches, Structures ou Complet |
+| Réaction globale (un bilan) | Produit, Réactifs ou Substrat, parmi ceux qu'elle a (la déshydrohalogénation double et le Grignard n'ont pas de Substrat) |
+| Substitution ou élimination ? | Voie et produit |
+
+| Série | Réactions | Tirage |
+|---|---|---|
+| Toutes les réactions (une par famille de plusieurs réactions, donc pas pour les alcanes) | Celles de la famille | Au hasard. Une réaction au plus deux fois et jamais deux fois de suite ; une réaction peut manquer |
+| Méli-mélo des mécanismes | Les 23 réactions à mécanisme | 10 réactions différentes |
+| Méli-mélo complet | Les 38 réactions | 10 réactions différentes |
+
+- **Dix questions,** dans l'ordre du tirage, comme à un examen.
+- **Jamais deux fois la même question :** même réaction, même molécule de départ, mêmes conditions et même style. Ce n'est pas « une molécule par série », parce que tous les aromatiques partent du benzène.
+- **Un tirage sans issue recommence,** de la même façon pour la même graine. C'est le cas quand la seule réaction encore libre est celle de la question d'avant.
+- **Un lien par série,** et la même graine donne la même série à tous : `#mecanisme-mix-alkene-4821`, `#mecanisme-mix-mech-4821`, `#mecanisme-mix-all-4821`.
+- **Chaque question garde sa réaction et son style :** Vérifier, Solution et les retours sont ceux d'une série d'une seule réaction.
+- **Le nom de la réaction d'une question n'est jamais affiché,** puisqu'une question « Voie et produit » est rangée sous sa réponse (Élimination (E2)). La carte de choix dit « Toutes les réactions » ou le nom du méli-mélo, avec la pastille « Mélange ». La barre du bas dit « Toutes les réactions des alcènes » ou le nom du méli-mélo.
+- **Les séries des niveaux existants ne changent pas.**
+
+Prototype sur le générateur de l'app : 280 séries tirées (7 portées, graines 1 à 40), sans plantage. La règle des répétitions tient sur les 200 séries de famille ; sans elle, 181 la violaient.
 
 ## Voies de synthèse et casse-têtes
 
@@ -617,3 +743,7 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 42 | Nomenclature, les marques : surlignage et numéros dans le modèle et le rendu, la solution marquée de même | Le rendu du 3-éthyl-4-méthyloctane de l'essai (série Alcanes n° 15), ses numéros 2 et 7 séparés ; une partie ramifiée sans numéros ; un cycle ; une image avant la PR | faite |
 | 43 | Nomenclature, les outils Surligneur et Numérotation dans l'app, leurs messages | Dans l'app, par de vrais événements : une chaîne surlignée liaison par liaison, numérotée depuis chaque bout, un cycle dont on retouche le 1, une partie ramifiée, Ctrl+Z ; `edges.mjs` | faite |
 | 44 | Nomenclature, la remarque de Vérifier sur la chaîne surlignée et sa numérotation | Le cas de l'essai numéroté par le mauvais bout ; une chaîne trop courte ; une chaîne équivalente ; un cycle ; le toluène ; un alcène ou un alcool ; un dessin juste annoté faux ; les séries de nomenclature identiques à `main` ; dans l'app, la remarque sous le champ | faite |
+| 45 | Séries mélangées, le générateur : les trois séries (une famille, les mécanismes, tout), leurs niveaux et leurs liens ; dans le menu Réaction en attendant le catalogue | Chaque question dans un style que sa réaction permet ; jamais deux fois la même ; la règle des répétitions sur les graines 1 à 40 de chaque famille, vue échouer sans elle ; graines 1 à 40 de chaque série sans plantage ; trois séries imprimées et relues en chimiste ; les séries existantes, des voies et des cartes identiques à `main` ; dans l'app, une série ouverte par son lien, une question de chaque sorte vérifiée, aucun nom de réaction affiché | à faire |
+| 46 | Le catalogue : la carte de choix, la feuille (familles, cartes et leurs conditions, la marque des mécanismes, les séries mélangées), les styles en boutons radio, Commencer et Continuer ; il remplace les menus Réaction et Style | Une ligne de conditions par réaction ; chaque paire réaction-style du catalogue donne exactement les niveaux existants ; une flèche du clavier ne lance plus rien ; `edges.mjs` parcourt les séries par leurs liens et vérifie la feuille aux six tailles, vu échouer d'abord ; dans l'app, par de vrais événements : changer de réaction, puis seulement de style par la pastille, lancer une série mélangée, sur tablette debout et couchée | à faire |
+| 47 | Revenir : la série d'avant gardée, la ligne « Revenir » de la carte de choix jusqu'à la première vérification | Une série commencée puis une autre : Revenir rend réponses, brouillons et score ; la ligne disparaît à la première vérification ; dans l'app, par de vrais événements | à faire |
+| 48 | La recherche du catalogue : sans accents, H2SO4, chaque mot, le nombre de résultats annoncé, une réaction cachée sans détail | « elongation », « H2SO4 », « alcyne oxydation » trouvent ce qu'on attend ; une réaction cachée ne se lance pas ; dans l'app, une recherche tapée sur tablette | à faire |
