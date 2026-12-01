@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS, REACTIONS, stylesOf } from '../src/mechanism/generate.js';
-import { catalogue, choiceCard, detail, levelOf, sheet } from '../src/chooser.js';
+import { catalogue, choiceCard, detail, found, levelOf, sheet } from '../src/chooser.js';
 import { fr } from '../src/i18n/fr.js';
 
 // Phase 46: the catalogue a mechanism series is chosen in (SPEC, Choisir la série), in place of the Réaction and
@@ -68,6 +68,24 @@ test('Revenir: after Commencer, the card offers the series left, by its name; no
   const card = choiceCard('hydration-arrows', 'Hydroboration-oxydation · Réactifs à choisir');
   assert.match(card, /data-ex="back"><span aria-hidden="true">‹ <\/span>Revenir à : Hydroboration-oxydation · Réactifs à choisir</);
   assert.match(choiceCard('mix-all', 'Toutes les réactions des alcènes'), /Revenir à : Toutes les réactions des alcènes/);
+});
+
+test('the search: without accents, H2SO4 for H₂SO₄, every word, in the family, the name and the conditions', () => {
+  // Phase 48 (SPEC, Choisir la série): a student in a hurry on a tablet types neither accents nor subscripts.
+  assert.deepEqual(found('elongation'), ['alkynealkylation', 'alkynecarbonyl']);
+  for (const r of ['hydration', 'alkynehydration', 'alcohole1', 'alcohole2', 'nitration', 'sulfonation']) assert.ok(found('H2SO4').includes(r), r);
+  // Both words in the card: the hydroboration-oxidation of the alkynes too.
+  assert.deepEqual(found('alcyne oxydation'), ['alkynehydroboration', 'alkyneoxidation']);
+  assert.deepEqual(found('ÉLIMINATION'), ['e2', 'e1', 'competition']);
+  assert.deepEqual(found('meli-melo'), ['mix-all', 'mix-mech']);
+  assert.deepEqual(found('grignard'), ['grignard']);
+  assert.deepEqual(found('xyz'), []);
+  // Nothing typed: everything, the méli-mélos first, then each family's mix and reactions.
+  assert.equal(found('  ').length, 2 + 5 + REACTIONS.length);
+  // The sheet has the field, named for a screen reader, and the line that says how many are found.
+  const html = sheet('hx-progressive', false);
+  assert.match(html, /<label class="sr-only" for="chooser-search">Chercher une réaction<\/label><input type="search" id="chooser-search"/);
+  assert.match(html, /role="status" id="chooser-found"/);
 });
 
 test('what a mix asks, by kind of reaction', () => {

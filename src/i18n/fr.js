@@ -449,6 +449,9 @@ export const fr = {
       practise: 'Ce que vous pratiquez', recommended: 'Recommandé', current: 'En cours',
       start: 'Commencer la série', keep: 'Continuer la série', allFamilies: 'Toutes les familles', mixCard: 'Toutes les réactions', mixed: 'Mélange',
       /** @param {string} style */ styleOf: (style) => `Changer de style : ${style}`,
+      // The search of the catalogue, what it found (said to a screen reader), and the details of a card it hides.
+      search: 'Chercher une réaction', searchHint: 'Chercher : SN2, Lindlar, ozonolyse…', pickOne: 'Touchez une réaction pour voir ce que vous pouvez pratiquer.',
+      /** @param {number} n */ found: (n) => (n ? `${n} résultat${n > 1 ? 's' : ''}` : 'Aucun résultat'),
       // After Commencer, until the first check of the new series: the series left, kept as it was.
       /** @param {string} series */ back: (series) => `Revenir à : ${series}`,
       /** @param {number} n */ chapter: (n) => `ch. ${n}`,
