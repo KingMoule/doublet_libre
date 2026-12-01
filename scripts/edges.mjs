@@ -164,7 +164,9 @@ const CHECK = `(async () => {
   if (innerWidth > 760) {
     const { fr } = await import('/src/i18n/fr.js');
     const el = document.querySelector('#status');
-    const texts = { ...fr.status.hover, ...fr.files, opened: fr.files.opened('mecanisme.doublet.json') };
+    // The help of the tools that mark a name and their messages, by their own keys: marks.bond is not hover.bond.
+    const texts = { ...fr.status.hover, ...fr.files, opened: fr.files.opened('mecanisme.doublet.json'),
+      ...Object.fromEntries(['tools', 'marks'].flatMap((g) => Object.entries(fr.status[g]).map(([k, v]) => [g + '.' + k, v]))) };
     el.classList.add('kept');
     for (const [key, text] of Object.entries(texts)) {
       if (typeof text !== 'string') continue;

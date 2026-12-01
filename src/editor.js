@@ -29,22 +29,28 @@ import { answerMap, answerRoute, kept, revealLetter, solution as synthesisSoluti
  */
 
 const STORAGE_KEY = 'doublet.document.v1';
-/** The tools in groups, separated by a line on the rail: select; skeleton; electrons; glassware; reaction and text; eraser. */
+/**
+ * The tools in groups, separated by a line on the rail: select; skeleton; electrons; glassware; reaction and text;
+ * the marks of a name (nomenclature exercises only); eraser.
+ */
 const TOOL_GROUPS = /** @type {const} */ ([
   ['select'],
   ['bond', 'chain', 'ring', 'atom', 'group'],
   ['lonePair', 'charge', 'partial', 'curved'],
   ['synthesis', 'distillation', 'separation', 'glassware', 'heating'],
   ['rxn', 'text'],
+  ['highlight', 'number'],
   ['erase'],
 ]);
+/** The tools that only mark a drawing (SPEC, Annotations): a molecule to name takes them, and nothing else. */
+const MARKERS = ['highlight', 'number'];
 const TOOLS = TOOL_GROUPS.flat();
 /** The glassware tools: each puts down the piece chosen in its option window. @type {Record<string, string[]>} */
 const FAMILIES = A.FAMILIES;
 /** @typedef {'mechanism' | 'setup' | 'exercise'} Mode */
 /** The tools on the rail when drawing a mechanism or a lab set-up; an exercise has its own (KINDS). */
 const MODE_TOOLS = {
-  mechanism: TOOLS.filter((t) => !FAMILIES[t]),
+  mechanism: TOOLS.filter((t) => !FAMILIES[t] && !MARKERS.includes(t)),
   setup: ['select', ...Object.keys(FAMILIES), 'text', 'erase'],
 };
 /**
@@ -62,7 +68,8 @@ const named = (names, keys) => keys.map((k) => [k, names[k]]);
 const KINDS = {
   naming: {
     levels: LEVELS, series, link: 'exercice', title: X.title, seriesOf: X.seriesOf, clear: X.clear,
-    tools: ['select', 'bond', 'chain', 'ring', 'atom', 'erase'],
+    // A name to draw: the drawing tools and the marks; a molecule to name takes only the marks (showItem).
+    tools: ['select', 'bond', 'chain', 'ring', 'atom', ...MARKERS, 'erase'],
     /** One menu, the level. @param {string} level @returns {Menu[]} */
     menus: (level) => [{ id: 'ex-level', label: X.level, value: level, options: named(X.levels, LEVELS) }],
     /** @param {string[]} values */ join: ([level]) => level,
@@ -71,7 +78,7 @@ const KINDS = {
     /** @param {any} it the molecule to name, or the name to draw written in the middle */ start: (it) => startDoc(it),
     /** @param {any} it @param {M.Doc} doc @param {string} name */ answer: (it, doc, name) => (it.dir === 'name' ? answerName(it, name) : answerDrawing(it, doc)),
     /** @param {any} it */ solution: (it) => solution(it),
-    /** @param {any} it */ tool: (it) => 'chain',
+    /** @param {any} it */ tool: (it) => (it.dir === 'name' ? 'select' : 'chain'),
     /** @param {any} it what to draw, its words, and how the recap says it */
     ask: (it) => ({ prompt: X.drawIt, target: it.name, help: X.drawHelp, how: it.dir === 'name' ? X.nameDir : X.drawDir }),
   },
@@ -201,6 +208,9 @@ const ICONS = {
   text: TEXT_ICON('T'),
   curved: '<path d="M4 17 C5 6 15 4 17 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M14 12.5 L17.3 14.6 L18.6 10.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
   erase: '<path d="M9 18 L3.5 12.5 L12 4 L19 11 L12 18 Z M7 9 L14 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+  // A marker over its yellow line; a zigzag numbered from its 1.
+  highlight: '<path d="M3 18.5 H19" stroke="#FFD43B" stroke-width="4" stroke-linecap="round"/><path d="M7.5 14.5 L14.5 4.5 L17.5 6.6 L10.5 16.6 Z M7.5 14.5 L6.5 17.5 L10.5 16.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+  number: '<path d="M3 17 L8 11 L13 17 L19 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><text x="5.2" y="9" font-size="7.5" font-family="Arial" font-weight="700" fill="currentColor">1</text><text x="11" y="21.8" font-size="5.5" font-family="Arial" fill="currentColor">2</text>',
   synthesis: PIECE_ICON('flask'),
   distillation: PIECE_ICON('head'),
   separation: PIECE_ICON('sepfunnel'),
@@ -450,7 +460,8 @@ export function startEditor(root) {
   function readOnly() {
     const ex = S.ex;
     const it = S.mode === 'exercise' && ex ? ex.items[ex.cur] : null;
-    return S.mode === 'exercise' && (!it || KINDS[S.kind].typed(it) || /** @type {NonNullable<typeof ex>} */ (ex).showSol);
+    // A molecule to name takes its marks only: highlighted bonds, numbers (SPEC, Annotations).
+    return S.mode === 'exercise' && (!it || (KINDS[S.kind].typed(it) && !MARKERS.includes(S.tool)) || /** @type {NonNullable<typeof ex>} */ (ex).showSol);
   }
 
   /** A template, a file or a blank page replaces the drawing of the other modes, so it leaves the exercise first. @param {M.Doc} doc */
@@ -645,7 +656,7 @@ export function startEditor(root) {
 
   /** Pointers currently down, for two-finger gestures. @type {Map<number, {x: number, y: number}>} */
   const pointers = new Map();
-  const TAP_TOOLS = new Set(['erase', 'ring', 'text', 'atom', 'group', 'lonePair', 'charge', 'partial', ...Object.keys(FAMILIES)]);
+  const TAP_TOOLS = new Set(['erase', 'ring', 'text', 'atom', 'group', 'lonePair', 'charge', 'partial', ...MARKERS, ...Object.keys(FAMILIES)]);
   // A text (a letter of a casse-tête, a +) is no obstacle to drawing a molecule: pressed on, it is the background.
   const onGround = (/** @type {Hit | null} */ hit) => !hit || hit.kind === 'text';
 
@@ -688,6 +699,24 @@ export function startEditor(root) {
     // Touching an atom's lone pair or charge counts as touching the atom.
     const id = hit?.kind === 'atom' || hit?.kind === 'charge' ? hit.id
       : hit?.kind === 'mark' ? S.doc.marks.find((m) => m.id === hit.id)?.atom : undefined;
+    // The marks of a name (SPEC, Annotations): a bond highlighted, or no more; the carbon 1 of a highlighted chain, or
+    // the end of a bond touched that can be (the nearer one on a ring). What cannot be done says why in the bottom bar.
+    if (tool === 'highlight') {
+      if (hit?.kind === 'bond') commit((d) => M.toggleHighlight(d, hit.id));
+      else if (id) message(fr.status.marks.bond);
+      return;
+    }
+    if (tool === 'number') {
+      const bond = hit?.kind === 'bond' ? M.findBond(S.doc, hit.id) : null;
+      const far = (/** @type {string} */ a) => { const t = /** @type {M.Atom} */ (M.findAtom(S.doc, a)); return Math.hypot(t.x - p.x, t.y - p.y); };
+      const ends = bond ? [bond.a, bond.b].sort((u, v) => Number(!!M.cannotNumber(S.doc, u)) - Number(!!M.cannotNumber(S.doc, v)) || far(u) - far(v)) : [];
+      const one = id ?? ends[0];
+      if (!one) return;
+      const why = M.cannotNumber(S.doc, one);
+      if (why) message(fr.status.marks[why]);
+      else commit((d) => M.numberFrom(d, one));
+      return;
+    }
     if (tool === 'atom') {
       if (id) commit((d) => M.setElement(d, id, S.element));
       else if (onGround(hit)) commit((d) => { const v = hexVertex(p, STYLE.bond); M.addAtom(d, { element: S.element, x: v.x, y: v.y }); });
@@ -1148,11 +1177,11 @@ export function startEditor(root) {
     showItem();
   }
 
-  /** The student's drawing of the current item, kept when they move on or leave the exercise. */
+  /** The student's drawing of the current item, or the marks on a molecule to name, kept when they move on or leave. */
   function keepDraft() {
     const ex = S.ex;
     const it = ex?.items[ex.cur];
-    if (ex && it && S.mode === 'exercise' && !ex.showSol && !KINDS[ex.kind].typed(it)) ex.drafts[ex.cur] = S.doc;
+    if (ex && it && S.mode === 'exercise' && !ex.showSol) ex.drafts[ex.cur] = S.doc;
   }
 
   /** Puts the current item on the canvas: the molecule to name, the student's drawing or what is given, or the solution. */
@@ -1163,9 +1192,11 @@ export function startEditor(root) {
     try { window.history.replaceState(null, '', `#${K.link}-${ex.level}-${ex.seed}`); } catch { /* no history to edit */ }
     S.history = M.createHistory();
     S.selection = S.hover = null;
-    S.doc = !it ? M.emptyDoc() : ex.showSol ? K.solution(it).doc : (!K.typed(it) && ex.drafts[ex.cur]) || structuredClone(K.start(it));
-    showTools(readOnly() ? ['select'] : K.tools);
-    setTool(readOnly() ? 'select' : K.tools.includes(S.tool) && S.tool !== 'select' ? S.tool : /** @type {typeof TOOLS[number]} */ (K.tool(it)));
+    S.doc = !it ? M.emptyDoc() : ex.showSol ? K.solution(it).doc : ex.drafts[ex.cur] || structuredClone(K.start(it));
+    // A solution, or the end of a series, can only be looked at; a molecule to name takes only its marks.
+    const tools = !it || ex.showSol ? ['select'] : K.typed(it) ? ['select', ...MARKERS] : K.tools;
+    showTools(tools);
+    setTool(tools.includes(S.tool) && S.tool !== 'select' ? S.tool : /** @type {typeof TOOLS[number]} */ (it && !ex.showSol ? K.tool(it) : 'select'));
     refreshKept();
     render();
     userMovedView = false;
@@ -1461,7 +1492,9 @@ export function startEditor(root) {
       const level = KINDS[ex.kind].levelName(ex.level);
       statusEl.classList.remove('kept');
       const good = ex.res.filter((r) => r !== 'wrong').length;
-      statusEl.textContent = ex.cur < ex.items.length ? X.status(ex.cur + 1, ex.items.length, level, ex.seed) : X.scoreStatus(good, ex.items.length);
+      // A tool that marks a name: its help, while it is chosen (SPEC, Annotations).
+      const marking = /** @type {Record<string, string>} */ (fr.status.tools)[S.tool];
+      statusEl.textContent = ex.cur >= ex.items.length ? X.scoreStatus(good, ex.items.length) : marking ?? X.status(ex.cur + 1, ex.items.length, level, ex.seed);
       return;
     }
     // The help line is for what the pointer is over; how to use the tool is in the panel.

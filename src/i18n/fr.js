@@ -61,10 +61,12 @@ export const fr = {
     select: 'Sélection', bond: 'Liaison', chain: 'Chaîne', ring: 'Cycle', atom: 'Atome',
     lonePair: 'Doublet', charge: 'Charge', partial: 'Charge partielle', group: 'Groupe', curved: 'Flèche courbe',
     rxn: 'Flèche de réaction', text: 'Texte', erase: 'Gomme', synthesis: 'Synthèse', distillation: 'Distillation', separation: 'Séparation', glassware: 'Verrerie', heating: 'Chauffage et support',
+    highlight: 'Surligneur', number: 'Numérotation',
   },
   toolKeys: {
     select: 'V', bond: 'B', chain: 'Z', ring: 'R', atom: 'A', lonePair: 'L', charge: 'Q', partial: 'D', group: 'G', curved: 'F',
     rxn: 'W', text: 'T', erase: 'E', synthesis: 'S', distillation: 'K', separation: 'P', glassware: 'X', heating: 'H',
+    highlight: 'U', number: 'N',
   },
   pieceNames: {
     flask: 'Ballon', flask3: 'Ballon tricol', allihn: 'Réfrigérant à boules', addfunnel: 'Ampoule d’addition (isobare)',
@@ -162,6 +164,14 @@ export const fr = {
       'Cliquez sur un objet pour l’effacer.',
       'Annuler (Ctrl+Z) le remet.',
     ],
+    highlight: [
+      'Touchez chaque liaison de la chaîne principale : un trait jaune la surligne.',
+      'Retouchez une liaison surlignée pour l’effacer.',
+    ],
+    number: [
+      'Touchez le carbone 1, à un bout de la chaîne surlignée : elle se numérote depuis lui.',
+      'Touchez l’autre bout pour inverser ; sur un cycle, retouchez le 1.',
+    ],
     synthesis: [
       'Choisissez la pièce dans la petite fenêtre à côté de l’outil.',
       'Touchez le fond pour la poser.',
@@ -200,6 +210,18 @@ export const fr = {
       text: 'Texte : glissez pour le déplacer.',
       piece: 'Pièce : glissez pour déplacer tout le montage ; près d’une pièce compatible, elle s’y emboîte.',
       loosePiece: 'Pièce libre : glissez pour la placer ; elle ne s’emboîte à aucune pièce.',
+    },
+    // In a nomenclature exercise, the help of the tool that marks a name, while it is chosen (SPEC, Annotations).
+    tools: {
+      highlight: 'Surligneur : touchez chaque liaison de la chaîne principale ; retouchez-en une pour l’effacer.',
+      number: 'Numérotation : touchez le carbone 1 de la chaîne surlignée ; sur un cycle, retouchez-le pour inverser.',
+    },
+    // A touch that marks nothing, and why.
+    marks: {
+      bond: 'Le Surligneur se pose sur une liaison : touchez le milieu d’un trait.',
+      none: 'Surlignez d’abord la chaîne principale, avec le Surligneur.',
+      branched: 'La partie surlignée se ramifie : gardez-en une seule chaîne pour la numéroter.',
+      middle: 'Le 1 va à un bout de la chaîne surlignée, pas en son milieu.',
     },
   },
   panel: {
