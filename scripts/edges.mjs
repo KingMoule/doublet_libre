@@ -126,6 +126,10 @@ const CHECK = `(async () => {
         const last = [...sheet.querySelectorAll('.detail .style')].at(-1), go = sheet.querySelector('[data-go]');
         last?.scrollIntoView({ block: 'nearest' });
         if (!last || !reached(last)) problems.push('dernier style du catalogue caché');
+        // How many questions: 25, the last pill (SPEC, Dix ou vingt-cinq questions).
+        const lastCount = [...sheet.querySelectorAll('input[name="count"]')].at(-1)?.closest('.style');
+        lastCount?.scrollIntoView({ block: 'nearest' });
+        if (!lastCount || !reached(lastCount)) problems.push('pastille « 25 questions » du catalogue des mécanismes cachée');
         go?.scrollIntoView({ block: 'nearest' });
         if (!go || !reached(go)) problems.push('bouton Commencer du catalogue inaccessible');
         sheet.querySelector('[data-close]')?.click();

@@ -96,15 +96,15 @@ test('the three directions in radios, both ways recommended, the chosen one\'s s
   assert.deepEqual([...d.matchAll(/name="style" value="(\w+)"/g)].map((m) => m[1]), ['both', 'name', 'draw']);
   assert.match(d, /value="name" checked/);
   assert.match(d, /Nommer et dessiner<span class="badge recommended">Recommandé<\/span>/);
-  assert.match(d, /Dix molécules dessinées : écrivez leur nom\./);
-  assert.match(d, /Dix noms : dessinez chaque molécule au-dessus de son nom\./);
+  assert.match(d, /Des molécules dessinées : écrivez leur nom\./);
+  assert.match(d, /Des noms : dessinez chaque molécule au-dessus de son nom\./);
   assert.match(d, /Une molécule à nommer, puis un nom à dessiner, à tour de rôle\./);
   // A standing tablet or a phone: pills with their short names, the sentence of the chosen one under them.
   const narrow = detail('alkanes', 'draw', 'alkanes', true);
   assert.match(narrow, /class="styles pills"/);
   assert.match(narrow, />Nommer \+ dessiner</);
   assert.match(narrow, /<p class="desc" id="style-desc">.*Dessiner seulement\..*au-dessus de son nom\.<\/p>/);
-  assert.match(styleSentence('name'), /<strong>Nommer seulement\.<\/strong> Dix molécules dessinées/);
+  assert.match(styleSentence('name'), /<strong>Nommer seulement\.<\/strong> Des molécules dessinées/);
 });
 
 test('the card\'s chip: the direction, which opens the catalogue on it', () => {

@@ -15,7 +15,7 @@ import { TEMPLATES, SETUP_TEMPLATES } from './templates.js';
 import * as A from './apparatus.js';
 import { LEVELS, ONLY, series } from './naming/generate.js';
 import { answerDrawing, answerName, solution, startDoc } from './naming/exercise.js';
-import { DRAWN, LEVELS as MECHANISM_LEVELS, partnerDrawing, series as mechanismSeries } from './mechanism/generate.js';
+import { DRAWN, LEVELS as MECHANISM_LEVELS, countsOf, partnerDrawing, series as mechanismSeries } from './mechanism/generate.js';
 import * as mechanismChooser from './chooser.js';
 import { COUNTS, seriesId } from './chooser.js';
 import * as namingChooser from './naming/chooser.js';
@@ -72,8 +72,8 @@ const KINDS = {
   naming: {
     // Each level both ways (the link of today), then to name only, to draw only (alkanes-name; SPEC, Le sens).
     levels: [...LEVELS, ...LEVELS.flatMap((l) => ONLY.map((d) => `${l}-${d}`))], series, link: 'exercice', title: X.title, seriesOf: X.seriesOf, clear: X.clear,
-    // 10 or 25 questions (SPEC, Dix ou vingt-cinq questions); the other exercises, 10.
-    counts: COUNTS,
+    // 10 or 25 questions at every level (SPEC, Dix ou vingt-cinq questions); syntheses, their own lengths.
+    counts: () => COUNTS,
     // A name to draw: the drawing tools and the marks; a molecule to name takes only the marks (showItem).
     tools: ['select', 'bond', 'chain', 'ring', 'atom', ...MARKERS, 'erase'],
     // No menus: the level is chosen in its catalogue (naming/chooser.js; SPEC, Exercices de nomenclature).
@@ -92,6 +92,8 @@ const KINDS = {
   },
   mechanism: {
     levels: MECHANISM_LEVELS, series: mechanismSeries, link: 'mecanisme', title: MX.title, seriesOf: MX.seriesOf, clear: MX.restart,
+    // 10 or 25 questions, but the aromatics' mix (SPEC, Dix ou vingt-cinq questions).
+    counts: countsOf,
     tools: ['select', 'bond', 'chain', 'ring', 'atom', 'lonePair', 'charge', 'curved', 'erase'],
     // No menus: the series is chosen in the catalogue (chooser.js; SPEC, Choisir la série).
     chooser: mechanismChooser,
@@ -1294,24 +1296,19 @@ export function startEditor(root) {
       /** @type {HTMLElement} */ (dlg.querySelector('#chooser-found')).textContent = search.value.trim() ? MX.chooser.found(shown.size) : '';
       details.innerHTML = shown.has(choice) ? UI.detail(choice, style, under, narrow(), count) : `<p class="empty">${MX.chooser.pickOne}</p>`;
     });
+    // A card, a style or a length chosen: the details drawn again, as a style may hold 10 questions only (the alcohols'
+    // E1 in Produit); the focus back on what was touched.
     dlg.addEventListener('change', (e) => {
       const t = /** @type {HTMLInputElement} */ (e.target);
-      if (t.name === 'rx') {
-        choice = t.value;
-        // A card touched closes a tablet's keyboard, opened by the search.
-        if (search && document.activeElement === search) search.blur();
-        details.innerHTML = UI.detail(choice, style, under, narrow(), count);
-        style = UI.choiceOf(/** @type {HTMLElement} */ (details.querySelector('[data-go]')).dataset.go ?? '')[1];
-      }
-      const go = /** @type {HTMLElement} */ (details.querySelector('[data-go]'));
-      if (t.name === 'style') {
-        style = t.value;
-        go.dataset.go = UI.levelOf(choice, style);
-        const sentence = details.querySelector('#style-desc');
-        if (sentence) sentence.innerHTML = UI.styleSentence(style);
-      }
-      if (t.name === 'count') go.dataset.count = String(count = Number(t.value));
-      if (t.name === 'style' || t.name === 'count') go.textContent = UI.goLabel(seriesId(go.dataset.go ?? '', count), under);
+      if (!['rx', 'style', 'count'].includes(t.name)) return;
+      if (t.name === 'rx') choice = t.value;
+      if (t.name === 'style') style = t.value;
+      if (t.name === 'count') count = Number(t.value);
+      // A card touched closes a tablet's keyboard, opened by the search.
+      if (search && document.activeElement === search) search.blur();
+      details.innerHTML = UI.detail(choice, style, under, narrow(), count);
+      if (t.name === 'rx') style = UI.choiceOf(/** @type {HTMLElement} */ (details.querySelector('[data-go]')).dataset.go ?? '')[1];
+      else /** @type {HTMLInputElement | null} */ (details.querySelector(`input[name="${t.name}"]:checked`))?.focus();
     });
     dlg.showModal();
     // The focus on the series under way, not on anything that would bring up a tablet's keyboard.
@@ -2029,13 +2026,13 @@ export function startEditor(root) {
   setMode('mechanism');
   // A series' link (#exercice-alkanes-4821, #mecanisme-hydration-arrows-4821, #synthese-route-4821) opens that
   // series, the same for everyone, on load or pasted later; 25 questions, its length after the level
-  // (#exercice-alkanes-25-4821), where the exercise has them.
+  // (#exercice-alkanes-25-4821), where its level has them (not the aromatics' mix).
   const openLink = () => {
     const link = /^#(exercice|mecanisme|synthese)-([a-z]+\d?(?:-[a-z]+)?)(?:-(25))?-(\d+)$/.exec(location.hash);
     const kind = /** @type {Kind} */ (Object.keys(KINDS).find((k) => KINDS[/** @type {Kind} */ (k)].link === link?.[1]) ?? 'naming');
-    const K = /** @type {{levels: string[], counts?: number[]}} */ (KINDS[kind]);
+    const K = /** @type {{levels: string[], counts?: (level: string) => number[]}} */ (KINDS[kind]);
     const [level, count, seed] = [link?.[2] ?? '', Number(link?.[3] ?? 10), Number(link?.[4])];
-    if (!link || !K.levels.includes(level) || (count !== 10 && !K.counts?.includes(count))) return;
+    if (!link || !K.levels.includes(level) || (count !== 10 && !K.counts?.(level).includes(count))) return;
     if (S.mode === 'exercise' && S.kind === kind && S.ex?.level === level && S.ex.seed === seed && S.ex.count === count) return;
     openExercise(kind);
     startSeries(level, seed, count);

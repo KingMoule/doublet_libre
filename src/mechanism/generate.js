@@ -156,6 +156,13 @@ export const mixStyles = (reaction) => {
 export const MIXES = [.../** @type {string[]} */ ([...new Set(REACTIONS.map((r) => familyOf(r)))].filter((f) => REACTIONS.filter((r) => familyOf(r) === f).length > 1)), 'mech', 'all'];
 /** A level is a reaction and one of its styles: hx-progressive, hydration-arrows, ozonolysis-substrate…; or a mix: mix-alkene, mix-mech, mix-all. */
 export const LEVELS = [...REACTIONS.flatMap((r) => stylesOf(r).map((s) => `${r}-${s}`)), ...MIXES.map((m) => `mix-${m}`)];
+/**
+ * How many questions a series of the level may have (SPEC, Dix ou vingt-cinq questions): 10 or 25, but for two that
+ * cannot ask 25 different ones. The aromatics' mix: all from benzene, nitration and sulfonation ask 3 questions each,
+ * 21 at most. The alcohols' E1 in Produit: one reagent, and 19 alcohols at most whose E1 leaves a choice.
+ * @param {string} level
+ */
+export const countsOf = (level) => (['mix-aromatic', 'alcohole1-product'].includes(level) ? [10] : [10, 25]);
 const PROGRESSIVE = /** @type {Style[]} */ (['arrows', 'arrows', 'arrows', 'structures', 'structures', 'structures', 'complete', 'complete', 'product', 'product']);
 const PLAIN_PROGRESSIVE = /** @type {Style[]} */ ([...Array(4).fill('product'), ...Array(3).fill('reagents'), ...Array(3).fill('substrate')]);
 // The lone pairs of a neutral atom of a product, as a mechanism draws them; a carbanion's C⁻ has one.
@@ -1636,6 +1643,7 @@ function pathways(seed, count) {
 function mixed(scope, seed, count) {
   const rand = random(seed);
   const pool = scope === 'all' ? [...REACTIONS] : scope === 'mech' ? REACTIONS.filter((r) => stylesOf(r).includes('arrows')) : REACTIONS.filter((r) => familyOf(r) === scope);
+  const every = [...pool];
   const once = scope === 'all' || scope === 'mech';
   /** @type {Item[]} */
   const items = [];
@@ -1643,9 +1651,13 @@ function mixed(scope, seed, count) {
   /** @type {Reaction[]} */
   const drawn = [];
   const seen = new Set();
+  // A family's: a reaction twice a ten at most (5 times out of 25; SPEC, Dix ou vingt-cinq questions).
+  const most = Math.ceil((2 * count) / 10);
   for (let k = 0; items.length < count; k++) {
     if (k > 50 * count) throw new Error(`mechanism: no mix-${scope}`);
-    const free = once ? pool : pool.filter((r) => drawn.filter((x) => x === r).length < 2 && r !== drawn.at(-1));
+    // Each reaction once; all asked (25 out of the 23 mechanisms), the draw starts again on all, but the one just asked.
+    if (once && !pool.length) pool.push(...every.filter((r) => r !== drawn.at(-1)));
+    const free = once ? pool : pool.filter((r) => drawn.filter((x) => x === r).length < most && r !== drawn.at(-1));
     // A dead end, the only free reaction being the one just asked: the draw starts again, the same for the same seed.
     if (!free.length) { items.length = 0; drawn.length = 0; seen.clear(); continue; }
     const reaction = once ? pool.splice(Math.floor(rand() * pool.length), 1)[0] : free[Math.floor(rand() * free.length)];
@@ -1680,7 +1692,11 @@ export function series(level, seed, count = 10) {
   // Benzene's substitutions take benzene alone (SPEC, Composés aromatiques): their items differ by their variant only.
   const arene0 = familyOf(reaction) === 'aromatic' ? /** @type {M.Doc} */ (arene('', 0)?.doc) : null;
   for (let chunk = 0; items.length < count; chunk++) {
-    if (chunk > 50) throw new Error(`mechanism: no ${level} after ${chunk} chunks`);
+    if (chunk > 100) throw new Error(`mechanism: no ${level} after ${chunk} chunks`);
+    // No new substrate after 50 chunks (the alkanes and alkynes of 8 carbons at most, before 25): one comes back with
+    // another reagent or in another style, never the same question (SPEC, Dix ou vingt-cinq questions). A series of
+    // ten never gets here: it is the same as before.
+    const again = chunk > 50;
     // The alkenes of the nomenclature generator, or alkynes drawn twice (alkynes.js).
     const from = (/** @type {string} */ family) => namingSeries(family, seed * 53 + chunk, 10).items.map((it) => ({ doc: it.doc, bent: it.doc, name: it.name }));
     // One substrate in three, while there are some, a cycloalkene whose two centres the reaction fixes (figure 7.21),
@@ -1692,15 +1708,20 @@ export function series(level, seed, count = 10) {
       : familyOf(reaction) === 'halide' ? from('haloalkanes') : familyOf(reaction) === 'alcohol' ? from('simpleAlcohols') : familyOf(reaction) === 'alkyne' ? alkynes(seed * 53 + chunk, 10)
       : from('alkenes').filter((s) => !fixing(s)).flatMap((s, k) => (k % 2 && rings.length ? [s, /** @type {typeof s} */ (rings.shift())] : [s]));
     for (const { doc: d, bent, name } of substrates) {
-      if (items.length >= count || (seen.has(name) && !arene0) || d.atoms.filter((t) => t.element === 'C').length > 8) continue;
+      if (items.length >= count || (seen.has(name) && !arene0 && !again) || d.atoms.filter((t) => t.element === 'C').length > 8) continue;
       const i = items.length;
-      const x = way.x?.(seed + i) ?? '';
+      // Past 50 chunks, a reagent the substrate was not asked with yet, and that the reaction takes with it, when the
+      // reaction has another (Br₂ after Cl₂, or Br₂ where Cl₂ leaves no choice).
+      const xs = [0, 1].map((k) => way.x?.(seed + i + k) ?? '');
+      const fits = (/** @type {string} */ v) => { const t = addition(d, reaction, v); return !!t && !way.skip?.(d, t); };
+      const x = (again && xs.find((v) => !seen.has(`${name}|${v}`) && fits(v))) || xs[0];
       const a = addition(d, reaction, x);
       if (!a || way.skip?.(d, a)) continue;
       // At most one item in three with wedges.
       if (fixing({ doc: d }) && 3 * items.filter((t) => t.answer.stereo?.length).length >= i + 1) continue;
       // Progressive: a style the reaction has not (Réactifs, for the alkynes) gives the product to draw.
-      const turn = (way.progressive ?? (plain ? PLAIN_PROGRESSIVE : PROGRESSIVE))[i % 10];
+      // Over 25 questions, the climb of ten stretched: question i takes the style of question ⌊i × 10 / count⌋.
+      const turn = (way.progressive ?? (plain ? PLAIN_PROGRESSIVE : PROGRESSIVE))[Math.floor((i * 10) / count)];
       const style = chosen !== 'progressive' ? /** @type {Style} */ (chosen) : stylesOf(reaction).includes(turn) ? turn : 'product';
       // Produit asks where each group goes: at most one item in three where either way gives the same product
       // (éthène, cyclohexène), unless its stereo shows; or which oxidant: a secondary alcohol, whose ketone both give.
@@ -1743,7 +1764,9 @@ export function series(level, seed, count = 10) {
       const choices = style === 'reagents' ? choose(d, reaction, reagent, seed + i, x) : undefined;
       // Réactifs wants three conditions at least: with fewer reactions that apply (an alkyne), another substrate.
       if (choices && choices.length < 3) continue;
-      seen.add(name);
+      const question = `${name}|${reagent}|${style}`;
+      if (again && seen.has(question)) continue;
+      seen.add(name).add(question).add(`${name}|${x}`);
       items.push({ reaction, style, alkene: name, reagent, x, product, cation: a.cation, substrate: d, given, answer, steps: style === 'arrows' || style === 'complete' ? later : [], choices, once,
         ...(also ? { also: [also] } : {}) });
     }

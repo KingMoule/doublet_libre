@@ -95,8 +95,8 @@ Ces critères sont des listes ordonnées : une famille y ajoute des entrées et 
   | Sens | Nom court | Phrase |
   |---|---|---|
   | Nommer et dessiner (Recommandé) | Nommer + dessiner | Une molécule à nommer, puis un nom à dessiner, à tour de rôle. |
-  | Nommer seulement | Nommer | Dix molécules dessinées : écrivez leur nom. |
-  | Dessiner seulement | Dessiner | Dix noms : dessinez chaque molécule au-dessus de son nom. |
+  | Nommer seulement | Nommer | Des molécules dessinées : écrivez leur nom. |
+  | Dessiner seulement | Dessiner | Des noms : dessinez chaque molécule au-dessus de son nom. |
 
   Une même graine donne les mêmes molécules dans les trois sens. Le lien d'aujourd'hui garde l'alternance (`#exercice-alkanes-15`), et un sens seul s'ajoute au niveau (`#exercice-alkanes-name-15`, `#exercice-alkanes-draw-15`) : les liens déjà donnés mènent aux mêmes séries.
 
@@ -631,9 +631,12 @@ Demandé par l'enseignant le 2026-12-01, ses choix en cartes : une série de 10 
 - **La nomenclature** tient 25 molécules différentes à chaque niveau sans rien changer ; les 10 premières d'une série de 25 sont celles de la série de 10 de même graine.
 - **Les mécanismes** : les séries de 10 ne changent pas (comparées à `main`). Pour en tenir 25 :
   - **Progressif** : la même montée, étirée. La question i (de 0 à 24) prend le style de la question ⌊i × 10 / 25⌋ de la série de 10 : 3 Flèches, 3 Structures, 2 Complet, 2 Produit donnent 8, 7, 5 et 5 ; un Progressif propre à une réaction s'étire de même.
-  - **Les substrats** : quand il n'y en a plus de nouveaux (les alcanes et les alcynes de 8 carbones au plus s'épuisent avant 25), un substrat déjà pris revient avec un autre réactif : l'autre halogène, un autre alkyle ou un autre carbonyle. Jamais deux fois la même question.
+  - **Les substrats** : quand il n'y en a plus de nouveaux (les alcanes et les alcynes de 8 carbones au plus s'épuisent avant 25), un substrat déjà pris revient avec un autre réactif : l'autre halogène, un autre alkyle ou un autre carbonyle, ou dans un autre style au Progressif. Jamais deux fois la même question.
   - **Toutes les réactions d'une famille** : une réaction au plus deux fois par tranche de 10 questions (5 fois sur 25), jamais deux fois de suite.
   - **Les méli-mélos** : des réactions toutes différentes, puis, quand toutes sont passées (23 réactions à mécanisme), le tirage repart sur toutes, sans reprendre celle qui vient d'être posée.
+  - **Deux séries restent à 10**, faute de 25 questions différentes ; leur détail dit pourquoi à la place des pastilles, et leur bouton lance 10 questions quelle que soit la longueur choisie avant :
+    - « Toutes les réactions » des aromatiques (choix de l'enseignant, 2026-12-01) : tout part du benzène, et la nitration et la sulfonation n'ont qu'un réactif, donc 3 questions chacune en Flèches, Structures ou Complet ; avec 5 fois au plus par réaction, 21 questions au plus. Chaque réaction aromatique, prise seule, offre 25, et ses questions se répètent comme dans une série de 10 (le benzène, un seul réactif) ;
+    - l'E1 des alcools au style Produit, par le même choix : un seul réactif, et 19 alcools au plus de 8 carbones dont l'E1 laisse un choix (deux alcènes, ou E et Z). Ses autres styles offrent 25.
 
 ### Séries mélangées
 
@@ -795,4 +798,4 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 50 | Nomenclature, le sens : Nommer et dessiner, Nommer seulement, Dessiner seulement ; la pastille de la carte ; les liens d'un seul sens | Une même graine donne les mêmes molécules dans les trois sens ; les séries d'aujourd'hui (graines 1 à 40 de chaque niveau) identiques à `main` ; la pastille ouvre le catalogue sur le sens ; dans l'app, un lien `-name-` et un lien `-draw-` ouverts, une série « Dessiner seulement » commencée sur tablette | faite |
 | 51 | Le menu Exercice ouvre le catalogue (Mécanismes, Nomenclature) : rien « En cours », Commencer, pas de Revenir à la série du menu ; au retour, la série où on l'a laissée | La feuille sans série en cours n'a ni « En cours » ni « Continuer » ; `edges.mjs` : le catalogue ouvert par le menu aux six tailles, vu échouer d'abord ; dans l'app, par de vrais événements : Exercice → Nomenclature, une famille commencée sans Revenir, puis un mécanisme libre et le retour sur la même question | faite |
 | 52 | Nomenclature, 10 ou 25 questions : « Nombre de questions » dans le détail du catalogue, la série de 25, son lien `-25-`, Nouvelle série qui garde la longueur | Le détail reprend la longueur en cours, Continuer seulement sans changement ; les 10 premières molécules d'une série de 25 sont celles de la série de 10 ; un lien `-25-` ouvre 25 questions, un lien d'aujourd'hui 10 ; `edges.mjs` : les 25 points de progression dans le panneau et les pastilles atteignables, aux six tailles, vu échouer d'abord ; dans l'app, par de vrais événements, une série de 25 commencée sur tablette debout et la fin de série | faite |
-| 53 | Mécanismes, 25 questions : le Progressif étiré, les substrats qui reviennent avec un autre réactif, les réactions d'une famille et des méli-mélos qui reviennent ; « Nombre de questions » dans leur catalogue | Graines 1 à 40 de chaque niveau à 25 questions sans plantage ni question en double ; les séries de 10 identiques à `main` (`compare-main.mjs mechanism`) ; un Progressif de 25 donne 8, 7, 5, 5 ; deux ou trois séries de 25 imprimées et relues en chimiste ; dans l'app, une série de 25 commencée | à faire |
+| 53 | Mécanismes, 25 questions : le Progressif étiré, les substrats qui reviennent avec un autre réactif, les réactions d'une famille et des méli-mélos qui reviennent ; « Nombre de questions » dans leur catalogue ; deux séries restent à 10 et disent pourquoi | Graines 1 à 40 de chaque niveau à 25 questions sans plantage ni question en double (hors aromatiques, qui répètent déjà à 10) ; les séries de 10 identiques à `main` (`compare-main.mjs mechanism`) ; un Progressif de 25 donne 8, 7, 5, 5 ; deux ou trois séries de 25 imprimées et relues en chimiste ; dans l'app, une série de 25 commencée, et le style Produit de l'E1 qui repasse à 10 | faite |

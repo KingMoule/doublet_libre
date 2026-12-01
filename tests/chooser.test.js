@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS, REACTIONS, stylesOf } from '../src/mechanism/generate.js';
-import { catalogue, choiceCard, detail, found, levelOf, sheet } from '../src/chooser.js';
+import { catalogue, choiceCard, detail, found, levelOf, seriesId, sheet } from '../src/chooser.js';
 import { fr } from '../src/i18n/fr.js';
 
 // Phase 46: the catalogue a mechanism series is chosen in (SPEC, Choisir la série), in place of the Réaction and
@@ -39,7 +39,7 @@ test('every style says what it asks, in a sentence', () => {
   assert.match(d, /value="arrows" checked/);
   assert.match(d, /Recommandé/);
   // One style alone: its sentence, no radio.
-  assert.doesNotMatch(detail('competition', 'pathway', 'hx-progressive', false), /type="radio"/);
+  assert.doesNotMatch(detail('competition', 'pathway', 'hx-progressive', false), /name="style"/);
 });
 
 test('opened by the Exercice menu, nothing under way yet: the first series chosen, not « En cours », Commencer', () => {
@@ -47,15 +47,36 @@ test('opened by the Exercice menu, nothing under way yet: the first series chose
   const html = sheet('alkanehalogenation-progressive', false, '');
   assert.match(html, /value="alkanehalogenation" checked>/);
   assert.doesNotMatch(html, /aria-current|>En cours</);
-  assert.match(html, /data-go="alkanehalogenation-progressive">Commencer la série</);
+  assert.match(html, /data-go="alkanehalogenation-progressive" data-count="10">Commencer la série</);
+});
+
+test('10 or 25 questions, but for the aromatics\' mix, which says why', () => {
+  // Phase 53 (SPEC, Dix ou vingt-cinq questions).
+  const d = detail('hx', 'arrows', 'hx-progressive', false, 25);
+  assert.deepEqual([...d.matchAll(/name="count" value="(\d+)"( checked)?/g)].map((m) => m[1] + (m[2] ?? '')), ['10', '25 checked']);
+  assert.match(d, /data-go="hx-arrows" data-count="25">Commencer la série</);
+  assert.match(detail('hx', 'arrows', seriesId('hx-arrows', 25), false, 25), /data-count="25">Continuer la série</);
+  // A mix holds 25 too; the aromatics' stays at 10, whatever was chosen before.
+  assert.match(detail('mix-alkene', 'progressive', 'hx-progressive', false, 25), /data-go="mix-alkene" data-count="25"/);
+  const aromatic = detail('mix-aromatic', 'progressive', 'hx-progressive', false, 25);
+  assert.doesNotMatch(aromatic, /name="count"/);
+  assert.match(aromatic, /10 questions seulement : tout part du benzène/);
+  assert.match(aromatic, /data-go="mix-aromatic" data-count="10">Commencer la série</);
+  // The alcohols' E1 in Produit, its own reason.
+  const e1 = detail('alcohole1', 'product', 'hx-progressive', false, 25);
+  assert.doesNotMatch(e1, /name="count"/);
+  assert.match(e1, /10 questions seulement : peu d’alcools de 8 carbones au plus laissent, par E1, un choix/);
+  assert.match(e1, /data-go="alcohole1-product" data-count="10"/);
+  // Its other styles hold 25.
+  assert.match(detail('alcohole1', 'arrows', 'hx-progressive', false, 25), /value="25" checked/);
 });
 
 test('Continuer on the series under way, Commencer on any other; nothing starts on its own', () => {
-  assert.match(detail('hx', 'progressive', 'hx-progressive', false), /data-go="hx-progressive">Continuer la série</);
-  assert.match(detail('hx', 'arrows', 'hx-progressive', false), /data-go="hx-arrows">Commencer la série</);
+  assert.match(detail('hx', 'progressive', 'hx-progressive', false), /data-go="hx-progressive" data-count="10">Continuer la série</);
+  assert.match(detail('hx', 'arrows', 'hx-progressive', false), /data-go="hx-arrows" data-count="10">Commencer la série</);
   // A style the reaction has not: its first, Progressif.
   assert.match(detail('ozonolysis', 'arrows', 'hx-progressive', false), /data-go="ozonolysis-progressive"/);
-  assert.match(detail('mix-alkene', 'progressive', 'hx-progressive', false), /data-go="mix-alkene">Commencer la série</);
+  assert.match(detail('mix-alkene', 'progressive', 'hx-progressive', false), /data-go="mix-alkene" data-count="10">Commencer la série</);
 });
 
 test('the choice card: the family and its chapter, the whole name, the style; a mix says its own name', () => {
