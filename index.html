@@ -68,6 +68,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden;
 }
 
+/* A nomenclature exercise: no column on the right, the panel under the drawing, its content in the middle (SPEC,
+   Disposition). A phone has it there already (max-width: 760px); a short screen keeps it on the right, or the panel
+   would leave no room to draw (edges.mjs, 1100 × 500 and 812 × 375). */
+@media (min-width: 761px) and (min-height: 600px) {
+  .app[data-ex="naming"] { grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "top top" "tools stage" "tools panel" "status status"; }
+  .app[data-ex="naming"] .panel { border-left: 0; border-top: 1px solid var(--rule); max-height: 50vh; padding-inline: max(1rem, calc(50% - 14rem)); }
+}
+
 /* Top bar */
 .top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--rule); }
 .top .name { font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; letter-spacing: -0.01em; }

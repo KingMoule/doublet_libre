@@ -14,7 +14,7 @@ import { GROUPS, attachGroup } from './groups.js';
 import { TEMPLATES, SETUP_TEMPLATES } from './templates.js';
 import * as A from './apparatus.js';
 import { LEVELS, series } from './naming/generate.js';
-import { answerDrawing, answerName, solution } from './naming/exercise.js';
+import { answerDrawing, answerName, solution, startDoc } from './naming/exercise.js';
 import { DRAWN, LEVELS as MECHANISM_LEVELS, REACTIONS, partnerDrawing, series as mechanismSeries, stylesOf } from './mechanism/generate.js';
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
@@ -68,7 +68,7 @@ const KINDS = {
     /** @param {string[]} values */ join: ([level]) => level,
     /** @param {string} l */ levelName: (l) => /** @type {Record<string, string>} */ (X.levels)[l],
     /** @param {any} it */ typed: (it) => it.dir === 'name',
-    /** @param {any} it */ start: (it) => (it.dir === 'name' ? it.doc : M.emptyDoc()),
+    /** @param {any} it the molecule to name, or the name to draw written in the middle */ start: (it) => startDoc(it),
     /** @param {any} it @param {M.Doc} doc @param {string} name */ answer: (it, doc, name) => (it.dir === 'name' ? answerName(it, name) : answerDrawing(it, doc)),
     /** @param {any} it */ solution: (it) => solution(it),
     /** @param {any} it */ tool: (it) => 'chain',
@@ -398,7 +398,11 @@ export function startEditor(root) {
     const answer = it && docBounds(it.answer.doc, layout(it.answer.doc));
     const more = it?.style === 'substrate' ? { l: (answer?.l ?? 0) - 2 * STYLE.bond } : { r: (answer?.r ?? 0) + 2 * STYLE.bond };
     const route = routeShown() ? S.doc.reactionArrows.length : 0;
-    const [own, whole] = [docBounds(S.doc, S.layout), answer ? { ...answer, ...more } : map ? roomOf(map) : route ? routeRoom(route) : null];
+    // A name to draw, written at (0, 0): the room of its molecule over it, where the student builds it (SPEC, Disposition).
+    const toDraw = S.mode === 'exercise' && S.ex?.kind === 'naming' && !S.ex.showSol && S.ex.items[S.ex.cur]?.dir === 'draw' ? S.ex.items[S.ex.cur] : null;
+    const molecule = toDraw && docBounds(toDraw.doc, layout(toDraw.doc));
+    const above = molecule && { l: (molecule.l - molecule.r) / 2, r: (molecule.r - molecule.l) / 2, t: molecule.t - molecule.b - 30, b: 0 };
+    const [own, whole] = [docBounds(S.doc, S.layout), answer ? { ...answer, ...more } : above ?? (map ? roomOf(map) : route ? routeRoom(route) : null)];
     const b = own && whole ? { l: Math.min(own.l, whole.l), t: Math.min(own.t, whole.t), r: Math.max(own.r, whole.r), b: Math.max(own.b, whole.b) } : own ?? whole;
     const minW = 420;
     if (!b) {
@@ -1106,6 +1110,8 @@ export function startEditor(root) {
     }
     if (mode === 'exercise' && S.mode !== 'exercise') S.aside = { doc: S.doc, history: S.history };
     S.mode = mode;
+    // The exercise shown, for the layout: a nomenclature one has its panel under the drawing (SPEC, Disposition).
+    if (mode === 'exercise') root.dataset.ex = S.kind; else delete root.dataset.ex;
     for (const b of root.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b instanceof HTMLElement && b.dataset.mode === mode));
     $('#exercise-menu').classList.toggle('on', mode === 'exercise');
     if (mode === 'exercise') { if (S.ex) showItem(); else startSeries(KINDS[S.kind].levels[0], newSeed()); return; }
@@ -1509,24 +1515,28 @@ export function startEditor(root) {
     const n = ex.items.length;
     // data-r: the result of each item, ok, remark or wrong.
     const dots = `<div class="dots" aria-hidden="true">${ex.items.map((_, i) => `<i${ex.res[i] ? ` data-r="${ex.res[i]}"` : ''}${i === ex.cur ? ' class="cur"' : ''}></i>`).join('')}</div>`;
-    let h = `<div class="card"><span class="card-icon"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">${ex.kind === 'mechanism' ? ICONS.curved : ex.kind === 'synthesis' ? ICONS.rxn : ICONS.chain}</svg></span>
-      <div><h2>${K.title}</h2><p class="muted small">${K.seriesOf(n)}</p></div></div>
-      ${K.menus(ex.level).map((m) => `<label for="${m.id}">${m.label}</label>
-      <select id="${m.id}" data-menu>${menuOptions(m)}</select>`).join('')}`;
+    const menus = K.menus(ex.level).map((m) => `<label for="${m.id}">${m.label}</label>
+      <select id="${m.id}" data-menu>${menuOptions(m)}</select>`).join('');
+    // A nomenclature exercise has its panel under the drawing: what is done first on top, the progress and the level
+    // last, no title card (SPEC, Disposition).
+    const under = ex.kind === 'naming';
+    let h = under ? '' : `<div class="card"><span class="card-icon"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">${ex.kind === 'mechanism' ? ICONS.curved : ex.kind === 'synthesis' ? ICONS.rxn : ICONS.chain}</svg></span>
+      <div><h2>${K.title}</h2><p class="muted small">${K.seriesOf(n)}</p></div></div>${menus}`;
     if (ex.cur >= n) {
       const good = ex.res.filter((r) => r !== 'wrong').length;
       return `${h}<h2>${X.done}</h2><p class="score">${good} / ${n}</p>${dots}
         <ul class="recap">${ex.items.map((it, i) => `<li><span class="mark" data-r="${ex.res[i] ?? 'wrong'}">${ex.res[i] === 'wrong' ? '✗' : '✓'}</span>
           <span><span class="chem">${esc(K.ask(it).target)}</span> <span class="muted small">· ${K.ask(it).how}${ex.res[i] === 'remark' ? `, ${X.withRemark}` : ''}</span></span></li>`).join('')}</ul>
-        <div class="row"><button type="button" class="primary" data-ex="restart">${X.again}</button><button type="button" data-ex="new">${X.newSeries}</button></div>`;
+        <div class="row"><button type="button" class="primary" data-ex="restart">${X.again}</button><button type="button" data-ex="new">${X.newSeries}</button></div>${under ? menus : ''}`;
     }
     const it = ex.items[ex.cur];
     const ask = K.ask(it);
-    // A mechanism or a synthesis: the reaction, then what to do; a molecule: « Dessinez : » and its name.
+    // A mechanism or a synthesis: the reaction, then what to do; a molecule: « Dessinez … : » and its name.
     const question = ex.kind === 'naming'
       ? `<p>${ask.prompt} <strong class="chem">${esc(ask.target)}</strong></p>`
       : `<p><strong class="chem">${esc(ask.target)}</strong></p><p>${ask.prompt}</p>`;
-    h += `<div class="progress"><span class="count">${X.question(ex.cur + 1, n)}</span>${dots}</div>`;
+    const progress = `<div class="progress"><span class="count">${X.question(ex.cur + 1, n)}</span>${dots}</div>`;
+    if (!under) h += progress;
     // Conditions to choose (Réactifs): one button each, the one touched marked right or wrong. A path (Voie): the one
     // touched pressed, then marked once Vérifier has said whether it is the one.
     const pathway = it.style === 'pathway';
@@ -1559,7 +1569,7 @@ export function startEditor(root) {
       <button type="button" data-ex="next"${ex.res[ex.cur] ? '' : ' disabled'}>${ex.cur === n - 1 ? X.score : X.next}</button></div>`;
     if (ex.showSol) h += `<h3>${X.solution}</h3><ol class="steps">${K.solution(it).steps.map((/** @type {string} */ s) => `<li>${esc(s)}</li>`).join('')}</ol>`;
     else if (!ex.res[ex.cur]) h += `<p class="muted small">${X.firstCheck}</p>`;
-    return h;
+    return under ? h + progress + menus : h;
   }
 
   function renderPanel() {

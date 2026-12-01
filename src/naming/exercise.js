@@ -16,6 +16,18 @@ import { NamingError, nameOf, spell } from './namer.js';
 const X = fr.exercise;
 const N = fr.naming;
 
+/**
+ * Where an item starts: a copy of the molecule to name, or the name to draw written in the middle, as large as a title,
+ * an ordinary text the student builds the molecule over (SPEC, Disposition).
+ * @param {Item} item @returns {M.Doc}
+ */
+export function startDoc(item) {
+  if (item.dir === 'name') return structuredClone(item.doc);
+  const doc = M.emptyDoc();
+  M.addText(doc, { x: 0, y: 0, text: item.name, size: 22 });
+  return doc;
+}
+
 /** A typed name: right, right with remarks on its writing, or wrong with the rule it breaks. @param {Item} item @param {string} typed @returns {Answer} */
 export function answerName(item, typed) {
   const c = checkName(typed, [item.name, ...item.naming.also], item.wrong);
