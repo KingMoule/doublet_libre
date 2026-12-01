@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
 import { TEMPLATES, builder } from '../src/templates.js';
-import { checkMechanism, label } from '../src/mechanism/check.js';
+import { atomsOf, checkMechanism, label } from '../src/mechanism/check.js';
+import { arrowGeometry, formingBond, layout } from '../src/render.js';
 import { toGraph } from '../src/naming/graph.js';
 import { fr } from '../src/i18n/fr.js';
 import { series } from '../src/mechanism/generate.js';
@@ -159,6 +160,34 @@ test('the dot of a radical forgotten, or on the wrong carbon, is told; a state i
 // ---------- the generator ----------
 
 const items = [1, 2, 3].flatMap((s) => series('radical-progressive', s).items);
+
+test('the half arrows of R• + H–Br dropped under the +, where a student sees the middle: the C–H bond (reported 2026-12-01)', () => {
+  // Hex-1-ène (série Flèches 4, question 3), propagation 2: the Br of the radical's CH₂Br stands on the middle of C•
+  // and H, so the C–H bond is drawn under it, at (62, 33) from C•. The student dropped both half arrows under the +,
+  // at (83, 30): there is drawn the C•–Br bond with the Br of HBr, which both took. A radical takes the H drawn.
+  const it = series('radical-arrows', 4).items[2];
+  assert.equal(`${it.alkene} ${it.reagent}`, 'hex-1-ène HBr (ROOR)');
+  const d = structuredClone(it.answer.doc);
+  const [radical, bond] = d.curvedArrows.filter((ca) => 'between' in ca.to).slice(-2);
+  const c = /** @type {M.Atom} */ (M.findAtom(d, /** @type {{between: string[]}} */ (radical.to).between[0]));
+  const dropped = { x: c.x + 83, y: c.y + 30 };
+  for (const ca of [radical, bond]) ca.to = { between: /** @type {[string, string]} */ (formingBond(d, atomsOf(d, ca.from), dropped)) };
+  assert.equal(answerMechanism(it, d).verdict, 'right');
+});
+
+test('a bond forms between species on the same side of the same arrow, not with an atom of another line', () => {
+  // Cyclopentène (série Flèches 10), propagation 2: the middle of C• and the H of RO–H, a line above, lay 1.6 from
+  // where C•–H is drawn.
+  const it = series('radical-arrows', 10).items.find((i) => i.alkene === 'cyclopentène');
+  assert.ok(it);
+  const d = it.answer.doc, L = layout(d);
+  for (const ca of d.curvedArrows.filter((x) => 'between' in x.to)) {
+    const p = /** @type {NonNullable<ReturnType<typeof arrowGeometry>>} */ (arrowGeometry(d, L, ca)).p3;
+    for (const [dx, dy] of [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]]) {
+      assert.deepEqual(formingBond(d, atomsOf(d, ca.from), { x: p.x + dx, y: p.y + dy })?.slice().sort(), [.../** @type {{between: string[]}} */ (ca.to).between].sort(), `${ca.id} ${dx} ${dy}`);
+    }
+  }
+});
 
 test('each generated radical addition passes its own check, on the three lines of figure 7.12', () => {
   for (const item of items) {
