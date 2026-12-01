@@ -3,7 +3,7 @@ import { fr } from '../i18n/fr.js';
 import * as M from '../model.js';
 import { checkName } from './check.js';
 import { sameMolecule, toGraph } from './graph.js';
-import { NamingError, nameOf, spell } from './namer.js';
+import { NamingError, nameAlong, nameOf, spell } from './namer.js';
 
 /**
  * What the Exercice mode shows: the verdict on an answer, typed or drawn, and the solution.
@@ -27,24 +27,63 @@ export function startDoc(item) {
   return doc;
 }
 
-/** A typed name: right, right with remarks on its writing, or wrong with the rule it breaks. @param {Item} item @param {string} typed @returns {Answer} */
-export function answerName(item, typed) {
-  const c = checkName(typed, [item.name, ...item.naming.also], item.wrong);
-  if (c.verdict === 'empty') return { verdict: 'empty', title: X.emptyName, lines: [] };
-  if (c.verdict === 'right') {
-    const remarks = c.remarks.map((r) => N.remarks[r]);
-    return remarks.length ? { verdict: 'right', title: X.remark, lines: [...remarks, X.write(item.name)] } : { verdict: 'right', title: X.right, lines: [] };
-  }
-  if (c.rule) return { verdict: 'wrong', title: X.wrongRule, lines: [/** @type {Record<string, string>} */ (N.rules)[c.rule]] };
-  return { verdict: 'wrong', title: X.wrong, lines: [X.tryAgain] };
+/**
+ * What the student's marks lead to, as remark lines (SPEC, Annotations): none when nothing is highlighted, or when the
+ * marks agree with the name; one when the highlighted part is no single chain; otherwise the chain, then its
+ * numbering if it has one, by the name they lead to and the rule they break (nameAlong).
+ * @param {M.Doc} doc @returns {string[]}
+ */
+function markRemarks(doc) {
+  const lit = doc.bonds.filter((b) => b.highlight);
+  if (!lit.length) return [];
+  // The chain from its carbon 1, or, not numbered, from an end (any atom of a ring), on a copy numbered there.
+  const one = doc.atoms.find((a) => a.number === 1 && M.numberedChain(doc, a.id));
+  const d = structuredClone(doc);
+  const atoms = [...new Set(lit.flatMap((b) => [b.a, b.b]))];
+  const start = one?.id ?? atoms.find((id) => !M.cannotNumber(d, id));
+  if (start && !one) M.numberFrom(d, start);
+  const order = start ? M.numberedChain(d, start) : null;
+  if (!order || order.length !== atoms.length) return [X.markBranched];
+  const g = toGraph(doc);
+  const at = order.map((id) => g.ids?.indexOf(id) ?? -1);
+  if (at.includes(-1)) return [];
+  const r = nameAlong(g, at, lit.length === order.length, !!one);
+  if (!r) return [];
+  const rule = /** @type {Record<string, string>} */ (N.rules)[r.rule];
+  return [r.on === 'chain' ? X.markChain(r.name, rule) : X.markNumbering(r.name, rule)];
 }
 
-/** A drawing: the molecule asked for, wherever and however it is drawn; otherwise what was drawn. @param {Item} item @param {M.Doc} doc @returns {Answer} */
+/**
+ * A typed name: right, right with remarks on its writing, or wrong with the rule it breaks; and what the marks on the
+ * molecule lead to, a remark that leaves the verdict as it is.
+ * @param {Item} item @param {string} typed @param {M.Doc} [doc] the molecule as the student marked it @returns {Answer}
+ */
+export function answerName(item, typed, doc) {
+  const c = checkName(typed, [item.name, ...item.naming.also], item.wrong);
+  if (c.verdict === 'empty') return { verdict: 'empty', title: X.emptyName, lines: [] };
+  const marks = doc ? markRemarks(doc) : [];
+  if (c.verdict === 'right') {
+    const remarks = c.remarks.map((r) => N.remarks[r]);
+    const lines = [...remarks, ...(remarks.length ? [X.write(item.name)] : []), ...marks];
+    return lines.length ? { verdict: 'right', title: X.remark, lines } : { verdict: 'right', title: X.right, lines: [] };
+  }
+  if (c.rule) return { verdict: 'wrong', title: X.wrongRule, lines: [/** @type {Record<string, string>} */ (N.rules)[c.rule], ...marks] };
+  return { verdict: 'wrong', title: X.wrong, lines: [X.tryAgain, ...marks] };
+}
+
+/**
+ * A drawing: the molecule asked for, wherever and however it is drawn, with a remark on its marks; otherwise what was
+ * drawn, its marks left aside.
+ * @param {Item} item @param {M.Doc} doc @returns {Answer}
+ */
 export function answerDrawing(item, doc) {
   const g = toGraph(doc);
   if (!g.atoms.length) return { verdict: 'empty', title: X.emptyDraw, lines: [] };
   const target = toGraph(item.doc);
-  if (sameMolecule(g, target)) return { verdict: 'right', title: X.right, lines: [X.drawnRight(item.name)] };
+  if (sameMolecule(g, target)) {
+    const marks = markRemarks(doc);
+    return { verdict: 'right', title: marks.length ? X.remark : X.right, lines: [X.drawnRight(item.name), ...marks] };
+  }
   const lines = [];
   try { lines.push(X.yourDrawing(nameOf(g).name)); } catch (e) { if (!(e instanceof NamingError)) throw e; }
   const count = (/** @type {import('./graph.js').Graph} */ x, /** @type {boolean} */ carbon) => x.atoms.filter((a) => (a.el === 'C') === carbon).length;

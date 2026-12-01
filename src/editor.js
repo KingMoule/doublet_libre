@@ -76,7 +76,7 @@ const KINDS = {
     /** @param {string} l */ levelName: (l) => /** @type {Record<string, string>} */ (X.levels)[l],
     /** @param {any} it */ typed: (it) => it.dir === 'name',
     /** @param {any} it the molecule to name, or the name to draw written in the middle */ start: (it) => startDoc(it),
-    /** @param {any} it @param {M.Doc} doc @param {string} name */ answer: (it, doc, name) => (it.dir === 'name' ? answerName(it, name) : answerDrawing(it, doc)),
+    /** @param {any} it @param {M.Doc} doc its marks judged too @param {string} name */ answer: (it, doc, name) => (it.dir === 'name' ? answerName(it, name, doc) : answerDrawing(it, doc)),
     /** @param {any} it */ solution: (it) => solution(it),
     /** @param {any} it */ tool: (it) => (it.dir === 'name' ? 'select' : 'chain'),
     /** @param {any} it what to draw, its words, and how the recap says it */
