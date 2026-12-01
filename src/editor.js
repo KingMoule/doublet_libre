@@ -13,7 +13,7 @@ import { checkDoc } from './checks.js';
 import { GROUPS, attachGroup } from './groups.js';
 import { TEMPLATES, SETUP_TEMPLATES } from './templates.js';
 import * as A from './apparatus.js';
-import { LEVELS, series } from './naming/generate.js';
+import { LEVELS, ONLY, series } from './naming/generate.js';
 import { answerDrawing, answerName, solution, startDoc } from './naming/exercise.js';
 import { DRAWN, LEVELS as MECHANISM_LEVELS, partnerDrawing, series as mechanismSeries } from './mechanism/generate.js';
 import * as mechanismChooser from './chooser.js';
@@ -69,14 +69,16 @@ const X = fr.exercise, MX = fr.mechanism, SX = fr.synthesis;
 const named = (names, keys) => keys.map((k) => [k, names[k]]);
 const KINDS = {
   naming: {
-    levels: LEVELS, series, link: 'exercice', title: X.title, seriesOf: X.seriesOf, clear: X.clear,
+    // Each level both ways (the link of today), then to name only, to draw only (alkanes-name; SPEC, Le sens).
+    levels: [...LEVELS, ...LEVELS.flatMap((l) => ONLY.map((d) => `${l}-${d}`))], series, link: 'exercice', title: X.title, seriesOf: X.seriesOf, clear: X.clear,
     // A name to draw: the drawing tools and the marks; a molecule to name takes only the marks (showItem).
     tools: ['select', 'bond', 'chain', 'ring', 'atom', ...MARKERS, 'erase'],
     // No menus: the level is chosen in its catalogue (naming/chooser.js; SPEC, Exercices de nomenclature).
     chooser: namingChooser,
     /** @returns {Menu[]} */ menus: () => [],
     /** @param {string[]} values */ join: ([level]) => level,
-    /** @param {string} l */ levelName: (l) => /** @type {Record<string, string>} */ (X.levels)[l],
+    /** Alcanes (2.5.1); one way only, its direction after it. @param {string} l */
+    levelName: (l) => { const [f, d] = namingChooser.choiceOf(l); return `${/** @type {Record<string, string>} */ (X.levels)[f]}${d === 'both' ? '' : ` · ${/** @type {Record<string, string>} */ (X.chooser.dirs)[d]}`}`; },
     /** @param {any} it */ typed: (it) => it.dir === 'name',
     /** @param {any} it the molecule to name, or the name to draw written in the middle */ start: (it) => startDoc(it),
     /** @param {any} it @param {M.Doc} doc its marks judged too @param {string} name */ answer: (it, doc, name) => (it.dir === 'name' ? answerName(it, name, doc) : answerDrawing(it, doc)),
@@ -1296,7 +1298,7 @@ export function startEditor(root) {
         go.dataset.go = UI.levelOf(choice, style);
         go.textContent = UI.goLabel(go.dataset.go, ex.level);
         const sentence = details.querySelector('#style-desc');
-        if (sentence) sentence.innerHTML = mechanismChooser.styleSentence(style);
+        if (sentence) sentence.innerHTML = UI.styleSentence(style);
       }
     });
     dlg.showModal();
