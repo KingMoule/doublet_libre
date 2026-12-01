@@ -15,7 +15,7 @@ import { TEMPLATES, SETUP_TEMPLATES } from './templates.js';
 import * as A from './apparatus.js';
 import { LEVELS, series } from './naming/generate.js';
 import { answerDrawing, answerName, solution, startDoc } from './naming/exercise.js';
-import { DRAWN, LEVELS as MECHANISM_LEVELS, REACTIONS, partnerDrawing, series as mechanismSeries, stylesOf } from './mechanism/generate.js';
+import { DRAWN, LEVELS as MECHANISM_LEVELS, MIXES, REACTIONS, partnerDrawing, series as mechanismSeries, stylesOf } from './mechanism/generate.js';
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
@@ -87,14 +87,24 @@ const KINDS = {
     tools: ['select', 'bond', 'chain', 'ring', 'atom', 'lonePair', 'charge', 'curved', 'erase'],
     /** Two menus, the reaction and the style. @param {string} level @returns {Menu[]} */
     menus: (level) => {
-      const [r, s] = level.split('-');
-      // The reactions under the heading of their family: alkanes, alkenes, alkynes.
-      const reactions = named(MX.reactions, REACTIONS).map(([v, name]) => /** @type {[string, string, string]} */ ([v, name, MX.families[familyOf(v)]]));
-      return [{ id: 'ex-reaction', label: MX.reactionMenu, value: r, options: reactions }, { id: 'ex-style', label: MX.styleMenu, value: s, options: named(MX.levels, stylesOf(r)) }];
+      // A mixed series is chosen as a reaction, its questions mixed as its one style (SPEC, Séries mélangées).
+      const mix = level.startsWith('mix-');
+      const [r, s] = mix ? [level, 'mixed'] : level.split('-');
+      const mixes = /** @type {Record<string, string>} */ (MX.mixes);
+      /** @type {[string, string, string][]} */
+      const reactions = ['all', 'mech'].map((m) => /** @type {[string, string, string]} */ ([`mix-${m}`, mixes[m], MX.mixHeading]));
+      // The reactions under the heading of their family, a family's own mix first.
+      for (const v of REACTIONS) {
+        const f = familyOf(v);
+        if (MIXES.includes(f) && !reactions.some((o) => o[0] === `mix-${f}`)) reactions.push([`mix-${f}`, mixes[f], MX.families[f]]);
+        reactions.push([v, /** @type {Record<string, string>} */ (MX.reactions)[v], MX.families[f]]);
+      }
+      return [{ id: 'ex-reaction', label: MX.reactionMenu, value: r, options: reactions }, { id: 'ex-style', label: MX.styleMenu, value: s, options: mix ? [['mixed', MX.levels.mixed]] : named(MX.levels, stylesOf(r)) }];
     },
-    // A style the reaction has not (Flèches for an ozonolysis) goes back to its first, Progressif.
-    /** @param {string[]} values */ join: ([reaction, style]) => `${reaction}-${stylesOf(reaction).includes(style) ? style : 'progressive'}`,
-    /** @param {string} l */ levelName: (l) => { const [r, s] = l.split('-'); return `${/** @type {Record<string, string>} */ (MX.reactions)[r]} · ${/** @type {Record<string, string>} */ (MX.levels)[s]}`; },
+    // A style the reaction has not (Flèches for an ozonolysis) goes back to its first, Progressif; a mix has no style.
+    /** @param {string[]} values */ join: ([reaction, style]) => (reaction.startsWith('mix-') ? reaction : `${reaction}-${stylesOf(reaction).includes(style) ? style : 'progressive'}`),
+    // A mix says its own name, never the reaction of a question: a Voie item is filed under its path.
+    /** @param {string} l */ levelName: (l) => { if (l.startsWith('mix-')) return /** @type {Record<string, string>} */ (MX.mixes)[l.slice(4)]; const [r, s] = l.split('-'); return `${/** @type {Record<string, string>} */ (MX.reactions)[r]} · ${/** @type {Record<string, string>} */ (MX.levels)[s]}`; },
     typed: () => false,
     /** @param {any} it */ start: (it) => it.given,
     /** @param {any} it @param {M.Doc} doc @param {string} picked the conditions (Réactifs) or the path (Voie) chosen */
