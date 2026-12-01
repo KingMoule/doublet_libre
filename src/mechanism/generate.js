@@ -758,7 +758,8 @@ function drawAlkyneHydration({ d, bent, a, short }) {
   const { doc, at } = stack([p1.done(), p2.done()], T);
   // Each π arrow is drawn to the H: it forms the C–H bond on the carbon with more H.
   const forms = { 0: /** @type {[string, string]} */ ([at(0, s.atom(a.h.id).id), at(0, acid.h.id)]), 5: /** @type {[string, string]} */ ([at(1, r.atom(a.h.id).id), at(1, r.atom(eh).id)]) };
-  return { ...mechanism(doc, ['pi', 'leaving', 'attack', 'base', 'leaving', 'enol', 'carbonyl'], forms), titles: [T[0], T[0], T[0], T[1]] };
+  // The enol that opens the tautomerism draws again what line 1 makes: given, it would tell it.
+  return { ...mechanism(doc, ['pi', 'leaving', 'attack', 'base', 'leaving', 'enol', 'carbonyl'], forms), titles: [T[0], T[0], T[0], T[1]], again: [4] };
 }
 
 /**
@@ -1561,7 +1562,8 @@ function hide(doc, states, keep) {
     for (const id of atoms[k]) M.removeAtom(d, id);
     const before = steps.findIndex((s) => s.to === k), next = steps.findIndex((s) => s.from === k);
     const lo = before < 0 ? -Infinity : Math.max(arrows[before].x1, arrows[before].x2), hi = next < 0 ? Infinity : Math.min(arrows[next].x1, arrows[next].x2);
-    d.texts = d.texts.filter((t) => t.x < lo || t.x > hi || lineOf(t.y) !== line[k]);
+    // A line's title (stack's, the only text with a size) stays, over the state that opens its line or not.
+    d.texts = d.texts.filter((t) => t.size || t.x < lo || t.x > hi || lineOf(t.y) !== line[k]);
   }
   return d;
 }
@@ -1668,7 +1670,8 @@ export function series(level, seed, count = 10) {
       if (!answer) continue;
       const also = way.also && !draft.short ? way.also(draft) : null;
       const { states: all, steps: arrows } = M.regions(answer.doc);
-      // What a step makes, and a state that draws it again (a benzenium ion's form 1 on its own line), drawn by the student.
+      // What a step makes, and a state that draws it again on its own line (a benzenium ion's form 1, an enol), drawn by
+      // the student.
       const later = arrows.map((_, k) => k + 1), made = [...arrows.map((s) => s.to), ...(answer.again ?? [])];
       // What each style takes away: the curved arrows, what each step makes, the product or the alkene. The arrows
       // given are those that leave a state still drawn: step 1's on one line, each line's on several.

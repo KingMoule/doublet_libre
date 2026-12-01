@@ -131,6 +131,7 @@ Les **alcynes** ont un mécanisme à compléter. HX et Br₂ y viennent à 1 ou 
   - Hydratation, comme pour un alcène (figure 7.14) : alcyne + H₃O⁺ → le carbocation vinylique (le H sur le carbone qui porte le plus de H) + H₂O → l'ion oxonium + H₂O (la base) ⇌ l'énol + H₃O⁺ ;
   - Tautomérie, dans la même molécule : le doublet π prend le H du OH, qui se lie à l'autre carbone de la double liaison, et la liaison O–H forme le C=O → la cétone (Markovnikov ; l'éthanal pour l'éthyne). Deux flèches ont leur message : le doublet π vers le H (rôle `enol`) et la liaison O–H vers la liaison C–O (rôle `carbonyl`).
   - Un énol laissé comme produit a son retour : il se réarrange en cétone.
+  - L'énol est dessiné deux fois. Aux styles Structures et Complet, celui qui ouvre la ligne Tautomérie est aussi à dessiner : donné, il soufflerait le produit de la ligne 1. Le titre de la ligne reste.
 - **Élongation de chaîne par l'ion acétylure** (figure 7.39, p. 351), sur un alcyne qui porte un H sur la triple liaison, une ligne par opération des conditions :
   - Ion acétylure, « 1) NaNH₂, NH₃(l) » : NH₂⁻ arrache le H, dessiné dans l'axe de la triple liaison ; la liaison C–H se rompt vers le carbone → l'ion acétylure + NH₃. Na⁺ n'est pas dessiné.
   - **Par un halogénure** (« 2) bromoéthane »… ; méthyle, éthyle ou propyle) : la substitution nucléophile, le doublet de l'ion vers le carbone lié à l'halogène, la liaison C–X vers X → l'alcyne allongé + X⁻.

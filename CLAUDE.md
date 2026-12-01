@@ -36,8 +36,10 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - Une règle de dessin cite sa source IUPAC dans le test ou le commentaire (GR-x : recommandations de 2008, ST-x : stéréo 2006).
 - Une famille qui réutilise une règle existante relit son message dans le test, avec un exemple de la nouvelle famille.
 - Un nouveau mécanisme se construit d'abord à la main dans un test, d'après la figure du manuel, avant d'écrire son générateur.
+- Un mécanisme construit à la main nomme chacune de ses espèces dans son test (`label`) : juste contre lui-même, un dessin faux passe sa propre correction.
 - Une PR qui touche un générateur (`src/*/generate.js`, `src/mechanism/reactions.js`) le fait tourner sur les graines 1 à 40 de chaque réaction (niveau Progressif) ou de chaque niveau de nomenclature, pas seulement sur les premières que prennent les tests, et montre qu'aucune ne plante : une graine qui plante ne se voit que si un lien tombe dessus.
 - Un changement de texte affiché dans un dessin se compare à `main` champ par champ, pas par empreinte : la longueur d'une flèche suit son texte.
+- Une règle générale dans `series` ou `hide` (ce qu'un style cache ou donne) se compare aux séries de `main` avant d'être gardée : une règle pensée pour une famille en touche souvent une autre.
 - Un changement du moteur des synthèses dit combien de séries de voies et de cartes il change : un lien déjà donné à des étudiants mène alors à d'autres numéros.
 - Un nouveau générateur se lit avant de se valider : imprimer deux ou trois séries et les relire en chimiste. Les tests ne voient pas une réaction juste selon la règle mais absurde (un cyclohexyne, une chloration à 53 % prise pour une étape de synthèse).
 - Un style qui exerce un choix (le produit majoritaire, les conditions, le substrat) a un test du générateur qui vérifie que chaque numéro de ce style offre bien ce choix : un numéro sans choix (un alcane à un seul produit) ne se voit sinon qu'en parcourant la série.

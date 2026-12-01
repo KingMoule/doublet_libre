@@ -160,6 +160,20 @@ test('each style of the hydration asks what it should; the solution tells both l
   assert.ok(steps[0].includes('vinylique') && steps[1].includes('même molécule') && steps[1].includes(item.product));
 });
 
+test('Structures and Complet: the enol that opens the tautomerism is drawn too, or it would tell line 1', () => {
+  const kept = (/** @type {M.Doc} */ d) => M.regions(d).states.map((s) => s.length > 0);
+  for (const style of ['structures', 'complete']) {
+    for (const item of [1, 2, 3].map((s) => series(`alkynehydration-${style}`, s).items[0])) {
+      assert.deepEqual(kept(item.given), [true, false, false, false, false, false], `${style} ${item.alkene}`);
+      // Structures gives step 1's arrows only: the tautomerism's start from the enol, drawn by the student.
+      assert.equal(item.given.curvedArrows.length, style === 'structures' ? 2 : 0, `${style} ${item.alkene}`);
+      // The titles of both lines stay.
+      assert.deepEqual(item.given.texts.filter((t) => t.size).map((t) => t.text), fr.mechanism.tautomerism, `${style} ${item.alkene}`);
+      assert.equal(answerMechanism(item, item.answer.doc).verdict, 'right', `${style} ${item.alkene}`);
+    }
+  }
+});
+
 test('an enol left as the product: the ketone, by tautomerism', () => {
   const item = /** @type {import('../src/mechanism/generate.js').Item} */ (items.find((i) => i.style === 'product'));
   const d = structuredClone(item.answer.doc);
