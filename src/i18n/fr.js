@@ -413,6 +413,10 @@ export const fr = {
       alLocant: 'L’aldéhyde est toujours en bout de chaîne, en 1 : son indice ne s’écrit pas (butanal) (2.5.9).',
       carbaldehyde: 'Le carbone du CHO ne fait pas partie du cycle : on ajoute -carbaldéhyde au nom du cycle (cyclohexanecarbaldéhyde) (2.5.9).',
       ringDoubleBond: 'Dans un cycle, les deux carbones de la liaison double portent des numéros qui se suivent : 1 et 2 (2.5.4).',
+      // A parent a student highlights, beyond those wrongNames tries (namer.js, parentRule).
+      principalChain: 'La chaîne principale porte la fonction prioritaire : l’OH, le CHO ou le C=O (2.5.8 à 2.5.10).',
+      multiplesChain: 'La chaîne principale porte le plus de liaisons doubles et triples, même si elle est plus courte (2.5.4, 2.5.5).',
+      retainedFirst: 'Dans un nom familier (toluène, phénol, benzaldéhyde…), le carbone qui porte le groupe du nom est le 1 (2.5.6).',
     },
     // How a right name is written, when it counts with a remark (naming/check.js).
     remarks: {
@@ -1161,6 +1165,12 @@ export const fr = {
     firstCheck: 'Suivant s’active après une vérification ou la solution. Seule la première vérification compte dans le score.',
     right: 'Bonne réponse',
     remark: 'Compté bon, avec une remarque',
+    // The student's marks, judged in a remark (SPEC, Annotations): the name they lead to, when the namer gives one.
+    /** @param {string} name @param {string} rule */
+    markChain: (name, rule) => `${name ? `Avec la chaîne surlignée, le nom serait ${name}.` : 'La chaîne surlignée n’est pas la chaîne principale.'} ${rule}`,
+    /** @param {string} name @param {string} rule */
+    markNumbering: (name, rule) => `${name ? `Numérotée depuis votre 1, la chaîne donnerait ${name}.` : 'Votre 1 n’est pas au bon carbone.'} ${rule}`,
+    markBranched: 'La partie surlignée n’est pas une seule chaîne : surlignez seulement la chaîne principale.',
     wrongRule: 'Une règle est brisée',
     wrong: 'Ce n’est pas le nom attendu',
     tryAgain: 'Vérifiez dans l’ordre : la chaîne principale, la numérotation, puis l’ordre alphabétique des substituants.',

@@ -244,7 +244,8 @@ export function nameOf(g) {
  */
 export function wrongNames(g) {
   const right = nameOf(g);
-  const { adj, core, ring, chains, branches } = skeleton(g);
+  const sk = skeleton(g);
+  const { adj, core, ring, chains } = sk;
   /** @type {Map<string, string>} */
   const wrong = new Map();
   const add = (/** @type {string} */ name, /** @type {string} */ rule) => { if (name !== right.name && !wrong.has(name)) wrong.set(name, rule); };
@@ -253,25 +254,9 @@ export function wrongNames(g) {
   const sfx = (/** @type {number[]} */ at) => ({ ...right.suffix, at });
   const end = right.suffix.end;
 
-  // On the right parent: a ring numbered across its double bond, the triple bond before the double one on
-  // a tie, the branches before the multiple bonds, the sum of locants, the alphabet ignored on a tie, or simply the other way.
-  const { cited, scored } = numberings(g, adj, right.parent, right.ring, core);
-  const best = scored[0];
-  const sum = (/** @type {{all: number[]}} */ s) => s.all.reduce((x, y) => x + y, 0);
-  const leastSum = scored.filter((s) => s.valid).sort((a, b) => sum(a) - sum(b))[0];
-  const other = scored.slice(1).map((s) => {
-    const same = firstDifference(s.multiples, best.multiples) === 0;
-    return {
-      name: spell(cited.map((name) => ({ name, locants: s.of(name) })), n, right.ring, s.doubles, s.triples, right.word, sfx(s.principals)),
-      rule: !s.valid ? 'ringDoubleBond'
-        : firstDifference(s.principals, best.principals) > 0 ? 'principalFirst'
-        : same && firstDifference(s.doubles, best.doubles) > 0 ? 'eneFirst'
-          : firstDifference(s.multiples, best.multiples) > 0 && firstDifference(s.all, best.all) < 0 ? 'unsaturationFirst'
-            : same && firstDifference(s.doubles, best.doubles) === 0 && firstDifference(s.all, best.all) === 0 ? 'alphabeticalNumbering'
-              : s === leastSum && sum(s) < sum(best) ? 'sum' : 'numbering',
-    };
-  });
-  for (const r of ['ringDoubleBond', 'principalFirst', 'eneFirst', 'unsaturationFirst', 'sum', 'alphabeticalNumbering', 'numbering']) for (const o of other) if (o.rule === r) add(o.name, r);
+  // On the right parent, every other numbering, by the rule it breaks.
+  const { others } = otherNumberings(g, adj, right.parent, right.ring, core, right);
+  for (const r of ['ringDoubleBond', 'principalFirst', 'eneFirst', 'unsaturationFirst', 'sum', 'alphabeticalNumbering', 'numbering']) for (const x of others) if (x.rule === r) add(x.name, r);
 
   // Prefixes cited by locant, with di- or sec-/tert- counted; identical ones not grouped, or grouped without di-.
   const p = right.prefixes;
@@ -311,14 +296,81 @@ export function wrongNames(g) {
   if (end === N.one && bare && n === 3) add(N.acetone, 'familiar');
 
   // Another parent: a shorter or less branched chain, or the ring and the chain the other way round.
-  const attempt = (/** @type {number[]} */ parent, /** @type {boolean} */ isRing, /** @type {string} */ rule) => {
-    try { add(numbered(g, adj, parent, isRing, core).name, rule); } catch (e) { if (!(e instanceof NamingError)) throw e; }
+  const attempt = (/** @type {number[]} */ parent, /** @type {boolean} */ isRing) => {
+    try { add(numbered(g, adj, parent, isRing, core).name, parentRule(sk, right, parent, isRing)); } catch (e) { if (!(e instanceof NamingError)) throw e; }
   };
-  if (ring.length && !right.ring) attempt(ring, true, 'ringChain');
-  for (const c of chains) if (c[0] <= c[c.length - 1]) {
-    attempt(c, false, right.ring ? 'ringChain' : c.length < n ? 'chain' : branches(c) < branches(right.parent) ? 'branches' : 'chain');
-  }
+  if (ring.length && !right.ring) attempt(ring, true);
+  for (const c of chains) if (c[0] <= c[c.length - 1]) attempt(c, false);
   return [...wrong].map(([name, rule]) => ({ name, rule }));
+}
+
+/**
+ * Every numbering of a parent but the best, the name it spells and the rule it breaks: a ring numbered across its
+ * double bond, the principal group not first, the triple bond before the double one on a tie, the branches before the
+ * multiple bonds, the sum of locants, the alphabet ignored on a tie, or simply the other way (2.5.1 to 2.5.10).
+ * @param {Graph} g @param {Map<number, number>[]} adj @param {number[]} parent @param {boolean} isRing
+ * @param {Set<number>} core @param {Naming} right
+ */
+function otherNumberings(g, adj, parent, isRing, core, right) {
+  const { cited, scored } = numberings(g, adj, parent, isRing, core);
+  const best = scored[0];
+  const sum = (/** @type {{all: number[]}} */ s) => s.all.reduce((x, y) => x + y, 0);
+  const leastSum = scored.filter((s) => s.valid).sort((a, b) => sum(a) - sum(b))[0];
+  const others = scored.slice(1).map((s) => {
+    const same = firstDifference(s.multiples, best.multiples) === 0;
+    return {
+      order: s.order,
+      name: spell(cited.map((name) => ({ name, locants: s.of(name) })), parent.length, isRing, s.doubles, s.triples, right.word, { ...right.suffix, at: s.principals }),
+      rule: !s.valid ? 'ringDoubleBond'
+        : firstDifference(s.principals, best.principals) > 0 ? 'principalFirst'
+        : same && firstDifference(s.doubles, best.doubles) > 0 ? 'eneFirst'
+          : firstDifference(s.multiples, best.multiples) > 0 && firstDifference(s.all, best.all) < 0 ? 'unsaturationFirst'
+            : same && firstDifference(s.doubles, best.doubles) === 0 && firstDifference(s.all, best.all) === 0 ? 'alphabeticalNumbering'
+              : s === leastSum && sum(s) < sum(best) ? 'sum' : 'numbering',
+    };
+  });
+  return { best, others };
+}
+
+/**
+ * The rule a parent breaks when it is not the textbook's, in the order nameOf takes it: a ring for a chain or the
+ * other way round (2.5.2), fewer principal groups (2.5.8 to 2.5.10), fewer double and triple bonds (2.5.4, 2.5.5),
+ * then fewer carbons, or as many with fewer branches (2.5.1). wrongNames tries only the chains the namer can name,
+ * which hold the principal groups and the multiple bonds; a student can highlight any (nameAlong).
+ * @param {ReturnType<typeof skeleton>} sk @param {Naming} right @param {number[]} parent @param {boolean} isRing
+ */
+function parentRule(sk, right, parent, isRing) {
+  if (isRing !== right.ring) return 'ringChain';
+  if (sk.principal(parent, isRing) < sk.principal(right.parent, right.ring)) return 'principalChain';
+  if (sk.multiples(parent) < sk.multiples(right.parent)) return 'multiplesChain';
+  if (!isRing && parent.length >= right.parent.length && sk.branches(parent) < sk.branches(right.parent)) return 'branches';
+  return 'chain';
+}
+
+/**
+ * What a student's marks lead to (SPEC, Annotations): on the chain they highlighted, its name and the rule it breaks
+ * when it is not the parent; on the right parent, numbered from their carbon 1, the name of that numbering and the
+ * rule it breaks. Null when the marks lead to the right name (an equivalent chain, a numbering with the same name) or
+ * the molecule is out of the textbook. The name is '' when the namer leaves it out (an unsaturated branch), or when a
+ * familiar name's group is not at 1 (toluène: its numberings all start there, 2.5.6).
+ * @param {Graph} g @param {number[]} order the highlighted atoms one after another, from carbon 1 when fromOne
+ * @param {boolean} isRing @param {boolean} fromOne
+ * @returns {{on: 'chain' | 'numbering', name: string, rule: string} | null} on: what is wrong, the chain or its numbering
+ */
+export function nameAlong(g, order, isRing, fromOne) {
+  /** @template T @param {() => T} f @param {T} none */
+  const or = (f, none) => { try { return f(); } catch (e) { if (e instanceof NamingError) return none; throw e; } };
+  const right = or(() => nameOf(g), null);
+  if (!right) return null;
+  const sk = skeleton(g);
+  if (order.some((i) => g.atoms[i].el !== 'C')) return { on: 'chain', name: '', rule: 'chain' };
+  const name = or(() => numbered(g, sk.adj, order, isRing, sk.core).name, '');
+  if (name !== right.name) return { on: 'chain', name, rule: parentRule(sk, right, order, isRing) };
+  if (!fromOne) return null;
+  const { best, others } = otherNumberings(g, sk.adj, order, isRing, sk.core, right);
+  if (best.order.join() === order.join()) return null;
+  const mine = others.find((o) => o.order.join() === order.join());
+  return !mine ? { on: 'numbering', name: '', rule: 'retainedFirst' } : mine.name === right.name ? null : { on: 'numbering', name: mine.name, rule: mine.rule };
 }
 
 /**
