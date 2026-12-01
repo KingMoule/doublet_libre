@@ -2,8 +2,8 @@
 // stays inside the screen without hiding its button, that every tool and the zoom buttons stay reachable,
 // that every help text fits in the one line of the status bar, that no selection's panel squashes a field,
 // that the nomenclature exercise keeps room to draw, its answer field room for a name and its buttons in reach,
-// that a mechanism exercise has its curved arrow and its Recommencer button, and that a route of synthesis has room
-// for its steps.
+// that a mechanism exercise has its curved arrow, its Recommencer button and its catalogue in the screen (its chips,
+// its last style and its go button in reach), and that a route of synthesis has room for its steps.
 // Usage: node scripts/edges.mjs   (needs Edge or Chrome, see browser.mjs; exits 1 on a problem)
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -90,27 +90,51 @@ const CHECK = `(async () => {
       const again = document.querySelector('[data-ex="clear"]');
       again?.scrollIntoView({ block: 'nearest' });
       if (!again || !inScreen(again.getBoundingClientRect())) problems.push('bouton Recommencer inaccessible');
-      // Each reaction of the Réaction menu, in each of its styles that leaves something to do on the canvas or in the
-      // panel: room after the reaction arrow for the product (Produit), before it for the alkene (Substrat), and the
+      // The catalogue (SPEC, Choisir la série), from Changer: the sheet inside the screen and no wider; each family's
+      // chip inside it; a five-style reaction chosen, its last style and its go button in view, nothing on them; then
+      // Fermer. A point is reached when what is drawn there is the element itself or inside it.
+      const reached = (el) => { const r = el.getBoundingClientRect(); return inScreen(r) && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+      document.querySelector('[data-ex="choose"]')?.click();
+      await wait(80);
+      const sheet = document.querySelector('dialog.sheet[open]');
+      if (!sheet) problems.push('catalogue absent');
+      else {
+        const box = sheet.getBoundingClientRect();
+        if (!inScreen(box) || sheet.scrollWidth > sheet.clientWidth + 1) problems.push('catalogue hors écran ou plus large que lui');
+        for (const chip of sheet.querySelectorAll('.fchip')) {
+          const r = chip.getBoundingClientRect();
+          if (r.left < box.left || r.right > box.right) problems.push('puce ' + chip.textContent.trim() + ' hors du catalogue');
+        }
+        sheet.querySelector('input[name="rx"][value="hx"]')?.click();
+        await wait(50);
+        const last = [...sheet.querySelectorAll('.detail .style')].at(-1), go = sheet.querySelector('[data-go]');
+        last?.scrollIntoView({ block: 'nearest' });
+        if (!last || !reached(last)) problems.push('dernier style du catalogue caché');
+        go?.scrollIntoView({ block: 'nearest' });
+        if (!go || !reached(go)) problems.push('bouton Commencer du catalogue inaccessible');
+        sheet.querySelector('[data-close]')?.click();
+        await wait(50);
+        if (document.querySelector('dialog.sheet')) problems.push('catalogue pas refermé par Fermer');
+      }
+      // Each reaction in each of its styles that leaves something to do on the canvas or in the panel, by its link:
+      // room after the reaction arrow for the product (Produit), before it for the alkene (Substrat), and the
       // conditions to choose, each in view and whole (Réactifs).
-      const choose = async (id, value) => { const s = document.querySelector('#' + id); s.value = value; s.dispatchEvent(new Event('change', { bubbles: true })); await wait(50); };
-      for (const reaction of [...document.querySelectorAll('#ex-reaction option')].map((o) => o.value)) {
-        await choose('ex-reaction', reaction);
-        for (const style of [...document.querySelectorAll('#ex-style option')].map((o) => o.value)) {
-          if (!['product', 'substrate', 'reagents'].includes(style)) continue;
-          await choose('ex-style', style);
-          const canvas = document.querySelector('#canvas').getBoundingClientRect();
-          const arrows = [...document.querySelectorAll('#canvas [data-kind="rxn"]')].map((a) => a.getBoundingClientRect());
-          if (style === 'product' && canvas.right - arrows.at(-1).right < 80) problems.push('pas de place pour dessiner le produit (' + reaction + ')');
-          if (style === 'substrate' && arrows[0].left - canvas.left < 80) problems.push('pas de place pour dessiner le substrat (' + reaction + ')');
-          if (style === 'reagents') {
-            const picks = [...document.querySelectorAll('.panel .picks button')];
-            // Three conditions at least: an alkyne has fewer reactions to choose among.
-            if (picks.length < 3) problems.push('choix des réactifs absents (' + reaction + ')');
-            for (const b of picks) {
-              b.scrollIntoView({ block: 'nearest' });
-              if (!inScreen(b.getBoundingClientRect()) || b.scrollWidth > b.clientWidth + 1) problems.push('choix ' + b.textContent + ' inaccessible ou coupé (' + reaction + ')');
-            }
+      const { LEVELS } = await import('/src/mechanism/generate.js');
+      for (const level of LEVELS.filter((l) => /-(product|substrate|reagents)$/.test(l))) {
+        const [reaction, style] = level.split('-');
+        location.hash = '#mecanisme-' + level + '-1';
+        await wait(50);
+        const canvas = document.querySelector('#canvas').getBoundingClientRect();
+        const arrows = [...document.querySelectorAll('#canvas [data-kind="rxn"]')].map((a) => a.getBoundingClientRect());
+        if (style === 'product' && canvas.right - arrows.at(-1).right < 80) problems.push('pas de place pour dessiner le produit (' + reaction + ')');
+        if (style === 'substrate' && arrows[0].left - canvas.left < 80) problems.push('pas de place pour dessiner le substrat (' + reaction + ')');
+        if (style === 'reagents') {
+          const picks = [...document.querySelectorAll('.panel .picks button')];
+          // Three conditions at least: an alkyne has fewer reactions to choose among.
+          if (picks.length < 3) problems.push('choix des réactifs absents (' + reaction + ')');
+          for (const b of picks) {
+            b.scrollIntoView({ block: 'nearest' });
+            if (!inScreen(b.getBoundingClientRect()) || b.scrollWidth > b.clientWidth + 1) problems.push('choix ' + b.textContent + ' inaccessible ou coupé (' + reaction + ')');
           }
         }
       }

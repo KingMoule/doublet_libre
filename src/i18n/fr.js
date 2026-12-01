@@ -434,16 +434,64 @@ export const fr = {
   mechanism: {
     title: 'Exercice de mécanisme',
     /** @param {number} n */ seriesOf: (n) => `Série de ${n} mécanismes`,
-    // The two menus of the panel: the reaction, then the style.
-    reactionMenu: 'Réaction', styleMenu: 'Style',
-    // The headings of the Réaction menu.
+    // The families of the catalogue (SPEC, Choisir la série), and their short names on its chips.
     families: { alkane: 'Alcanes', alkene: 'Alcènes', alkyne: 'Alcynes', halide: 'Composés halogénés', alcohol: 'Alcools', aromatic: 'Composés aromatiques' },
-    // The mixed series (SPEC, Séries mélangées), and their heading in the Réaction menu, before the catalogue.
+    familyShort: { alkane: 'Alcanes', alkene: 'Alcènes', alkyne: 'Alcynes', halide: 'Halogénés', alcohol: 'Alcools', aromatic: 'Aromatiques' },
+    // The mixed series (SPEC, Séries mélangées), as the status line names them.
     mixes: {
       alkene: 'Toutes les réactions des alcènes', alkyne: 'Toutes les réactions des alcynes', halide: 'Toutes les réactions des composés halogénés',
       alcohol: 'Toutes les réactions des alcools', aromatic: 'Toutes les réactions des composés aromatiques', mech: 'Méli-mélo des mécanismes', all: 'Méli-mélo complet',
     },
-    mixHeading: 'Séries mélangées',
+    // The catalogue a series is chosen in, and the choice card of the panel (SPEC, Choisir la série).
+    chooser: {
+      title: 'Choisir une série', change: 'Changer', close: 'Fermer', jump: 'Aller à une famille',
+      legend: 'Réaction dont on apprend le mécanisme', mark: 'Mécanisme à apprendre',
+      practise: 'Ce que vous pratiquez', recommended: 'Recommandé', current: 'En cours',
+      start: 'Commencer la série', keep: 'Continuer la série', allFamilies: 'Toutes les familles', mixCard: 'Toutes les réactions', mixed: 'Mélange',
+      /** @param {string} style */ styleOf: (style) => `Changer de style : ${style}`,
+      /** @param {number} n */ chapter: (n) => `ch. ${n}`,
+      /** @param {number} n */ chapterLong: (n) => `Chapitre ${n}`,
+      /** @param {number} n */ count: (n) => `${n} réaction${n > 1 ? 's' : ''}`,
+      /** @param {number} n */ mixLine: (n) => `10 questions mélangées parmi ses ${n} réactions`,
+      /** @param {number} n */ allLine: (n) => `10 questions tirées au hasard parmi les ${n} réactions des six familles`,
+      /** @param {number} n */ mechLine: (n) => `10 questions parmi les ${n} réactions à mécanisme : flèches, structures ou complet`,
+      /** @param {number} n */ drawnFamily: (n) => `10 questions dans le désordre, tirées au hasard parmi ${n} réactions : au plus deux fois la même, jamais deux fois de suite.`,
+      /** @param {number} n */ drawnOnce: (n) => `10 questions dans le désordre, tirées au hasard parmi ${n} réactions, sans en répéter une.`,
+      asks: 'Ce que les questions demandent',
+      /** @param {number} n */ askMech: (n) => `${n} réaction${n > 1 ? 's' : ''} à mécanisme : flèches, structures ou mécanisme complet.`,
+      // The styles of the global reactions of a mix, those they have: the halides' have no Substrat.
+      asksOf: { product: 'produit majeur', reagents: 'réactifs', substrate: 'substrat de départ' },
+      /** @param {number} n @param {string[]} kinds */ askPlain: (n, kinds) => `${n} autre${n > 1 ? 's' : ''} : ${kinds.join(', ').replace(/, ([^,]*)$/, ' ou $1')}.`,
+      askWay: '« Substitution ou élimination ? » : la voie et le produit.',
+    },
+    // What each style asks, said before the series starts.
+    styleHelp: {
+      progressive: 'Un peu de tout, du plus facile au plus difficile.',
+      arrows: 'Les structures sont dessinées : tracez les flèches courbes de chaque étape.',
+      structures: 'Dessinez chaque intermédiaire, puis le produit, entre les flèches de réaction.',
+      complete: 'Dessinez tout : les flèches courbes, chaque intermédiaire, puis le produit.',
+      product: 'Dessinez le ou les produits majeurs.',
+      reagents: 'Choisissez les conditions qui mènent au produit.',
+      substrate: 'Dessinez la molécule de départ.',
+      pathway: 'Choisissez la voie (SN1, SN2, E1 ou E2), puis dessinez le produit majoritaire.',
+    },
+    // The line of conditions of each card of the catalogue: what the reaction's series write over the arrow, in the
+    // same notation (SPEC, Choisir la série; to be checked by the teacher).
+    cards: {
+      alkanehalogenation: 'Cl₂ ou Br₂ (hν ou Δ)',
+      hx: 'HCl, HBr ou HI', hydration: 'H₂O (H₂SO₄)', halogenation: 'Cl₂ ou Br₂', radical: 'HBr (ROOR)', hydroboration: '1) BH₃ 2) H₂O₂, OH⁻', hydrogenation: 'H₂, Pt',
+      dihydroxylation: 'KMnO₄, H₂O, OH⁻', ozonolysis: '1) O₃ 2) Zn, H₃O⁺', cleavage: 'KMnO₄ conc., H₃O⁺, Δ ou 1) O₃ 2) H₂O₂, H₃O⁺',
+      alkynehx: 'HCl ou HBr (1 ou 2 éq.)', alkynehalogenation: 'Br₂ (1 ou 2 éq.)', alkynehydration: 'H₂O (H₂SO₄, HgSO₄)',
+      alkynealkylation: '1) NaNH₂, NH₃(l) 2) R–X (CH₃ ou 1°)', alkynecarbonyl: '1) NaNH₂, NH₃(l) 2) un aldéhyde ou une cétone 3) H₃O⁺',
+      alkynehydrogenation: 'H₂ (excès), Pt', alkynelindlar: 'H₂, catalyseur de Lindlar', alkynesodium: 'Na(s), NH₃(l)', alkynehydroboration: '1) BH₃ 2) H₂O₂, OH⁻',
+      alkyneoxidation: 'KMnO₄ conc., H₃O⁺, Δ ou 1) O₃ 2) H₂O',
+      sn2: 'Nucléophile fort, solvant aprotique (DMF, DMSO, acétone)', sn1: 'H₂O ou un alcool', e2: 'Base forte, solvant aprotique, Δ', e1: 'H₂O ou un alcool, Δ',
+      competition: 'Selon l’halogénure, le réactif et le solvant', dehydrohalogenation: 'NaNH₂ (excès), NH₃(l)',
+      grignard: '1) Mg, Et₂O anhydre 2) un aldéhyde, une cétone, un ester, l’oxirane, CO₂ ou H₂O 3) H₃O⁺',
+      alcoholsn1: 'HCl, HBr ou HI', alcoholsn2: 'HBr, HI ou HCl, ZnCl₂', alcohole1: 'H₂SO₄ dilué (Δ)', alcohole2: 'H₂SO₄ conc. (Δ)',
+      alcoholmild: 'PCC, CH₂Cl₂ ou CH₃SOCH₃, ClCOCOCl, Et₃N (−60 °C)', alcoholstrong: 'CrO₃, K₂Cr₂O₇ ou KMnO₄, en milieu acide',
+      aromatichalogenation: 'Cl₂ ou Br₂ + FeX₃ ou AlCl₃', nitration: 'HNO₃ + H₂SO₄', sulfonation: 'H₂SO₄ + H₂SO₄', alkylation: 'R–Cl + AlCl₃', acylation: 'RCOCl + AlCl₃',
+    },
     reactions: {
       alkanehalogenation: 'Halogénation radicalaire',
       hx: 'Addition de HX', hydration: 'Hydratation acide', halogenation: 'Addition de X₂', radical: 'Hydrobromation radicalaire', hydroboration: 'Hydroboration-oxydation', hydrogenation: 'Hydrogénation catalytique',
@@ -451,7 +499,7 @@ export const fr = {
       alkynehx: 'Addition de HX', alkynehalogenation: 'Addition de Br₂', alkynehydration: 'Hydratation des alcynes',
       alkynealkylation: 'Élongation par un halogénure', alkynecarbonyl: 'Élongation par un aldéhyde ou une cétone', alkynehydrogenation: 'Hydrogénation des alcynes', alkynehydroboration: 'Hydroboration-oxydation des alcynes', alkyneoxidation: 'Oxydation des alcynes',
       alkynelindlar: 'Hydrogénation partielle (Lindlar)', alkynesodium: 'Réduction par Na dans NH₃',
-      sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)', competition: 'Substitution ou élimination ?', dehydrohalogenation: 'Déshydrohalogénation double', grignard: 'Réactifs de Grignard',
+      sn2: 'Substitution nucléophile (SN2)', sn1: 'Substitution nucléophile (SN1)', e2: 'Élimination (E2)', e1: 'Élimination (E1)', competition: 'Substitution ou élimination ?', dehydrohalogenation: 'Déshydrohalogénation double', grignard: 'Réactifs de Grignard',
       alcoholsn1: 'Alcool + HX (SN1)', alcoholsn2: 'Alcool + HX (SN2)', alcohole1: 'Déshydratation (E1)', alcohole2: 'Déshydratation (E2)',
       alcoholmild: 'Oxydation douce', alcoholstrong: 'Oxydation forte',
       aromatichalogenation: 'Halogénation', nitration: 'Nitration', sulfonation: 'Sulfonation', alkylation: 'Alkylation de Friedel-Crafts', acylation: 'Acylation de Friedel-Crafts',
@@ -497,6 +545,8 @@ export const fr = {
     // An acid named from its aldehyde's name, -al become -oïque (acide propanoïque).
     /** @param {string} stem */ acidName: (stem) => `acide ${stem}`,
     levels: { progressive: 'Progressif', arrows: 'Flèches à compléter', structures: 'Structures à compléter', complete: 'Mécanisme complet', product: 'Produit majeur', reagents: 'Réactifs à choisir', substrate: 'Substrat de départ', pathway: 'Voie et produit', mixed: 'Questions mélangées' },
+    // On the pills of the catalogue, on a standing tablet.
+    levelsShort: { progressive: 'Progressif', arrows: 'Flèches', structures: 'Structures', complete: 'Complet', product: 'Produit', reagents: 'Réactifs', substrate: 'Substrat', pathway: 'Voie' },
     /** @param {string} alkene @param {string} reagent */ reaction: (alkene, reagent) => `${alkene} + ${reagent}`,
     prompts: {
       arrows: 'Dessinez les flèches courbes de chaque étape, du doublet ou de la liaison vers l’atome qui reçoit les électrons.',
