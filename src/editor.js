@@ -335,7 +335,7 @@ export function startEditor(root) {
     /** @type {Hit | null} */ hover: null,
     /** @type {Hit | null} */ selection: null,
     /** @type {any} */ drag: null,
-    /** @type {{points: {x:number,y:number}[]} | null} */ preview: null,
+    /** @type {{points: {x:number,y:number}[], atoms?: string[]} | null} */ preview: null,
     /** @type {{l:number,t:number,r:number,b:number} | null} */ marquee: null,
     ring: { size: 6, aromatic: false },
     bond: '1',
@@ -919,10 +919,11 @@ export function startEditor(root) {
         S.preview = { points: sketch(D, p, e) };
         break;
       case 'curved': {
-        // Aimed at a bond that forms, the line goes where the arrow will end: its middle, or beside a + drawn there.
+        // Aimed at a bond that forms, the line goes where the arrow will end: its middle, or beside a + drawn there; its
+        // two atoms lit, so that a wrong one shows before the arrow is dropped (SPEC, Flèches courbes).
         const to = arrowTarget(e, p, D.from);
         const [a, b] = to && 'between' in to ? to.between.map((id) => /** @type {M.Atom} */ (M.findAtom(S.doc, id))) : [];
-        S.preview = { points: [D.start, a && b ? meeting(S.doc, a, b) : p] };
+        S.preview = a && b ? { points: [D.start, meeting(S.doc, a, b)], atoms: [a.id, b.id] } : { points: [D.start, p] };
         break;
       }
       case 'rxnNew':

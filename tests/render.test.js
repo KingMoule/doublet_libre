@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
 import { layout, renderDoc, docBounds, doubleBondSide, controlPoints, bendFromControl, defaultBend, formingBond } from '../src/render.js';
 import { sampleSN2 } from '../src/sample.js';
+import { series } from '../src/mechanism/generate.js';
 
 const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} should be close to ${b}`);
 const count = (s, re) => (s.match(re) ?? []).length;
@@ -168,6 +169,19 @@ test('an arrow to a forming bond ends between the two atoms: at their middle, or
   const g = layout(d).curved.get(ca.id);
   close(g.p3.x, 150);
   close(g.p3.y, 100);
+});
+
+test('while an arrow is dragged to a forming bond, its two atoms take the halo of the selection (SPEC, Flèches courbes)', () => {
+  // Chosen by the teacher on a picture, 2026-12-01: R• + H–Br of hex-1-ène (série Flèches 4, question 3), the
+  // radical's half arrow under way; C• and H lit, nothing else.
+  const it = series('radical-arrows', 4).items[2];
+  const [c, h] = /** @type {{between: string[]}} */ (it.answer.doc.curvedArrows.filter((ca) => 'between' in ca.to).at(-2)?.to).between;
+  const d = it.given, at = (/** @type {string} */ id) => /** @type {M.Atom} */ (M.findAtom(d, id));
+  const { markup } = renderDoc(d, { preview: { points: [at(c), { x: at(c).x + 62, y: at(c).y + 33 }], atoms: [c, h] } });
+  const lit = [...markup.matchAll(/<g class="obj is-sel" data-kind="atom" data-id="([^"]+)"><(?:circle|rect) class="hl"/g)].map((m) => m[1]);
+  assert.deepEqual(lit.sort(), [c, h].sort());
+  // Without a forming bond aimed at, nothing lit.
+  assert.doesNotMatch(renderDoc(d, { preview: { points: [at(c), at(h)] } }).markup, /is-sel/);
 });
 
 test('dropping an arrow between two atoms targets the bond that forms, from a lone pair or from a bond', () => {
