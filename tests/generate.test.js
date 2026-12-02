@@ -5,6 +5,7 @@ import { LEVELS, ONLY, series } from '../src/naming/generate.js';
 import { toGraph } from '../src/naming/graph.js';
 import { nameOf } from '../src/naming/namer.js';
 import { familyOf } from '../scripts/stats/naming.mjs';
+import * as M from '../src/model.js';
 
 const names = (/** @type {string} */ level, /** @type {number} */ seed) => series(level, seed).items.map((i) => i.name);
 const SEEDS = [1, 2, 3, 4, 5];
@@ -92,6 +93,24 @@ test('the mix takes the ten families in turn: each once in ten, two or three tim
     const { n, co } = tally(seed, 25);
     assert.ok(Object.keys(n).length === 8 && Object.values(n).every((k) => k === 2 || k === 3) && co >= 4 && co <= 6, String(seed));
   }
+});
+
+test('about one alcohol or halide in four has its OH or X on a tertiary carbon, seeds 1 to 40 (phase 57)', () => {
+  // The review of 2026-12-01: 6 % of the Alcools molecules, 15 % of the Halogénés; the teacher, the same day:
+  // about one in four. Tertiary: a carbon with single bonds only, three of them to carbons.
+  const tertiary = (/** @type {import('../src/model.js').Doc} */ d, /** @type {string[]} */ els) => d.atoms.some((x) => {
+    const [c, ...rest] = M.neighbors(d, x.id);
+    if (!els.includes(x.element) || rest.length || !c) return false; // an ether's O is no alcohol
+    const bonds = d.bonds.filter((b) => b.a === c || b.b === c);
+    return bonds.every((b) => b.order === 1) && M.neighbors(d, c).filter((y) => M.findAtom(d, y)?.element === 'C').length === 3;
+  });
+  const share = (/** @type {string} */ level, /** @type {string[]} */ els) => {
+    let n = 0, all = 0;
+    for (let seed = 1; seed <= 40; seed++) for (const { doc } of series(level, seed).items) { all++; if (tertiary(doc, els)) n++; }
+    return Math.round((100 * n) / all);
+  };
+  const shares = [share('alcohols', ['O']), share('halogens', ['F', 'Cl', 'Br', 'I'])];
+  assert.ok(shares.every((s) => s >= 20 && s <= 30), shares.join(' % et ') + ' %');
 });
 
 test('parent chains stay within the exercises of the textbook: ten carbons at most (décane)', () => {
