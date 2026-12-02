@@ -57,6 +57,20 @@ const free = (doc, ids) => ids.filter((id) => doc.bonds.filter((b) => b.a === id
 const saturated = (doc, ids) => free(doc, ids).filter((id) => doc.bonds.every((b) => (b.a !== id && b.b !== id) || b.order === 1));
 
 /**
+ * With chance p, a branch on a carbon of the group (an OH, a halogen) that has two carbon neighbours: a tertiary
+ * alcohol or halide. Returns whether it was hung. The teacher, 2026-12-01: about one molecule in four of the
+ * Alcools and Halogénés levels, which had 6 % and 14 %.
+ * @param {Rand} r @param {M.Doc} doc @param {string[]} ids @param {string[]} els @param {number} p
+ */
+function tertiary(r, doc, ids, els, p) {
+  const carbons = (/** @type {string} */ id) => M.neighbors(doc, id).map((x) => M.findAtom(doc, x)?.element ?? '');
+  const f = saturated(doc, ids).filter((id) => carbons(id).filter((e) => e === 'C').length === 2 && carbons(id).some((e) => els.includes(e)));
+  if (!f.length || r() >= p) return false;
+  attach(doc, pick(r, f), pick(r, ALKYLS));
+  return true;
+}
+
+/**
  * Hangs a branch, written in SMILES from its first atom, from an atom: each atom in the free direction.
  * @param {M.Doc} doc @param {string} at @param {string} smiles @param {M.Bond['order']} [order] of the bond to the branch
  */
@@ -270,7 +284,7 @@ const BUILD = {
       const f = saturated(d, ids).filter((id) => !d.bonds.some((b) => (b.a === id || b.b === id) && M.findAtom(d, b.a === id ? b.b : b.a)?.element === 'O'));
       if (f.length) attach(d, pick(r, f), 'O');
     }
-    if (r() < 0.5) { const f = free(d, ids); if (f.length) attach(d, pick(r, f), pick(r, ALKYLS)); }
+    if (!tertiary(r, d, ids, ['O'], 0.55) && r() < 0.5) { const f = free(d, ids); if (f.length) attach(d, pick(r, f), pick(r, ALKYLS)); }
     return d;
   },
   // 2.5.9: a CHO at one end of a chain of 1 to 8 carbons, sometimes at both (-dial), sometimes with a double bond
@@ -337,6 +351,7 @@ const BUILD = {
     const ids = r() < 0.7 ? chain(d, int(r, 2, 7)) : ring(d, int(r, 3, 6));
     for (let k = int(r, 0, 2); k > 0; k--) attach(d, pick(r, free(d, ids)), pick(r, ALKYLS));
     for (let k = int(r, 1, 3); k > 0; k--) attach(d, pick(r, free(d, ids)), pick(r, HALOGENS));
+    tertiary(r, d, ids, HALOGENS, 0.25);
     return d;
   },
 };

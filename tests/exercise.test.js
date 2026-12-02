@@ -57,7 +57,7 @@ test('a toluène: o-, m-, p- count, its systematic name counts with a remark, th
 });
 
 test('an alcohol: the solution chooses the chain by its OH and says where the -ol goes', () => {
-  const alcohol = series('alcohols', 2).items.find((i) => i.name === '9,9-diméthyldéc-5-én-3-ol');
+  const alcohol = series('alcohols', 5).items.find((i) => i.name === '2,2,3-triméthyloct-7-yn-3-ol');
   assert.ok(alcohol);
   const { steps } = solution(alcohol);
   assert.ok(steps[0].includes("l’OH"));

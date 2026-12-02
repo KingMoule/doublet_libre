@@ -73,9 +73,9 @@ test('a ring numbered the other way, a toluène not from its CH₃', () => {
 });
 
 test('an alkene and an alcohol: the rules of their families, read again (CLAUDE.md)', () => {
-  const alcohol = item('alcohols', 4, 6);
-  assert.equal(alcohol.name, '9-méthyldécan-3-ol');
-  assert.deepEqual(answerName(alcohol, alcohol.name, marked(alcohol.doc, [...alcohol.parentIds].reverse())).lines, [X.markNumbering('2-méthyldécan-8-ol', R.principalFirst)]);
+  const alcohol = item('alcohols', 3, 2);
+  assert.equal(alcohol.name, '2-méthyloctan-4-ol');
+  assert.deepEqual(answerName(alcohol, alcohol.name, marked(alcohol.doc, [...alcohol.parentIds].reverse())).lines, [X.markNumbering('7-méthyloctan-5-ol', R.principalFirst)]);
   const alkene = item('alkenes', 2, 6);
   assert.equal(alkene.name, '4-éthyl-8,8-diméthylnona-1,5-diène');
   assert.deepEqual(answerName(alkene, alkene.name, marked(alkene.doc, [...alkene.parentIds].reverse())).lines, [X.markNumbering('6-éthyl-2,2-diméthylnona-4,8-diène', R.unsaturationFirst)]);
