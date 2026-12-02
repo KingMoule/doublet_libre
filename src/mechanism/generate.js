@@ -4,7 +4,7 @@ import { add, angleOf, fromAngle, nextBondAngle, sub, zigzag } from '../geometry
 import { builder } from '../templates.js';
 import { STYLE, textWidth } from '../render.js';
 import { atomsOf, label, named, parts, sameProducts, sameSet } from './check.js';
-import { molecule, random } from '../naming/generate.js';
+import { molecule, random, shuffled } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
 import { ELECTROPHILES, NET, apex, arene, dehydrohalogenation, displacement, elimination, extension, familyOf, fixes, grignard, groupOf, outcome, oxidation, pathOf, substitution, addition as sides } from './reactions.js';
 import { alkyne } from './alkynes.js';
@@ -1624,7 +1624,7 @@ const recipeOf = (reaction) => (reaction === 'dehydrohalogenation' ? 'alkynes'
 function* substrates(reaction, seed, fixing) {
   const r = random(seed * 53);
   /** @param {string} recipe */
-  const order = (recipe) => { const s = [...POOLS[recipe]]; for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } return s; };
+  const order = (recipe) => shuffled(r, POOLS[recipe]);
   const recipe = recipeOf(reaction);
   if (recipe === 'alkynes') {
     for (const [k, s] of order('alkynes').entries()) {
