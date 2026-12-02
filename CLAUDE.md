@@ -15,6 +15,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - Image d'une marque à l'écran, avant de la coder : un petit script dans le dossier temporaire qui importe `figure` et `mockup` de `scripts/mockup.mjs` (le rendu et la feuille de style de l'app, en clair et en sombre, chaque variante avec son titre et sa phrase ; mode d'emploi en tête du fichier)
 - Bords de l'écran : `node scripts/edges.mjs` (Edge ou Chrome sans fenêtre, sort en erreur s'il trouve un problème)
 - Séries comparées à `main` : `node scripts/compare-main.mjs` (une copie fraîche de `origin/main`, champ par champ, environ 5 min) ; un seul générateur : `node scripts/compare-main.mjs naming` (ou `mechanism`, `synthesis`). Sort en erreur si une série plante.
+- Statistiques des générateurs (ce qui revient, ce qui manque, la complexité des molécules) : `node scripts/stats.mjs stats.json` (environ 12 min ; un seul : `node scripts/stats.mjs stats.json naming`), JSON lu par la revue du 2026-12-01 (https://claude.ai/artifact/QoxPef2WZBanCQg7AWwD8B)
 
 ## Façon de travailler
 
