@@ -41,7 +41,7 @@ const TOOL_GROUPS = /** @type {const} */ ([
   ['bond', 'chain', 'ring', 'atom', 'group'],
   ['lonePair', 'charge', 'partial', 'curved'],
   ['synthesis', 'distillation', 'separation', 'glassware', 'heating'],
-  ['rxn', 'text'],
+  ['rxn', 'text', 'callout'],
   ['highlight', 'number'],
   ['erase'],
 ]);
@@ -53,8 +53,8 @@ const FAMILIES = A.FAMILIES;
 /** @typedef {'mechanism' | 'setup' | 'exercise'} Mode */
 /** The tools on the rail when drawing a mechanism or a lab set-up; an exercise has its own (KINDS). */
 const MODE_TOOLS = {
-  mechanism: TOOLS.filter((t) => !FAMILIES[t] && !MARKERS.includes(t)),
-  setup: ['select', ...Object.keys(FAMILIES), 'text', 'erase'],
+  mechanism: TOOLS.filter((t) => !FAMILIES[t] && !MARKERS.includes(t) && t !== 'callout'),
+  setup: ['select', ...Object.keys(FAMILIES), 'text', 'callout', 'erase'],
 };
 /**
  * The three exercises of the Exercice menu, behind one panel. Each gives its series, its link, its tools, its menus
@@ -202,6 +202,7 @@ const PIECE_ICON = (kind) => {
   const [x, y] = [(box.l + box.r - s) / 2, (box.t + box.b - s) / 2];
   return `<svg width="22" height="22" viewBox="${x} ${y} ${s} ${s}"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 };
+const CURVED_ICON = '<path d="M4 17 C5 6 15 4 17 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M14 12.5 L17.3 14.6 L18.6 10.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
 const ICONS = {
   select: '<path d="M6 3 L6 17 L9.5 13.5 L12 19 L14 18 L11.5 12.5 L16 12.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
   bond: '<path d="M4 17 L18 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
@@ -214,7 +215,9 @@ const ICONS = {
   group: TEXT_ICON('Ph'),
   rxn: '<path d="M3 11 H17" stroke="currentColor" stroke-width="1.6"/><path d="M15 7 L20 11 L15 15 Z" fill="currentColor"/>',
   text: TEXT_ICON('T'),
-  curved: '<path d="M4 17 C5 6 15 4 17 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M14 12.5 L17.3 14.6 L18.6 10.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  curved: CURVED_ICON,
+  // The arrow of a lab set-up is the mechanisms' one: the two are never on the rail together.
+  callout: CURVED_ICON,
   erase: '<path d="M9 18 L3.5 12.5 L12 4 L19 11 L12 18 Z M7 9 L14 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
   // A marker over its yellow line; a zigzag numbered from its 1.
   highlight: '<path d="M3 18.5 H19" stroke="#FFD43B" stroke-width="4" stroke-linecap="round"/><path d="M7.5 14.5 L14.5 4.5 L17.5 6.6 L10.5 16.6 Z M7.5 14.5 L6.5 17.5 L10.5 16.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
@@ -516,7 +519,7 @@ export function startEditor(root) {
       case 'text': return d.texts.some((t) => t.id === h.id);
       case 'piece': return d.apparatus.some((g) => g.id === h.id);
       case 'group':
-        h.ids = (h.ids ?? []).filter((id) => M.findAtom(d, id) || [...d.texts, ...d.reactionArrows, ...d.apparatus].some((o) => o.id === id));
+        h.ids = (h.ids ?? []).filter((id) => M.findAtom(d, id) || [...d.texts, ...d.reactionArrows, ...d.apparatus, ...d.curvedArrows].some((o) => o.id === id));
         return h.ids.length > 0;
       default: return false;
     }
@@ -568,7 +571,7 @@ export function startEditor(root) {
       case 'rxn': M.removeReactionArrow(d, h.id); break;
       case 'text': M.removeText(d, h.id); break;
       case 'piece': M.removePiece(d, h.id); break;
-      case 'group': for (const id of h.ids ?? []) { M.removeAtom(d, id); M.removeText(d, id); M.removeReactionArrow(d, id); M.removePiece(d, id); } break;
+      case 'group': for (const id of h.ids ?? []) { M.removeAtom(d, id); M.removeText(d, id); M.removeReactionArrow(d, id); M.removePiece(d, id); M.removeCurvedArrow(d, id); } break;
       default: break;
     }
   }
@@ -640,6 +643,18 @@ export function startEditor(root) {
     const bond = 'bond' in from ? M.findBond(S.doc, from.bond) : undefined;
     const pair = formingBond(S.doc, fromAtom ? [fromAtom] : bond ? [bond.a, bond.b] : [], p);
     return pair ? { between: pair } : null;
+  }
+
+  /**
+   * Where an end of an arrow of a lab set-up sticks (SPEC, Flèche de montage): to the piece it touches, at that spot
+   * of the piece's own frame, to the text it touches, or else to its point of the drawing.
+   * @param {Hit | null} hit @param {{x:number,y:number}} p @returns {M.Anchor}
+   */
+  function calloutEnd(hit, p) {
+    const g = hit?.kind === 'piece' ? S.doc.apparatus.find((x) => x.id === hit.id) : undefined;
+    if (g) { const l = A.toLocal(g, p); return { piece: g.id, at: [M.r2(l.x), M.r2(l.y)] }; }
+    if (hit?.kind === 'text') return { text: hit.id };
+    return { point: [M.r2(p.x), M.r2(p.y)] };
   }
 
   /** End of a new reaction arrow: dragged (15° steps, at least 40 long) or 80 to the right on a click. @param {any} D @param {{x:number,y:number}} p */
@@ -805,6 +820,10 @@ export function startEditor(root) {
       if (from) S.drag = { type: 'curved', from, start: p, moved: false };
       return;
     }
+    if (S.tool === 'callout') {
+      S.drag = { type: 'callout', from: calloutEnd(beneath(e), p), start: p, moved: false };
+      return;
+    }
     if (!hit) {
       S.selection = null;
       S.drag = { type: 'marquee', start: p, moved: false };
@@ -839,7 +858,8 @@ export function startEditor(root) {
       S.drag = { type: 'rotateMark', id: hit.id, start: p, snap, moved: false };
     } else if (hit.kind === 'charge') {
       S.drag = { type: 'rotateCharge', id: hit.id, start: p, snap, moved: false };
-    } else if (hit.kind === 'rxn' || hit.kind === 'text' || (hit.kind === 'piece' && grouped)) {
+    } else if (hit.kind === 'rxn' || hit.kind === 'text' || (hit.kind === 'piece' && grouped) || (hit.kind === 'curved' && S.doc.curvedArrows.some((c) => c.id === hit.id && M.ofSetup(c)))) {
+      // An arrow of a set-up takes its frame along, or alone its free ends (SPEC, Flèche de montage).
       S.drag = { type: 'move', ids: grouped ? new Set(sel?.ids) : new Set([hit.id]), last: p, start: p, snap, moved: false };
     } else if (hit.kind === 'piece') {
       // A piece takes its whole set-up along, and snaps to a joint it comes near.
@@ -929,6 +949,9 @@ export function startEditor(root) {
       case 'rxnNew':
         S.preview = { points: [D.start, rxnEnd(D, p)] };
         break;
+      case 'callout':
+        S.preview = { points: [D.start, p] };
+        break;
       case 'marquee':
         S.marquee = { l: Math.min(p.x, D.start.x), r: Math.max(p.x, D.start.x), t: Math.min(p.y, D.start.y), b: Math.max(p.y, D.start.y) };
         break;
@@ -983,6 +1006,13 @@ export function startEditor(root) {
       if (!to) { render(); return; }
       const single = variantOf('curved', e.shiftKey) === '1' || ('mark' in D.from && S.doc.marks.find((m) => m.id === D.from.mark)?.kind === 'radical');
       commit((d) => { M.addCurvedArrow(d, D.from, to, single ? 1 : 2, defaultBend(d, D.from, to)); });
+      return;
+    }
+    if (D.type === 'callout') {
+      const to = calloutEnd(beneath(e), p);
+      // From a text back to the same text, the arrow would have no length.
+      if (!D.moved || ('text' in to && 'text' in D.from && to.text === D.from.text)) { render(); return; }
+      commit((d) => { M.addCurvedArrow(d, D.from, to, 2, defaultBend(d, D.from, to)); });
       return;
     }
     if (D.type === 'marquee') {
@@ -1658,7 +1688,7 @@ export function startEditor(root) {
       return b ? fr.anchor.bond(el(b.a), el(b.b)) : fr.anchor.unknown;
     }
     if ('atom' in an) return fr.anchor.atom(el(an.atom));
-    return fr.anchor.between(el(an.between[0]), el(an.between[1]));
+    return 'between' in an ? fr.anchor.between(el(an.between[0]), el(an.between[1])) : fr.anchor.unknown;
   }
 
   /** @param {string} action @param {string} label @param {boolean} [on] */
@@ -1823,12 +1853,15 @@ export function startEditor(root) {
       case 'curved': case 'handle': {
         const c = d.curvedArrows.find((x) => x.id === sel.id);
         if (!c) return null;
+        // An arrow of a lab set-up carries no electrons: it only bends.
+        const bend = `<div class="col">${btn('bend-reset', P.resetBend)}</div><p class="muted small">${P.bendHint}</p>`;
+        if (M.ofSetup(c)) return { icon: svgIcon(ICONS.callout), title: P.titles.callout, body: bend };
         const [[, full], [, half]] = VARIANTS.curved;
         return {
           icon: svgIcon(ICONS.curved), title: P.titles.curved,
           body: `${options(P.electrons, [opt('electrons-2', full, P.electronsTwo, c.electrons === 2, fr.variants.curved[2]), opt('electrons-1', half, P.electronsOne, c.electrons === 1, fr.variants.curved[1])])}
             <dl class="kv"><dt>${P.source}</dt><dd>${esc(describeAnchor(c.from))}</dd><dt>${P.target}</dt><dd>${esc(describeAnchor(c.to))}</dd></dl>
-            <div class="col">${btn('bend-reset', P.resetBend)}</div><p class="muted small">${P.bendHint}</p>`,
+            ${bend}`,
         };
       }
       case 'rxn': {

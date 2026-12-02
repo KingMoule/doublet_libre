@@ -59,12 +59,12 @@ export const fr = {
   tools: {
     select: 'Sélection', bond: 'Liaison', chain: 'Chaîne', ring: 'Cycle', atom: 'Atome',
     lonePair: 'Doublet', charge: 'Charge', partial: 'Charge partielle', group: 'Groupe', curved: 'Flèche courbe',
-    rxn: 'Flèche de réaction', text: 'Texte', erase: 'Gomme', synthesis: 'Synthèse', distillation: 'Distillation', separation: 'Séparation', glassware: 'Verrerie', heating: 'Chauffage et support',
+    rxn: 'Flèche de réaction', text: 'Texte', callout: 'Flèche', erase: 'Gomme', synthesis: 'Synthèse', distillation: 'Distillation', separation: 'Séparation', glassware: 'Verrerie', heating: 'Chauffage et support',
     highlight: 'Surligneur', number: 'Numérotation',
   },
   toolKeys: {
     select: 'V', bond: 'B', chain: 'Z', ring: 'R', atom: 'A', lonePair: 'L', charge: 'Q', partial: 'D', group: 'G', curved: 'F',
-    rxn: 'W', text: 'T', erase: 'E', synthesis: 'S', distillation: 'K', separation: 'P', glassware: 'X', heating: 'H',
+    rxn: 'W', text: 'T', callout: 'F', erase: 'E', synthesis: 'S', distillation: 'K', separation: 'P', glassware: 'X', heating: 'H',
     highlight: 'U', number: 'N',
   },
   pieceNames: {
@@ -158,6 +158,11 @@ export const fr = {
     text: [
       'Cliquez sur le fond pour poser un « + ».',
       'Changez le texte et sa taille dans ce panneau.',
+    ],
+    callout: [
+      'Glissez de n’importe où vers ce que vous montrez : une pièce, un texte ou un endroit du dessin.',
+      'Chaque bout suit la pièce ou le texte qu’il touche, même déplacé ou tourné.',
+      'Sélectionnée, la flèche se courbe avec ses poignées carrées.',
     ],
     erase: [
       'Cliquez sur un objet pour l’effacer.',
@@ -267,7 +272,7 @@ export const fr = {
     ],
     titles: {
       atom: 'Atome', bond: 'Liaison', mark: 'Annotation', charge: 'Charge formelle',
-      curved: 'Flèche courbe', handle: 'Flèche courbe', rxn: 'Flèche de réaction', text: 'Texte',
+      curved: 'Flèche courbe', handle: 'Flèche courbe', callout: 'Flèche', rxn: 'Flèche de réaction', text: 'Texte',
     },
     selectionTitle: 'Sélection',
     escHint: 'Échap pour désélectionner',

@@ -403,6 +403,11 @@ export function toWorld(g, p) {
   return { x: g.x + v.x, y: g.y + v.y };
 }
 
+/** A point of the drawing, in a piece's own frame (the inverse of toWorld). @param {Piece} g @param {{x: number, y: number}} p */
+export function toLocal(g, p) {
+  return turnVec({ x: p.x - g.x, y: p.y - g.y }, -g.angle);
+}
+
 /** Two joints that can fit together: same kind, other sex. @param {Joint} a @param {Joint} b */
 const fits = (a, b) => a.kind === b.kind && a.male !== b.male;
 /** Two joints fitted together: at the same spot, facing each other. @param {Joint} a @param {Joint} b */

@@ -3,7 +3,7 @@ import {
   add, sub, scale, norm, mid, dot, cross, dist, fromAngle, angleOf, angleDiff, angularGaps, boxExit, nextBondAngle,
 } from './geometry.js';
 import { formatChem, H_FIRST } from './chem.js';
-import { PIECES, corners } from './apparatus.js';
+import { PIECES, corners, toWorld } from './apparatus.js';
 import { findAtom, findBond, bondsOf, otherEnd, hydrogenCount, substituentSides, numberedChain, regions, DEFAULT_BEND } from './model.js';
 
 /**
@@ -281,6 +281,14 @@ function anchorRaw(doc, L, an) {
     const B = findAtom(doc, an.between[1]);
     return A && B ? { p: meeting(doc, A, B), kind: 'between' } : null;
   }
+  // An arrow of a lab set-up (SPEC, Flèche de montage).
+  if ('piece' in an) { const g = doc.apparatus.find((x) => x.id === an.piece); return g ? { p: toWorld(g, { x: an.at[0], y: an.at[1] }), kind: 'point' } : null; }
+  if ('text' in an) {
+    const t = doc.texts.find((x) => x.id === an.text);
+    const size = t?.size ?? STYLE.text;
+    return t ? { p: { x: t.x, y: t.y }, kind: 'text', info: { hw: segmentsWidth(formatChem(t.text), size) / 2, hh: size / 2 } } : null;
+  }
+  if ('point' in an) return { p: { x: an.point[0], y: an.point[1] }, kind: 'point' };
   return null;
 }
 
@@ -346,7 +354,8 @@ export function formingBond(doc, from, p, tol = 24) {
 function endOffset(raw, toward, L) {
   if (raw.kind === 'mark') return 3.5;
   if (raw.kind === 'bond') return 4;
-  if (raw.kind === 'between') return 0;
+  if (raw.kind === 'between' || raw.kind === 'point') return 0;
+  if (raw.kind === 'text') return boxExit(norm(sub(toward, raw.p)), raw.info.hw + 3, raw.info.hh + 3);
   const label = raw.info.label;
   if (!label) {
     // The head would lie from 6 to 6 + headLen out from the carbon, toward the curve; within reach of the sign, it stops past it.
@@ -714,7 +723,7 @@ export function renderDoc(doc, opts = {}) {
     const g = L.curved.get(ca.id);
     if (!g) continue;
     const parts = curveParts(g);
-    const s = st('curved', ca.id);
+    const s = st('curved', ca.id, group.has(ca.id));
     out += wrap('curved', ca.id, s, `${s.lit ? `<path class="hl" d="${parts.full}"/>` : ''}<path class="ea" d="${parts.path}"/><polygon class="eh" points="${parts.head(ca.electrons)}"/><path class="hit" d="${parts.full}"/>`);
   }
   if (sel && (sel.kind === 'curved' || sel.kind === 'handle')) {

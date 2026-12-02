@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
 import * as A from '../src/apparatus.js';
-import { renderDoc } from '../src/render.js';
+import { arrowGeometry, layout, renderDoc } from '../src/render.js';
 
 /** A document with one piece of each given kind, all at the origin, upright. @param {string[]} kinds */
 function withPieces(...kinds) {
@@ -288,4 +288,58 @@ test('a thermometer goes into a Thiele tube', () => {
   const { d, ids: [thiele], piece } = withPieces('thiele');
   const thermometer = M.addPiece(d, { kind: 'thermometer', x: 0, y: 0, angle: 0 });
   assert.ok(A.place(d, thermometer.id, A.worldJoints(piece(thiele))[0]));
+});
+
+// Phase 58 (SPEC, Flèche de montage): the curved arrow of the mechanisms, from and to anywhere, to point at a piece;
+// each end sticks to what it touches (the teacher, 2026-12-02).
+const ends = (/** @type {M.Doc} */ d, /** @type {string} */ id) => {
+  const g = /** @type {NonNullable<ReturnType<typeof arrowGeometry>>} */ (arrowGeometry(d, layout(d), /** @type {M.CurvedArrow} */ (d.curvedArrows.find((c) => c.id === id))));
+  return [g.p0, g.p3].map((p) => [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100]);
+};
+
+test('an arrow of the set-up points at a spot of a piece and follows it, moved and turned; its free end stays', () => {
+  const { d, ids: [flask], piece } = withPieces('flask');
+  const a = M.addCurvedArrow(d, { point: [-100, -50] }, { piece: flask, at: [10, 0] });
+  assert.deepEqual(ends(d, a.id), [[-100, -50], [10, 0]]);
+  M.moveObjects(d, new Set([flask]), 40, 0);
+  assert.deepEqual(ends(d, a.id), [[-100, -50], [50, 0]]);
+  A.turn(d, new Set([flask]), piece(flask), 90);
+  assert.deepEqual(ends(d, a.id), [[-100, -50], [40, 10]]);
+  // Where the editor puts a spot touched on a turned piece: back in its own frame.
+  const at = A.toLocal(piece(flask), { x: 40, y: 10 });
+  assert.deepEqual([Math.round(at.x * 100) / 100, Math.round(at.y * 100) / 100], [10, 0]);
+  assert.match(renderDoc(d).markup, /data-kind="curved" data-id="ca1"/);
+});
+
+test('an arrow of the set-up leaves a text from the edge of its box, and follows it', () => {
+  const d = M.emptyDoc();
+  const t = M.addText(d, { x: 0, y: 0, text: 'Réfrigérant', size: 20 });
+  const a = M.addCurvedArrow(d, { text: t.id }, { point: [0, 100] }, 2, [[0.33, 0], [0.67, 0]]);
+  assert.deepEqual(ends(d, a.id), [[0, 13], [0, 100]]);
+  M.moveObjects(d, new Set([t.id]), 0, -20);
+  assert.deepEqual(ends(d, a.id), [[0, -7], [0, 100]]);
+});
+
+test('an arrow of the set-up goes with its piece or text erased, comes with a copy, and is kept in a file', () => {
+  const { d, ids: [flask] } = withPieces('flask');
+  const t = M.addText(d, { x: -80, y: 0, text: 'Ballon' });
+  const a = M.addCurvedArrow(d, { text: t.id }, { piece: flask, at: [0, 10] });
+  const b = M.addCurvedArrow(d, { point: [-60, -60] }, { piece: flask, at: [0, -10] });
+  assert.deepEqual(M.parseDoc(M.serialize(d)), d);
+  // A frame around the free end takes the arrow, which moves with the selection.
+  const picked = M.idsInRect(d, { l: -70, t: -70, r: -50, b: -50 });
+  assert.deepEqual(picked, [b.id]);
+  M.moveObjects(d, new Set(picked), 10, 0);
+  assert.deepEqual(ends(d, b.id)[0], [-50, -60]);
+  // A copy of the piece and the free end brings that arrow, its end moved with it.
+  const copy = M.emptyDoc();
+  const ids = M.paste(copy, M.extract(d, new Set([flask, b.id])), 100, 0);
+  assert.equal(copy.curvedArrows.length, 1);
+  assert.deepEqual(ends(copy, copy.curvedArrows[0].id)[0], [50, -60]);
+  assert.ok(ids.includes(copy.curvedArrows[0].id));
+  M.removeText(d, t.id);
+  assert.deepEqual(d.curvedArrows.map((c) => c.id), [b.id]);
+  M.removePiece(d, flask);
+  assert.deepEqual(d.curvedArrows, []);
+  assert.ok(a);
 });
