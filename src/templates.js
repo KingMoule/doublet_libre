@@ -15,7 +15,7 @@ import { fr } from './i18n/fr.js';
 /** Draws a mechanism step by step; curved arrows are added last, with their default bend (also for mechanism/). */
 export function builder() {
   const d = emptyDoc();
-  /** @type {[Anchor, Anchor, number | undefined, 1 | 2][]} */
+  /** @type {[Anchor, Anchor, 1 | -1 | undefined, 1 | 2][]} */
   const arrows = [];
   return {
     /**
@@ -42,11 +42,7 @@ export function builder() {
      */
     arrow: (from, to, side, electrons = 2) => { arrows.push([from, to, side, electrons]); },
     done() {
-      for (const [from, to, side, electrons] of arrows) {
-        const bend = defaultBend(d, from, to);
-        if (side) for (const p of bend) p[1] = Math.abs(p[1]) * side;
-        addCurvedArrow(d, from, to, electrons, bend);
-      }
+      for (const [from, to, side, electrons] of arrows) addCurvedArrow(d, from, to, electrons, defaultBend(d, from, to, side));
       return d;
     },
   };

@@ -146,10 +146,11 @@ test('figure 6.13 checks as drawn, each half arrow said by what it does', () => 
 });
 
 test('each half arrow dropped where the solution draws its end is right: cyclohexane + Br₂ (reported 2026-12-01)', () => {
-  // Série Flèches 2, question 1. The half arrow of Br–Br, dropped on the end of the radical's above the +, took the
-  // far Br and another carbon of the ring: drawn 1.8 away, said wrong.
-  const it = series('alkanehalogenation-arrows', 2).items[0];
-  assert.equal(`${it.alkene} ${it.x}`, 'cyclohexane Br');
+  // Reported on a series Flèches (then the 2nd, question 1; the series have changed since, SPEC, Réservoirs de
+  // substrats): the half arrow of Br–Br, dropped on the end of the radical's above the +, took the far Br and another
+  // carbon of the ring, drawn 1.8 away, said wrong. The same drawing, found by its molecule.
+  const it = /** @type {any} */ (Array.from({ length: 40 }, (_, k) => series('alkanehalogenation-arrows', k + 1).items).flat().find((i) => `${i.alkene} ${i.x}` === 'cyclohexane Br'));
+  assert.ok(it, 'cyclohexane + Br₂ in the first 40 series');
   const L = layout(it.answer.doc);
   // A finger, not a point: on the end, or 4 beside it.
   for (const [dx, dy] of [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]]) {

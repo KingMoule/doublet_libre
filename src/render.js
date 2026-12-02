@@ -394,10 +394,11 @@ export function arrowGeometry(doc, L, ca) {
 }
 
 /**
- * Default bend for a new arrow: it bulges away from the nearby atoms.
- * @param {Doc} doc @param {import('./model.js').Anchor} from @param {import('./model.js').Anchor} to
+ * Default bend for a new arrow: it bulges away from the nearby atoms, or on the side wanted (a mechanism drawn by
+ * templates.js), to the left of travel (1) or the right (−1).
+ * @param {Doc} doc @param {import('./model.js').Anchor} from @param {import('./model.js').Anchor} to @param {1 | -1} [want]
  */
-export function defaultBend(doc, from, to) {
+export function defaultBend(doc, from, to, want) {
   const L = layout(doc);
   const s = anchorRaw(doc, L, from);
   const e = anchorRaw(doc, L, to);
@@ -410,13 +411,16 @@ export function defaultBend(doc, from, to) {
   const D = sub(e.p, s.p);
   const N = { x: D.y, y: -D.x };
   // A bond that forms whose meeting point stands off its middle (a + drawn there, meeting()): the arc bulges on that
-  // side, and never crosses what the point went round.
+  // side, and never crosses what the point went round, whatever side was wanted. Seen 2026-12-01: ethylcyclobutane
+  // + Br₂, the point under the ring, the radical's half arrow drawn over it.
   const pair = 'between' in to ? to.between.map((id) => findAtom(doc, id)) : [];
   const shift = pair[0] && pair[1] ? sub(e.p, mid(pair[0], pair[1])) : { x: 0, y: 0 };
+  const round = Math.hypot(shift.x, shift.y) >= 0.5;
+  if (want && !round) return /** @type {[[number, number], [number, number]]} */ (base.map(([t, n]) => [t, n * want]));
   const near = doc.atoms.filter((a) => Math.hypot(a.x - m.x, a.y - m.y) < 2 * STYLE.bond);
-  if (!near.length && Math.hypot(shift.x, shift.y) < 0.5) return base;
+  if (!near.length && !round) return base;
   const c = { x: near.reduce((t, a) => t + a.x, 0) / near.length, y: near.reduce((t, a) => t + a.y, 0) / near.length };
-  const side = Math.hypot(shift.x, shift.y) >= 0.5 ? (dot(shift, N) > 0 ? 1 : -1) : dot(sub(c, m), N) > 0 ? -1 : 1;
+  const side = round ? (dot(shift, N) > 0 ? 1 : -1) : dot(sub(c, m), N) > 0 ? -1 : 1;
   return /** @type {[[number, number], [number, number]]} */ (base.map(([t, n]) => [t, n * side]));
 }
 

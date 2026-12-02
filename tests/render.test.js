@@ -172,9 +172,9 @@ test('an arrow to a forming bond ends between the two atoms: at their middle, or
 });
 
 test('while an arrow is dragged to a forming bond, its two atoms take the halo of the selection (SPEC, Flèches courbes)', () => {
-  // Chosen by the teacher on a picture, 2026-12-01: R• + H–Br of hex-1-ène (série Flèches 4, question 3), the
+  // Chosen by the teacher on a picture, 2026-12-01: R• + H–Br of hex-1-ène (then série Flèches 4, question 3), the
   // radical's half arrow under way; C• and H lit, nothing else.
-  const it = series('radical-arrows', 4).items[2];
+  const it = /** @type {any} */ (Array.from({ length: 40 }, (_, k) => series('radical-arrows', k + 1).items).flat().find((i) => i.alkene === 'hex-1-ène'));
   const [c, h] = /** @type {{between: string[]}} */ (it.answer.doc.curvedArrows.filter((ca) => 'between' in ca.to).at(-2)?.to).between;
   const d = it.given, at = (/** @type {string} */ id) => /** @type {M.Atom} */ (M.findAtom(d, id));
   const { markup } = renderDoc(d, { preview: { points: [at(c), { x: at(c).x + 62, y: at(c).y + 33 }], atoms: [c, h] } });

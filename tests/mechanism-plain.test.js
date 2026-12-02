@@ -15,7 +15,8 @@ import { fr } from '../src/i18n/fr.js';
 const PLAIN = ['hydroboration', 'hydrogenation', 'dihydroxylation', 'ozonolysis', 'cleavage'];
 const plain = PLAIN.flatMap((r) => [1, 2].flatMap((s) => series(`${r}-progressive`, s).items));
 /** The first item of a level that passes a test, over a few seeds. @param {string} level @param {(i: Item) => boolean} f */
-const find = (level, f) => /** @type {Item} */ ([1, 2, 3, 4, 5, 6].flatMap((s) => series(level, s, 30).items).find(f));
+// Each alkene of the reservoir as likely as any (SPEC, Réservoirs de substrats): twenty series to meet a given one.
+const find = (level, f) => /** @type {Item} */ (Array.from({ length: 20 }, (_, k) => k + 1).flatMap((s) => series(level, s, 30).items).find(f));
 
 test('a reaction without a mechanism has three styles: the product, the conditions, the substrate', () => {
   for (const r of PLAIN) {

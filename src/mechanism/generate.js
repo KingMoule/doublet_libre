@@ -4,10 +4,11 @@ import { add, angleOf, fromAngle, nextBondAngle, sub, zigzag } from '../geometry
 import { builder } from '../templates.js';
 import { STYLE, textWidth } from '../render.js';
 import { atomsOf, label, named, parts, sameProducts, sameSet } from './check.js';
-import { random, series as namingSeries } from '../naming/generate.js';
+import { molecule, random } from '../naming/generate.js';
 import { toGraph } from '../naming/graph.js';
 import { ELECTROPHILES, NET, apex, arene, dehydrohalogenation, displacement, elimination, extension, familyOf, fixes, grignard, groupOf, outcome, oxidation, pathOf, substitution, addition as sides } from './reactions.js';
-import { alkynes } from './alkynes.js';
+import { alkyne } from './alkynes.js';
+import { POOLS } from './pools.js';
 import { NamingError, nameOf } from '../naming/namer.js';
 import { fr } from '../i18n/fr.js';
 import { ELEMENTS as ATOMS } from '../chem.js';
@@ -1587,18 +1588,52 @@ function hide(doc, states, keep) {
 }
 
 /**
- * Dihalides for a double dehydrohalogenation (9.6), each from an alkyne of the recipe, which it gives back: 2 HBr on it,
- * geminal (figure 7.35), or Br₂ on its cis alkene, vicinal, every other one; named, drawn in zigzag. Those the namer
- * leaves out, or that would not give one alkyne, are left out.
- * @param {number} seed
+ * A dihalide for a double dehydrohalogenation (9.6), from an alkyne of the reservoir, which it gives back: 2 HBr on
+ * it, geminal (figure 7.35), or Br₂ on its cis alkene, vicinal, every other one (k); named, drawn in zigzag. Null when
+ * the namer leaves it out, or when it would not give one alkyne.
+ * @param {M.Doc} bent the alkyne in zigzag @param {number} k its place in the series' order
  */
-function dihalides(seed) {
-  return alkynes(seed, 10).flatMap(({ bent }, k) => {
-    const cis = k % 2 ? null : outcome(bent, 'alkynelindlar');
-    const d = k % 2 ? outcome(bent, 'alkynehx') : cis && outcome(cis, 'halogenation');
-    if (!d || !dehydrohalogenation(d)) return [];
-    try { return [{ doc: d, bent: d, name: nameOf(toGraph(d)).name }]; } catch (e) { if (e instanceof NamingError) return []; throw e; }
-  });
+function dihalide(bent, k) {
+  const cis = k % 2 ? null : outcome(bent, 'alkynelindlar');
+  const d = k % 2 ? outcome(bent, 'alkynehx') : cis && outcome(cis, 'halogenation');
+  if (!d || !dehydrohalogenation(d)) return null;
+  try { return { doc: d, bent: d, name: nameOf(toGraph(d)).name }; } catch (e) { if (e instanceof NamingError) return null; throw e; }
+}
+
+/** The recipe a reaction draws its substrates from (pools.js): the dihalides, a halide's reaction, from the alkynes. @param {Reaction} reaction */
+const recipeOf = (reaction) => (reaction === 'dehydrohalogenation' ? 'alkynes'
+  : ({ alkane: 'substrateAlkanes', halide: 'haloalkanes', alcohol: 'simpleAlcohols', alkyne: 'alkynes' })[/** @type {string} */ (familyOf(reaction))] ?? 'alkenes');
+
+/**
+ * The substrates of a reaction in an order drawn from the seed (SPEC, Réservoirs de substrats): each molecule of its
+ * recipe's reservoir once (pools.js), every one with the same chance to come early, drawn when reached. The
+ * dihalides, each from an alkyne of the reservoir. An addition whose stereo shows on a ring: every other alkene
+ * followed, while there are some, by a cycloalkene whose two centres it fixes (figure 7.21), and only those.
+ * @param {Reaction} reaction @param {number} seed @param {(s: {doc: M.Doc}) => boolean} fixing
+ * @returns {Generator<{doc: M.Doc, bent: M.Doc, name: string}>}
+ */
+function* substrates(reaction, seed, fixing) {
+  const r = random(seed * 53);
+  /** @param {string} recipe */
+  const order = (recipe) => { const s = [...POOLS[recipe]]; for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } return s; };
+  const recipe = recipeOf(reaction);
+  if (recipe === 'alkynes') {
+    for (const [k, s] of order('alkynes').entries()) {
+      const a = /** @type {{doc: M.Doc, bent: M.Doc, name: string}} */ (alkyne(s));
+      const d = reaction === 'dehydrohalogenation' ? dihalide(a.bent, k) : a;
+      if (d) yield d;
+    }
+    return;
+  }
+  const drawn = (/** @type {string} */ family, /** @type {number} */ s) => { const m = /** @type {{doc: M.Doc, name: string}} */ (molecule(family, s, 8)); return { doc: m.doc, bent: m.doc, name: m.name }; };
+  const rings = recipe === 'alkenes' ? order('cycloalkenes').map((s) => drawn('cycloalkenes', s)).filter(fixing) : [];
+  let k = 0;
+  for (const s of order(recipe)) {
+    const m = drawn(recipe, s);
+    if (recipe === 'alkenes' && fixing(m)) continue;
+    yield m;
+    if (k++ % 2 && rings.length) yield /** @type {typeof m} */ (rings.shift());
+  }
 }
 
 // The four paths of a Voie item, in the order of its buttons.
@@ -1691,27 +1726,21 @@ export function series(level, seed, count = 10) {
   const seen = new Set();
   // Benzene's substitutions take benzene alone (SPEC, Composés aromatiques): their items differ by their variant only.
   const arene0 = familyOf(reaction) === 'aromatic' ? /** @type {M.Doc} */ (arene('', 0)?.doc) : null;
-  for (let chunk = 0; items.length < count; chunk++) {
-    if (chunk > 100) throw new Error(`mechanism: no ${level} after ${chunk} chunks`);
-    // No new substrate after 50 chunks (the alkanes and alkynes of 8 carbons at most, before 25): one comes back with
-    // another reagent or in another style, never the same question (SPEC, Dix ou vingt-cinq questions). A series of
-    // ten never gets here: it is the same as before.
-    const again = chunk > 50;
-    // The alkenes of the nomenclature generator, or alkynes drawn twice (alkynes.js).
-    const from = (/** @type {string} */ family) => namingSeries(family, seed * 53 + chunk, 10).items.map((it) => ({ doc: it.doc, bent: it.doc, name: it.name }));
-    // One substrate in three, while there are some, a cycloalkene whose two centres the reaction fixes (figure 7.21),
-    // and only those: the other alkenes leave the stereo out.
-    const fixing = (/** @type {{doc: M.Doc}} */ s) => onRing && fixes(s.doc, reaction).length > 0;
-    const rings = onRing ? from('cycloalkenes').filter(fixing) : [];
-    const substrates = arene0 ? Array(count).fill({ doc: arene0, bent: arene0, name: nameOf(toGraph(arene0)).name })
-      : familyOf(reaction) === 'alkane' ? from('simpleAlkanes') : reaction === 'dehydrohalogenation' ? dihalides(seed * 53 + chunk)
-      : familyOf(reaction) === 'halide' ? from('haloalkanes') : familyOf(reaction) === 'alcohol' ? from('simpleAlcohols') : familyOf(reaction) === 'alkyne' ? alkynes(seed * 53 + chunk, 10)
-      : from('alkenes').filter((s) => !fixing(s)).flatMap((s, k) => (k % 2 && rings.length ? [s, /** @type {typeof s} */ (rings.shift())] : [s]));
-    for (const { doc: d, bent, name } of substrates) {
-      if (items.length >= count || (seen.has(name) && !arene0 && !again) || d.atoms.filter((t) => t.element === 'C').length > 8) continue;
+  // The other alkenes leave the stereo out: one substrate in three, while there are some, a cycloalkene whose two
+  // centres the reaction fixes (substrates).
+  const fixing = (/** @type {{doc: M.Doc}} */ s) => onRing && fixes(s.doc, reaction).length > 0;
+  for (let pass = 0; items.length < count; pass++) {
+    if (pass > 1) throw new Error(`mechanism: no ${level} after its reservoir twice`);
+    // The reservoir gone through (a series of 25 of a few alkanes or alkynes): a substrate comes back with another
+    // reagent or in another style, never the same question (SPEC, Dix ou vingt-cinq questions).
+    const again = pass > 0;
+    const pool = arene0 ? Array(count).fill({ doc: arene0, bent: arene0, name: nameOf(toGraph(arene0)).name }) : substrates(reaction, seed, fixing);
+    for (const { doc: d, bent, name } of pool) {
+      if (items.length >= count) break;
+      if (seen.has(name) && !arene0 && !again) continue;
       const i = items.length;
-      // Past 50 chunks, a reagent the substrate was not asked with yet, and that the reaction takes with it, when the
-      // reaction has another (Br₂ after Cl₂, or Br₂ where Cl₂ leaves no choice).
+      // Gone through once, a reagent the substrate was not asked with yet, and that the reaction takes with it, when
+      // the reaction has another (Br₂ after Cl₂, or Br₂ where Cl₂ leaves no choice).
       const xs = [0, 1].map((k) => way.x?.(seed + i + k) ?? '');
       const fits = (/** @type {string} */ v) => { const t = addition(d, reaction, v); return !!t && !way.skip?.(d, t); };
       const x = (again && xs.find((v) => !seen.has(`${name}|${v}`) && fits(v))) || xs[0];
