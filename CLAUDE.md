@@ -38,6 +38,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - Une fenêtre, un menu ou une barre se vérifient aux bords avec `node scripts/edges.mjs` : il ouvre chaque outil et chaque menu du haut sur six tailles d'écran (ordinateur, tablette, téléphone, debout et couchés) et signale ce qui sort de l'écran, cache son bouton ou devient inaccessible, une aide de la barre du bas qui dépasse sa ligne (une aide plus longue se raccourcit), et un champ du panneau écrasé quand on sélectionne chaque sorte d'objet.
 - Une nouvelle pièce de verrerie se montre d'abord en image (`snapshot.mjs` : chaque pièce seule, puis dans un montage) ; la PR suit l'accord sur le dessin.
 - Une nouvelle marque à l'écran (une couleur, un contour, un symbole) se montre aussi d'abord en image, avant d'être codée : `scripts/mockup.mjs`, sur le dessin exact du signalement, l'existant à côté des variantes.
+- Une couleur nommée par l'enseignant (« noir ») se code sans maquette, avec le jeton du thème qui lui correspond (`--ink`), jamais une valeur en dur : le noir pur disparaît en mode sombre.
 - Une règle de dessin cite sa source IUPAC dans le test ou le commentaire (GR-x : recommandations de 2008, ST-x : stéréo 2006).
 - Une famille qui réutilise une règle existante relit son message dans le test, avec un exemple de la nouvelle famille.
 - Un nouveau mécanisme se construit d'abord à la main dans un test, d'après la figure du manuel, avant d'écrire son générateur.
