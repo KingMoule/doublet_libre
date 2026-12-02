@@ -6,6 +6,7 @@ import { checkMechanism, label } from '../src/mechanism/check.js';
 import { fromSmiles } from '../src/naming/graph.js';
 import { answerMechanism, answerReagents, solution } from '../src/mechanism/exercise.js';
 import { fr } from '../src/i18n/fr.js';
+import { fixes } from '../src/mechanism/reactions.js';
 
 /**
  * The reactions of the textbook's chapter 7 whose mechanism the course leaves out (SPEC, Exercices de mécanisme):
@@ -27,10 +28,11 @@ test('a reaction without a mechanism has three styles: the product, the conditio
   assert.deepEqual(stylesOf('hx'), ['progressive', 'arrows', 'structures', 'complete', 'product']);
 });
 
-test('each item is right drawn as expected; its alkene has 8 carbons at most', () => {
+test('each item is right drawn as expected; its alkene has 8 carbons at most, a cycloalkene whose stereo shows 10', () => {
+  // SPEC, Réservoirs de substrats (phase 55): with 8, three cycloalkenes had a group on each carbon of their C=C.
   for (const item of plain) {
     assert.equal(answerMechanism(item, item.answer.doc).verdict, 'right', `${item.reaction} ${item.alkene}`);
-    assert.ok(item.substrate.atoms.filter((a) => a.element === 'C').length <= 8, item.alkene);
+    assert.ok(item.substrate.atoms.filter((a) => a.element === 'C').length <= (fixes(item.substrate, item.reaction).length ? 10 : 8), item.alkene);
   }
 });
 

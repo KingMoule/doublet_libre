@@ -235,3 +235,17 @@ test('a species named in a message elides and opens its sentence: « d’éthano
   w.curvedArrows[base].to = { atom: /** @type {M.Atom} */ (w.atoms.find((t) => t.element === 'O' && t.charge === 1)).id };
   assert.match(answerMechanism(it, w).lines[0], /^Étape 3 : Éthanol, la base, arrache un H/);
 });
+
+test('an SN2 leaves out a carbon next to a quaternary one (neopentyl): the halides\' and the alcohols\'', () => {
+  // The teacher, 2026-12-01 (phase 55): with two methyls on one carbon, 12 % of the halides' SN2 and 16 % of the
+  // alcohols' had one, 1-chloro-2,2-diméthylhexane + CH₃ONa, an SN2 next to nothing. E2, SN1 and Grignard keep them.
+  const neopentyl = (/** @type {M.Doc} */ d) => {
+    const x = /** @type {M.Atom} */ (d.atoms.find((a) => ['Cl', 'Br', 'I', 'O'].includes(a.element)));
+    const c = M.neighbors(d, x.id)[0], carbons = (/** @type {string} */ id) => M.neighbors(d, id).filter((n) => M.findAtom(d, n)?.element === 'C');
+    return carbons(c).some((n) => carbons(n).length === 4);
+  };
+  const found = { sn2: [], alcoholsn2: [], e2: [] };
+  for (const r of /** @type {const} */ (['sn2', 'alcoholsn2', 'e2'])) for (let s = 1; s <= 40; s++) for (const i of series(`${r}-progressive`, s).items) if (neopentyl(i.substrate)) found[r].push(i.alkene);
+  assert.deepEqual([found.sn2, found.alcoholsn2], [[], []]);
+  assert.ok(found.e2.length > 0);
+});

@@ -10,14 +10,12 @@ import { molecule } from '../src/naming/generate.js';
 import { alkyne } from '../src/mechanism/alkynes.js';
 
 const QUIET = 4000;
-// Eight carbons at most, as a mechanism's substrate (mechanism/generate.js series): the alkenes of the nomenclature
-// level have up to a dozen.
-const CARBONS = 8;
+// Eight carbons at most, as a mechanism's substrate (the alkenes of the nomenclature level have up to a dozen); ten for
+// the cycloalkenes, the only way to have more than three with a group on each carbon of their C=C (SPEC, Réservoirs de
+// substrats). The alkynes' recipe keeps to 8 itself (alkynes.js).
+const CARBONS = { alkynes: 8, substrateAlkanes: 8, substrateHalides: 8, substrateAlcohols: 8, alkenes: 8, substrateCycloalkenes: 10 };
 /** @type {Record<string, (seed: number) => {name: string} | null>} */
-const RECIPES = {
-  alkynes: alkyne,
-  ...Object.fromEntries(['substrateAlkanes', 'haloalkanes', 'simpleAlcohols', 'alkenes', 'cycloalkenes'].map((f) => [f, (/** @type {number} */ s) => molecule(f, s, CARBONS)])),
-};
+const RECIPES = Object.fromEntries(Object.entries(CARBONS).map(([f, most]) => [f, f === 'alkynes' ? alkyne : (/** @type {number} */ s) => molecule(f, s, most)]));
 /** @type {Record<string, number[]>} */
 const pools = {};
 for (const [name, draw] of Object.entries(RECIPES)) {
@@ -37,10 +35,12 @@ const out = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/m
 writeFileSync(out, `// @ts-check
 // Written by scripts/pools.mjs: do not edit, run it again after changing a recipe. The reservoirs of the mechanism
 // exercises' substrates (SPEC, Réservoirs de substrats): for each recipe, the seed that draws each of its molecules,
-// once (naming/generate.js molecule, alkynes.js alkyne).
+// once (naming/generate.js molecule, alkynes.js alkyne), and the most carbons it keeps.
 /** @type {Record<string, number[]>} */
 export const POOLS = {
 ${Object.entries(pools).map(([k, seeds]) => `  ${k}: [${seeds.join(', ')}],`).join('\n')}
 };
+/** @type {Record<string, number>} */
+export const CARBONS = { ${Object.entries(CARBONS).map(([k, most]) => `${k}: ${most}`).join(', ')} };
 `);
 console.log(out);
