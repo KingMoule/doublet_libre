@@ -4,7 +4,7 @@ import {
 } from './geometry.js';
 import { formatChem, H_FIRST } from './chem.js';
 import { PIECES, corners, toWorld } from './apparatus.js';
-import { findAtom, findBond, bondsOf, otherEnd, hydrogenCount, substituentSides, numberedChain, regions, DEFAULT_BEND } from './model.js';
+import { findAtom, findBond, bondsOf, otherEnd, hydrogenCount, substituentSides, numberedChain, regions, DEFAULT_BEND, ofSetup } from './model.js';
 
 /**
  * Layout and SVG rendering of a document.
@@ -724,7 +724,9 @@ export function renderDoc(doc, opts = {}) {
     if (!g) continue;
     const parts = curveParts(g);
     const s = st('curved', ca.id, group.has(ca.id));
-    out += wrap('curved', ca.id, s, `${s.lit ? `<path class="hl" d="${parts.full}"/>` : ''}<path class="ea" d="${parts.path}"/><polygon class="eh" points="${parts.head(ca.electrons)}"/><path class="hit" d="${parts.full}"/>`);
+    // An arrow of a set-up in ink, like the glassware (the teacher, 2026-12-02); one of a mechanism, red.
+    const ink = ofSetup(ca) ? ' ink' : '';
+    out += wrap('curved', ca.id, s, `${s.lit ? `<path class="hl" d="${parts.full}"/>` : ''}<path class="ea${ink}" d="${parts.path}"/><polygon class="eh${ink}" points="${parts.head(ca.electrons)}"/><path class="hit" d="${parts.full}"/>`);
   }
   if (sel && (sel.kind === 'curved' || sel.kind === 'handle')) {
     const g = L.curved.get(sel.id);
