@@ -272,7 +272,7 @@ export function atomsOf(doc, an) {
   if ('mark' in an) return [doc.marks.find((m) => m.id === an.mark)?.atom ?? ''];
   if ('bond' in an) { const b = M.findBond(doc, an.bond); return b ? [b.a, b.b] : []; }
   if ('atom' in an) return [an.atom];
-  return [...an.between];
+  return 'between' in an ? [...an.between] : []; // an arrow of a lab set-up rests on no atom
 }
 
 /** Where an arrow starts or ends, its atoms named by id (the expected drawing's). @param {Doc} doc @param {import('../model.js').Anchor} an @param {(id: string) => string} id @returns {End} */

@@ -4,8 +4,10 @@ import { implicitHydrogens } from './chem.js';
 /**
  * Document model.
  * A document is a flat set of objects linked by id. Molecules are not stored:
- * they are the connected groups of atoms. A curved arrow points at electrons
- * (a lone pair, a bond, an atom), never at coordinates, so it follows its molecules.
+ * they are the connected groups of atoms. A curved arrow of a mechanism points at electrons
+ * (a lone pair, a bond, an atom), never at coordinates, so it follows its molecules. One of a lab set-up
+ * points at a piece (a spot in the piece's own frame) or a text, so it follows them too, and at a point of the
+ * drawing only where it touches nothing.
  * Functions that change a document mutate it in place; the editor records a snapshot first.
  *
  * @typedef {{id: string, element: string, x: number, y: number, charge: number,
@@ -16,7 +18,9 @@ import { implicitHydrogens } from './chem.js';
  *   highlight: marked by the student, the parent chain of a name (SPEC, Annotations)
  * @typedef {{id: string, atom: string, kind: 'lonePair' | 'radical' | 'partial',
  *   value?: string, angle?: number}} Mark
- * @typedef {{mark: string} | {bond: string} | {atom: string} | {between: [string, string]}} Anchor
+ * @typedef {{mark: string} | {bond: string} | {atom: string} | {between: [string, string]}
+ *   | {piece: string, at: [number, number]} | {text: string} | {point: [number, number]}} Anchor
+ *   piece, text, point: an arrow of a lab set-up (SPEC, Flèche de montage)
  * @typedef {{id: string, from: Anchor, to: Anchor, electrons: 1 | 2,
  *   bend: [[number, number], [number, number]]}} CurvedArrow
  * @typedef {{id: string, x1: number, y1: number, x2: number, y2: number,
@@ -163,8 +167,16 @@ export function anchorExists(doc, an) {
   if ('bond' in an) return doc.bonds.some((b) => b.id === an.bond);
   if ('atom' in an) return doc.atoms.some((a) => a.id === an.atom);
   if ('between' in an) return an.between.every((id) => doc.atoms.some((a) => a.id === id));
-  return false;
+  if ('piece' in an) return doc.apparatus.some((g) => g.id === an.piece);
+  if ('text' in an) return doc.texts.some((t) => t.id === an.text);
+  return 'point' in an;
 }
+
+/** Whether a curved arrow is one of a lab set-up, which points at a piece, a text or a point. @param {CurvedArrow} c */
+export const ofSetup = (c) => 'piece' in c.from || 'text' in c.from || 'point' in c.from;
+
+/** The ends of an arrow of a lab set-up that touch nothing, points of the drawing. @param {CurvedArrow} c */
+const points = (c) => [c.from, c.to].flatMap((an) => ('point' in an ? [an.point] : []));
 
 // ---------- changes ----------
 
@@ -383,14 +395,19 @@ export function removeReactionArrow(doc, id) {
 /** @param {Doc} doc @param {string} id */
 export function removeText(doc, id) {
   doc.texts = doc.texts.filter((t) => t.id !== id);
+  pruneArrows(doc);
 }
 
 /** @param {Doc} doc @param {string} id */
 export function removePiece(doc, id) {
   doc.apparatus = doc.apparatus.filter((g) => g.id !== id);
+  pruneArrows(doc);
 }
 
-/** Atoms, texts, reaction arrows and pieces of glassware lying entirely inside a rectangle. @param {Doc} doc @param {{l:number,t:number,r:number,b:number}} r */
+/**
+ * Atoms, texts, reaction arrows and pieces of glassware lying entirely inside a rectangle, and the arrows of a
+ * set-up whose free ends do. @param {Doc} doc @param {{l:number,t:number,r:number,b:number}} r
+ */
 export function idsInRect(doc, r) {
   /** @param {number} x @param {number} y */
   const inside = (x, y) => x >= r.l && x <= r.r && y >= r.t && y <= r.b;
@@ -399,23 +416,29 @@ export function idsInRect(doc, r) {
     ...doc.texts.filter((t) => inside(t.x, t.y)),
     ...doc.reactionArrows.filter((ra) => inside(ra.x1, ra.y1) && inside(ra.x2, ra.y2)),
     ...doc.apparatus.filter((g) => inside(g.x, g.y)),
+    ...doc.curvedArrows.filter((c) => points(c).length && points(c).every(([x, y]) => inside(x, y))),
   ].map((o) => o.id);
 }
 
 /** Hundredths are enough, and keep the saved file readable. @param {number} v */
 export const r2 = (v) => Math.round(v * 100) / 100;
 
-/** Moves the atoms, texts, reaction arrows and pieces whose ids are given, to the hundredth. @param {Doc} doc @param {Set<string>} ids @param {number} dx @param {number} dy */
+/**
+ * Moves the atoms, texts, reaction arrows and pieces whose ids are given, and the free ends of the arrows of a
+ * set-up given, to the hundredth. @param {Doc} doc @param {Set<string>} ids @param {number} dx @param {number} dy
+ */
 export function moveObjects(doc, ids, dx, dy) {
   for (const a of doc.atoms) if (ids.has(a.id)) { a.x = r2(a.x + dx); a.y = r2(a.y + dy); }
   for (const t of doc.texts) if (ids.has(t.id)) { t.x = r2(t.x + dx); t.y = r2(t.y + dy); }
   for (const ra of doc.reactionArrows) if (ids.has(ra.id)) { ra.x1 = r2(ra.x1 + dx); ra.x2 = r2(ra.x2 + dx); ra.y1 = r2(ra.y1 + dy); ra.y2 = r2(ra.y2 + dy); }
   for (const g of doc.apparatus) if (ids.has(g.id)) { g.x = r2(g.x + dx); g.y = r2(g.y + dy); }
+  for (const c of doc.curvedArrows) if (ids.has(c.id)) for (const p of points(c)) { p[0] = r2(p[0] + dx); p[1] = r2(p[1] + dy); }
 }
 
 /**
- * The part of a document made of the given atoms, texts, reaction arrows and pieces, as a copy. Bonds, marks
- * and curved arrows come along when everything they point at is in it.
+ * The part of a document made of the given atoms, texts, reaction arrows, pieces and arrows of a set-up, as a
+ * copy. Bonds, marks and curved arrows come along when everything they point at is in it; a free end, when its
+ * arrow is.
  * @param {Doc} doc @param {Set<string>} ids
  */
 export function extract(doc, ids) {
@@ -426,13 +449,13 @@ export function extract(doc, ids) {
   part.texts = doc.texts.filter((t) => ids.has(t.id));
   part.reactionArrows = doc.reactionArrows.filter((r) => ids.has(r.id));
   part.apparatus = doc.apparatus.filter((g) => ids.has(g.id));
-  part.curvedArrows = doc.curvedArrows.filter((c) => anchorExists(part, c.from) && anchorExists(part, c.to));
+  part.curvedArrows = doc.curvedArrows.filter((c) => [c.from, c.to].every((an) => ('point' in an ? ids.has(c.id) : anchorExists(part, an))));
   return /** @type {Doc} */ (structuredClone(part));
 }
 
 /**
  * Adds a copy of a part made by extract, moved by (dx, dy), with fresh ids.
- * Returns the ids of its atoms, texts, reaction arrows and pieces, as a selection.
+ * Returns the ids of its atoms, texts, reaction arrows, pieces and arrows with a free end, as a selection.
  * @param {Doc} doc @param {Doc} part @param {number} dx @param {number} dy
  */
 export function paste(doc, part, dx, dy) {
@@ -442,7 +465,8 @@ export function paste(doc, part, dx, dy) {
   const to = (/** @type {string} */ old) => /** @type {string} */ (ids.get(old));
   /** @param {Anchor} an @returns {Anchor} */
   const anchor = (an) => ('mark' in an ? { mark: to(an.mark) } : 'bond' in an ? { bond: to(an.bond) }
-    : 'atom' in an ? { atom: to(an.atom) } : { between: [to(an.between[0]), to(an.between[1])] });
+    : 'atom' in an ? { atom: to(an.atom) } : 'between' in an ? { between: [to(an.between[0]), to(an.between[1])] }
+    : 'piece' in an ? { piece: to(an.piece), at: an.at } : 'text' in an ? { text: to(an.text) } : { point: [r2(an.point[0] + dx), r2(an.point[1] + dy)] });
   const p = /** @type {Doc} */ (structuredClone(part));
   for (const a of p.atoms) doc.atoms.push({ ...a, id: fresh('atoms', a.id), x: a.x + dx, y: a.y + dy });
   for (const b of p.bonds) doc.bonds.push({ ...b, id: fresh('bonds', b.id), a: to(b.a), b: to(b.b) });
@@ -453,7 +477,7 @@ export function paste(doc, part, dx, dy) {
   }
   for (const g of p.apparatus) doc.apparatus.push({ ...g, id: fresh('apparatus', g.id), x: g.x + dx, y: g.y + dy });
   for (const c of p.curvedArrows) doc.curvedArrows.push({ ...c, id: fresh('curvedArrows', c.id), from: anchor(c.from), to: anchor(c.to) });
-  return [...p.atoms, ...p.texts, ...p.reactionArrows, ...p.apparatus].map((o) => to(o.id));
+  return [...p.atoms, ...p.texts, ...p.reactionArrows, ...p.apparatus, ...p.curvedArrows.filter((c) => points(c).length)].map((o) => to(o.id));
 }
 
 /** @param {Doc} doc @param {string} id @param {1 | 2 | 3} order */
