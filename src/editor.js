@@ -380,7 +380,9 @@ export function startEditor(root) {
   // ---------- drawing and view ----------
 
   function render() {
-    S.warnings = checkDoc(S.doc);
+    // A synthesis writes its reagents on the arrows: the drawing's checks (a charge kept across an arrow) would outline a
+    // right one, an alkyne to its ion, with no word of why (the teacher, 2026-12-02). Only its verdict marks it.
+    S.warnings = S.mode === 'exercise' && S.kind === 'synthesis' ? [] : checkDoc(S.doc);
     // An exercise's verdict outlines what it is about, as a warning does.
     const outlined = [...S.warnings.flatMap((w) => w.ids), ...(S.mode === 'exercise' ? S.ex?.fb?.ids ?? [] : [])];
     const r = renderDoc(S.doc, {
