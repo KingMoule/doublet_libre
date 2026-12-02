@@ -4,6 +4,7 @@ import { fr } from '../src/i18n/fr.js';
 import { LEVELS, ONLY, series } from '../src/naming/generate.js';
 import { toGraph } from '../src/naming/graph.js';
 import { nameOf } from '../src/naming/namer.js';
+import { familyOf } from '../scripts/stats/naming.mjs';
 
 const names = (/** @type {string} */ level, /** @type {number} */ seed) => series(level, seed).items.map((i) => i.name);
 const SEEDS = [1, 2, 3, 4, 5];
@@ -72,9 +73,25 @@ test('each level draws what its section of the textbook names (2.5.1 to 2.5.3)',
   }
 });
 
-test('the mix draws each molecule from one of the families, so a series meets several of them', () => {
-  const family = (/** @type {import('../src/naming/namer.js').Naming} */ n) => n.suffix.end || n.word || (n.doubles.length + n.triples.length ? 'multiple' : 'alkane');
-  for (const seed of SEEDS) assert.ok(new Set(series('mix', seed).items.map((i) => family(i.naming))).size >= 3, String(seed));
+test('the mix takes the ten families in turn: each once in ten, two or three times in 25 (phase 56)', () => {
+  // The teacher, 2026-12-01: drawn at each try, the ethers and the cycloalkanes, more often thrown away, were 69 and 79
+  // molecules in 1 000. The ketones' recipe sometimes makes an oxo-aldehyde, filed with the aldehydes.
+  const tally = (/** @type {number} */ seed, /** @type {number} */ count) => {
+    /** @type {Record<string, number>} */
+    const n = {};
+    for (const { naming } of series('mix', seed, count).items) { const f = familyOf(naming); n[f] = (n[f] ?? 0) + 1; }
+    const co = (n.Cétones ?? 0) + (n.Aldéhydes ?? 0);
+    delete n.Cétones; delete n.Aldéhydes;
+    return { n, co };
+  };
+  for (let seed = 1; seed <= 40; seed++) {
+    const { n, co } = tally(seed, 10);
+    assert.deepEqual([Object.keys(n).length, Object.values(n).every((k) => k === 1), co], [8, true, 2], String(seed));
+  }
+  for (const seed of SEEDS) {
+    const { n, co } = tally(seed, 25);
+    assert.ok(Object.keys(n).length === 8 && Object.values(n).every((k) => k === 2 || k === 3) && co >= 4 && co <= 6, String(seed));
+  }
 });
 
 test('parent chains stay within the exercises of the textbook: ten carbons at most (décane)', () => {

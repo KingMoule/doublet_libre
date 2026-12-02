@@ -38,6 +38,12 @@ export function random(seed) {
 /** @typedef {() => number} Rand */
 const int = (/** @type {Rand} */ r, /** @type {number} */ lo, /** @type {number} */ hi) => lo + Math.floor(r() * (hi - lo + 1));
 const pick = (/** @type {Rand} */ r, /** @type {any[]} */ xs) => xs[Math.floor(r() * xs.length)];
+/** A copy in an order drawn from r (Fisher–Yates). @template T @param {Rand} r @param {T[]} xs @returns {T[]} */
+export function shuffled(r, xs) {
+  const s = [...xs];
+  for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; }
+  return s;
+}
 
 /** Directions of the bonds of an atom. @param {M.Doc} doc @param {string} id */
 function bondAngles(doc, id) {
@@ -334,8 +340,6 @@ const BUILD = {
     return d;
   },
 };
-// Mélange: each molecule from one of the families, the principal group then chosen by figure 2.21.
-BUILD.mix = (r) => BUILD[pick(r, FAMILIES)](r);
 
 /** No two atoms on top of each other, no crossing bonds. @param {M.Doc} doc */
 function tidy(doc) {
@@ -374,9 +378,15 @@ export function series(level, seed, count = 10) {
   const r = random(seed);
   /** @type {Item[]} */
   const items = [];
+  // Mélange: the ten families in turn, in an order drawn from the seed when the series reaches it (a series of 25 starts
+  // as the one of ten); each drawn again until it gives a molecule, whose principal group figure 2.21 then chooses
+  // (SPEC, phase 56).
+  /** @type {string[]} */
+  const turns = [];
   for (let tries = 0; items.length < count; tries++) {
     if (tries > 1000) throw new Error(`generate: no ${level} after ${tries} tries`);
-    const doc = BUILD[family](r);
+    if (family === 'mix' && turns.length === items.length) turns.push(...shuffled(r, FAMILIES));
+    const doc = BUILD[turns[items.length] ?? family](r);
     if (!tidy(doc)) continue;
     const g = toGraph(doc);
     let naming;
