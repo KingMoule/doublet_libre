@@ -45,15 +45,20 @@ test('where two half arrows meet, a bond forming, nothing else is drawn: no + no
     const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
     return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
   };
-  const crowded = [], taken = [];
+  const crowded = [], taken = [], crossing = [];
   let meetings = 0;
   for (const { level, items } of levels) for (const { answer: { doc }, alkene } of items) {
     const L = layout(doc);
     for (const ca of doc.curvedArrows) {
       if (!('between' in ca.to)) continue;
       meetings++;
-      const p = /** @type {NonNullable<ReturnType<typeof arrowGeometry>>} */ (arrowGeometry(doc, L, ca)).p3, pair = ca.to.between;
+      const { p3: p, c1, c2, raw0 } = /** @type {NonNullable<ReturnType<typeof arrowGeometry>>} */ (arrowGeometry(doc, L, ca)), pair = ca.to.between;
       const at = (/** @type {string} */ id) => /** @type {M.Atom} */ (M.findAtom(doc, id));
+      // Drawn off the middle of its two atoms, round what lies there, the arc bulges on that side (defaultBend). Seen
+      // 2026-12-01 (phase 54): ethylcyclobutane + Br₂, the point went under the ring, the radical's half arrow over it.
+      const shift = { x: p.x - (at(pair[0]).x + at(pair[1]).x) / 2, y: p.y - (at(pair[0]).y + at(pair[1]).y) / 2 };
+      const bulge = { x: (c1.x + c2.x - raw0.x - p.x) / 2, y: (c1.y + c2.y - raw0.y - p.y) / 2 };
+      if (Math.hypot(shift.x, shift.y) >= 0.5 && bulge.x * shift.x + bulge.y * shift.y <= 0) crossing.push(`${level} ${alkene}`);
       if (doc.atoms.some((t) => !pair.includes(t.id) && Math.hypot(t.x - p.x, t.y - p.y) < 30)
         || doc.texts.some((t) => Math.hypot(t.x - p.x, t.y - p.y) < 20)
         || doc.bonds.some((b) => seg(p, at(b.a), at(b.b)) < 10)) crowded.push(`${level} ${alkene}`);
@@ -66,6 +71,7 @@ test('where two half arrows meet, a bond forming, nothing else is drawn: no + no
   assert.ok(meetings > 100, `${meetings}`);
   assert.deepEqual(crowded, []);
   assert.deepEqual(taken, []);
+  assert.deepEqual(crossing, []);
 });
 
 test('a series of 25: never twice the same question, Progressif stretched, a mix\'s reactions back in turn', () => {

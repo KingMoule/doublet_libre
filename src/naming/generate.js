@@ -124,6 +124,16 @@ const BUILD = {
     for (let k = int(r, 0, isRing ? 1 : 2); k > 0; k--) attach(d, pick(r, free(d, isRing ? ids : ids.slice(1, -1))), 'C');
     return d;
   },
+  // Not a level: an alkane of the mechanism exercises (SPEC, Réservoirs de substrats), wider than the syntheses' above:
+  // a chain of 3 to 8 carbons or a ring of 4 to 7, up to 3 methyls or ethyls, two possible on one carbon; 8 carbons at
+  // most is the reservoir's (scripts/pools.mjs).
+  substrateAlkanes: (r) => {
+    const d = M.emptyDoc();
+    const isRing = r() < 0.3;
+    const ids = isRing ? ring(d, int(r, 4, 7)) : chain(d, int(r, 3, 8));
+    for (let k = int(r, 0, 3); k > 0; k--) { const at = free(d, isRing ? ids : ids.slice(1, -1)); if (at.length) attach(d, pick(r, at), r() < 0.25 ? 'CC' : 'C'); }
+    return d;
+  },
   // Not a level: a chain of 1 to 6 carbons or a ring of 5 or 6, up to 2 methyls, one Cl, Br or I (no F, p. 407), for
   // the nucleophilic substitutions and eliminations of the mechanism exercises (chapter 9).
   haloalkanes: (r) => {
@@ -309,6 +319,22 @@ function tidy(doc) {
     const [p, q, s, t] = [at(b.a), at(b.b), at(c.a), at(c.b)];
     return side(p, q, s) * side(p, q, t) < 0 && side(s, t, p) * side(s, t, q) < 0;
   }));
+}
+
+/**
+ * One molecule of a recipe (a level, or a recipe of the mechanism exercises' substrates), drawn from a seed of its own,
+ * kept as a series keeps it: drawn clear, named, its parent ten carbons at most. The reservoirs of the mechanism
+ * exercises are made of them (mechanism/pools.js; SPEC, Réservoirs de substrats).
+ * @param {string} family @param {number} seed @param {number} [carbons] the most it may have (a substrate, 8)
+ * @returns {{doc: M.Doc, name: string} | null}
+ */
+export function molecule(family, seed, carbons = Infinity) {
+  const doc = BUILD[family](random(seed));
+  if (doc.atoms.filter((a) => a.element === 'C').length > carbons || !tidy(doc)) return null;
+  try {
+    const naming = nameOf(toGraph(doc));
+    return naming.parent.length > 10 ? null : { doc, name: naming.name };
+  } catch (e) { if (e instanceof NamingError) return null; throw e; }
 }
 
 /**

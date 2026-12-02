@@ -58,30 +58,41 @@ export function draw({ n, k, branches }, straight) {
 const crowded = (d) => d.atoms.some((p, i) => d.atoms.slice(i + 1).some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 0.75 * L));
 
 /**
+ * One alkyne drawn with r, straight (doc) and in zigzag (bent), with its name: a chain of 2 to 7 carbons, its triple
+ * bond anywhere, up to 2 branches of 1 or 2 carbons, 8 carbons at most; null when it does not make one.
+ * @param {() => number} r @returns {{doc: M.Doc, bent: M.Doc, name: string} | null}
+ */
+function one(r) {
+  const int = (/** @type {number} */ lo, /** @type {number} */ hi) => lo + Math.floor(r() * (hi - lo + 1));
+  const n = int(2, 7), k = int(0, n - 2);
+  const free = [...Array(n).keys()].filter((i) => i > 0 && i < n - 1 && i !== k && i !== k + 1);
+  /** @type {[number, number][]} */
+  const branches = [];
+  for (let b = int(0, 2); b > 0 && free.length; b--) branches.push([free.splice(int(0, free.length - 1), 1)[0], int(1, 2)]);
+  if (n + branches.reduce((s, [, length]) => s + length, 0) > 8) return null;
+  const doc = draw({ n, k, branches }, true), bent = draw({ n, k, branches }, false);
+  if (crowded(doc) || crowded(bent)) return null;
+  try { return { doc, bent, name: nameOf(toGraph(doc)).name }; } catch (e) { if (e instanceof NamingError) return null; throw e; }
+}
+
+/**
  * A series of different alkynes, the same for the same seed: each drawn straight (doc) and in zigzag (bent),
  * with its name.
  * @param {number} seed @param {number} count @returns {{doc: M.Doc, bent: M.Doc, name: string}[]}
  */
 export function alkynes(seed, count) {
   const r = random(seed);
-  const int = (/** @type {number} */ lo, /** @type {number} */ hi) => lo + Math.floor(r() * (hi - lo + 1));
   /** @type {{doc: M.Doc, bent: M.Doc, name: string}[]} */
   const out = [];
   const seen = new Set();
   for (let tries = 0; out.length < count && tries < 50 * count; tries++) {
-    const n = int(2, 7), k = int(0, n - 2);
-    const free = [...Array(n).keys()].filter((i) => i > 0 && i < n - 1 && i !== k && i !== k + 1);
-    /** @type {[number, number][]} */
-    const branches = [];
-    for (let b = int(0, 2); b > 0 && free.length; b--) branches.push([free.splice(int(0, free.length - 1), 1)[0], int(1, 2)]);
-    if (n + branches.reduce((s, [, length]) => s + length, 0) > 8) continue;
-    const doc = draw({ n, k, branches }, true), bent = draw({ n, k, branches }, false);
-    if (crowded(doc) || crowded(bent)) continue;
-    let name;
-    try { name = nameOf(toGraph(doc)).name; } catch (e) { if (e instanceof NamingError) continue; throw e; }
-    if (seen.has(name)) continue;
-    seen.add(name);
-    out.push({ doc, bent, name });
+    const a = one(r);
+    if (!a || seen.has(a.name)) continue;
+    seen.add(a.name);
+    out.push(a);
   }
   return out;
 }
+
+/** One alkyne drawn from a seed of its own (the reservoir of the alkynes; mechanism/pools.js). @param {number} seed */
+export const alkyne = (seed) => one(random(seed));
