@@ -320,6 +320,22 @@ export function inCells(doc, n) {
 }
 
 /**
+ * Where a molecule copied in a route goes (SPEC, Recopier une molécule): the middle of the first empty cell after its
+ * own, as a move; null when every cell after it is drawn, or when it is the target. The teacher, 2026-12-02: the next
+ * molecule often looks much like the one before.
+ * @param {M.Doc} doc @param {number} n its arrows @param {M.Doc} part the copy, where it was drawn
+ * @returns {{dx: number, dy: number} | null}
+ */
+export function intoNextCell(doc, n, part) {
+  const from = Math.min(...inCells(part, n).map((m) => (m.top ? m.cell - 1 : m.cell)));
+  const full = new Set(inCells(doc, n).filter((m) => !m.top).map((m) => m.cell));
+  const k = Array.from({ length: n - 1 }, (_, i) => i + 1).find((c) => c > from && !full.has(c));
+  if (k === undefined) return null;
+  const xs = part.atoms.map((t) => t.x), ys = part.atoms.map((t) => t.y), c = cellAt(k);
+  return { dx: c.x - (Math.min(...xs) + Math.max(...xs)) / 2, dy: c.y - (Math.min(...ys) + Math.max(...ys)) / 2 };
+}
+
+/**
  * A student's route with n arrows: the drawing given anew, the conditions already chosen arrow by arrow, and every
  * molecule the student drew where it was, but those of a cell or an arrow taken away. Only the target moves
  * (« + Étape », « − Étape »).

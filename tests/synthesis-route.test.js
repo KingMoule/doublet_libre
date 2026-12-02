@@ -5,7 +5,7 @@ import { fromSmiles, toGraph } from '../src/naming/graph.js';
 import { label } from '../src/mechanism/check.js';
 import { fr } from '../src/i18n/fr.js';
 import { STEPS, kindOf, route } from '../src/synthesis/steps.js';
-import { cellAt, drawGiven, inCells, resize, routeOf, series, topAt, zonesOf } from '../src/synthesis/generate.js';
+import { cellAt, drawGiven, inCells, intoNextCell, resize, routeOf, series, topAt, zonesOf } from '../src/synthesis/generate.js';
 import { answerRoute, solution } from '../src/synthesis/exercise.js';
 
 // Phases 31 and 35: routes of synthesis (SPEC, Voies de synthèse et casse-têtes): a start, a target, and the route
@@ -150,6 +150,29 @@ test('a longer route snakes (SPEC): right on the first line, down, left on the s
   const target = doc.atoms.filter((t) => Math.hypot(t.x - at[6].x, t.y - at[6].y) < 130);
   assert.equal(target.length, it.target.atoms.length);
   assert.deepEqual(zonesOf(6).map((z) => [z.x + z.w / 2, z.y + z.h / 2]), at.slice(1, 6).map((c) => [c.x, c.y]));
+});
+
+test('a molecule copied goes into the middle of the first empty cell after its own (SPEC, Recopier une molécule)', () => {
+  // The teacher, 2026-12-02: the next molecule often looks much like the one before.
+  const it = item('C#C', 'CCCC'), doc = drawGiven(it, 3);
+  const copy = (/** @type {number} */ cell) => M.extract(doc, new Set(inCells(doc, 3).find((m) => m.cell === cell && !m.top)?.ids));
+  const cells = () => inCells(doc, 3).filter((m) => !m.top).map((m) => m.cell).sort();
+  const start = copy(0);
+  /** Pastes the start where it goes, and says where its middle landed. */
+  const put = () => {
+    const at = intoNextCell(doc, 3, start);
+    if (!at) return null;
+    const ids = new Set(M.paste(doc, start, at.dx, at.dy));
+    const xs = doc.atoms.filter((t) => ids.has(t.id)).map((t) => t.x), ys = doc.atoms.filter((t) => ids.has(t.id)).map((t) => t.y);
+    return [Math.round((Math.min(...xs) + Math.max(...xs)) / 2), Math.round((Math.min(...ys) + Math.max(...ys)) / 2)];
+  };
+  assert.deepEqual(cells(), [0, 3]);
+  assert.deepEqual(put(), [cellAt(1).x, cellAt(1).y]);
+  assert.deepEqual(put(), [cellAt(2).x, cellAt(2).y]);
+  assert.deepEqual(cells(), [0, 1, 2, 3]);
+  // Every cell after it drawn, or copied from the target: nowhere, the copy goes beside as elsewhere.
+  assert.equal(put(), null);
+  assert.equal(intoNextCell(drawGiven(it, 3), 3, copy(3)), null);
 });
 
 test('a step that gives two molecules ends a route: right when one is the target, wrong when the route goes on', () => {

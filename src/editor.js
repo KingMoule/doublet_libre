@@ -22,7 +22,7 @@ import * as namingChooser from './naming/chooser.js';
 import { familyOf } from './mechanism/reactions.js';
 import { answerMechanism, answerPathway, answerReagents, solution as mechanismSolution } from './mechanism/exercise.js';
 import { STEPS } from './synthesis/steps.js';
-import { LEVELS as SYNTHESIS_LEVELS, drawGiven, drawMap, labelOf, resize, roomOf, routeRoom, series as synthesisSeries, zonesOf } from './synthesis/generate.js';
+import { LEVELS as SYNTHESIS_LEVELS, drawGiven, drawMap, intoNextCell, labelOf, resize, roomOf, routeRoom, series as synthesisSeries, zonesOf } from './synthesis/generate.js';
 import { answerMap, answerRoute, kept, revealLetter, solution as synthesisSolution } from './synthesis/exercise.js';
 
 /**
@@ -1091,10 +1091,15 @@ export function startEditor(root) {
     return true;
   }
 
-  /** Pastes one bond length further down and right each time, on the grid, and selects the copy. */
+  /**
+   * Pastes one bond length further down and right each time, on the grid, and selects the copy; in a route, in the
+   * middle of the first empty cell after the copied molecule's (SPEC, Recopier une molécule).
+   */
   function pasteClipboard() {
     const part = clipboard;
     if (!part) return;
+    const into = routeShown() ? intoNextCell(S.doc, S.doc.reactionArrows.length, part) : null;
+    if (into) { commit((d) => { S.selection = { kind: 'group', id: 'group', ids: M.paste(d, part, into.dx, into.dy) }; }); return; }
     pastes += 1;
     const step = STYLE.bond * pastes;
     const a = part.atoms[0];
@@ -1753,13 +1758,18 @@ export function startEditor(root) {
     const steps = !arrows.length ? '' : `${k < 0 ? `<p class="muted small">${SX.touch}</p>` : `<label for="ex-arrow">${SX.arrowLabel(k + 1)}</label>
       <select id="ex-arrow" data-arrow="${arrows[k].id}"><option value="">${SX.choose}</option>${menuOptions({ id: '', label: '', value: stepOn(arrows[k])?.text ?? '', options: STEP_OPTIONS })}</select>${stepOn(arrows[k])?.drawn ? `<p class="muted small">${SX.drawPartner}</p>` : ''}`}
       <div class="row"><button type="button" data-ex="add-step" title="${SX.addStepTitle}" aria-label="${SX.addStepTitle}"${arrows.length >= MOST_STEPS ? ' disabled' : ''}>${SX.addStep}</button><button type="button" data-ex="drop-step" title="${SX.dropStepTitle}" aria-label="${SX.dropStepTitle}"${arrows.length <= 1 ? ' disabled' : ''}>${SX.dropStep}</button></div>`;
+    // A synthesis: a molecule copied and pasted, the next one often looking much like it (SPEC, Recopier une molécule);
+    // the buttons a tablet has for Ctrl+C and Ctrl+V.
+    const molecule = ['atom', 'bond', 'group'].includes(S.selection?.kind ?? '');
+    const copy = (it.route || it.spots) && !ex.showSol ? `<p class="muted small">${it.route ? SX.copyRoute : SX.copyMap}</p>
+      <div class="row"><button type="button" data-action="copy"${molecule ? '' : ' disabled'}>${fr.panel.copy}</button><button type="button" data-action="paste"${clipboard ? '' : ' disabled'}>${fr.panel.paste}</button></div>` : '';
     h += K.typed(it)
       ? `<p>${X.nameIt}</p><label for="ex-answer">${X.answer}</label>
         <div class="row"><input id="ex-answer" class="grow" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${X.placeholder}" value="${esc(ex.answers[ex.cur] ?? '')}"><button type="button" class="primary" data-ex="check">${X.check}</button></div>`
-      : it.route ? `${question}<p class="muted small">${ask.help}</p>${steps}${check}`
+      : it.route ? `${question}<p class="muted small">${ask.help}</p>${steps}${copy}${check}`
       : picks ? `${question}<p class="muted small">${ask.help}</p><div class="picks">${picks}</div>${pathway ? check : ''}`
       : `${question}<p class="muted small">${ask.help}</p>
-        ${letter}${check}`;
+        ${letter}${copy}${check}`;
     const fb = ex.fb;
     if (fb) h += fb.verdict === 'empty' ? `<p class="muted small">${fb.title}</p>`
       : `<div class="fb" data-r="${fb.verdict === 'wrong' ? 'wrong' : fb.title === X.remark ? 'remark' : 'ok'}"><b>${esc(fb.title)}</b>${fb.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</div>`;

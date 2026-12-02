@@ -1192,6 +1192,9 @@ export const fr = {
     help: 'Dessinez avec les outils Chaîne, Cycle, Liaison et Atome ; le − d’un ion se pose avec l’outil Charge, réglé sur − dans sa petite fenêtre. Plusieurs voies peuvent être justes.',
     // Until an arrow is touched; then its menu.
     touch: 'Touchez une flèche pour choisir ses conditions.',
+    // Over Copier and Coller (SPEC, Recopier une molécule).
+    copyRoute: 'Touchez une molécule avec la Sélection, puis Copier : Coller la recopie dans la case vide suivante.',
+    copyMap: 'Touchez une molécule avec la Sélection, puis Copier : Coller la recopie à côté, à glisser près de sa lettre.',
     /** @param {number} n */ arrowLabel: (n) => `Flèche ${n}`,
     choose: 'Choisir les conditions…',
     // Short, side by side: with four steps, Vérifier stays in sight.
