@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
 import * as A from '../src/apparatus.js';
 import { arrowGeometry, layout, renderDoc } from '../src/render.js';
+import { exportSVG } from '../src/io.js';
+import { sampleSN2 } from '../src/sample.js';
 
 /** A document with one piece of each given kind, all at the origin, upright. @param {string[]} kinds */
 function withPieces(...kinds) {
@@ -309,6 +311,17 @@ test('an arrow of the set-up points at a spot of a piece and follows it, moved a
   const at = A.toLocal(piece(flask), { x: 40, y: 10 });
   assert.deepEqual([Math.round(at.x * 100) / 100, Math.round(at.y * 100) / 100], [10, 0]);
   assert.match(renderDoc(d).markup, /data-kind="curved" data-id="ca1"/);
+});
+
+test('an arrow of the set-up is drawn in ink, like the glassware; one of a mechanism stays red', () => {
+  // The teacher, 2026-12-02: « met la couleur noire ».
+  const { d, ids: [flask] } = withPieces('flask');
+  M.addCurvedArrow(d, { point: [-100, -50] }, { piece: flask, at: [10, 0] });
+  const markup = renderDoc(d).markup;
+  assert.match(markup, /<path class="ea ink" d="M/);
+  assert.match(markup, /<polygon class="eh ink" points="/);
+  assert.match(exportSVG(d), /\.ea\.ink\{stroke:#17212B\}\.eh\.ink\{fill:#17212B\}/);
+  assert.doesNotMatch(renderDoc(sampleSN2()).markup, /class="e[ah] ink"/);
 });
 
 test('an arrow of the set-up leaves a text from the edge of its box, and follows it', () => {
