@@ -644,6 +644,31 @@ Demandé par l'enseignant le 2026-12-01, ses choix en cartes : une série de 10 
     - « Toutes les réactions » des aromatiques (choix de l'enseignant, 2026-12-01) : tout part du benzène, et la nitration et la sulfonation n'ont qu'un réactif, donc 3 questions chacune en Flèches, Structures ou Complet ; avec 5 fois au plus par réaction, 21 questions au plus. Chaque réaction aromatique, prise seule, offre 25, et ses questions se répètent comme dans une série de 10 (le benzène, un seul réactif) ;
     - l'E1 des alcools au style Produit, par le même choix : un seul réactif, et 19 alcools au plus de 8 carbones dont l'E1 laisse un choix (deux alcènes, ou E et Z). Ses autres styles offrent 25.
 
+### Réservoirs de substrats
+
+La revue des générateurs du 2026-12-01 (https://claude.ai/artifact/QoxPef2WZBanCQg7AWwD8B, `node scripts/stats.mjs`) a trouvé des réservoirs trop petits.
+- **Le constat :**
+  - l'éthyne est dans toutes les séries d'alkylation des alcynes, qui n'ont que 14 substrats en tout ;
+  - l'éthanol est dans toutes les séries de SN2 et d'E2 des alcools ;
+  - le propane est dans 90 % des séries d'halogénation radicalaire, et le propène dans 88 % de celles de l'addition de HX.
+- **Les deux causes :**
+  - les recettes tirent chaque longueur de chaîne avec la même chance, si bien que l'éthyne et le propyne font 19 % des alcynes tirés, l'éthanol et le méthanol 16 % des alcools ;
+  - leurs molécules sont peu variées : des méthyles seulement, jamais deux sur un même carbone.
+
+**Choix de l'enseignant (2026-12-01, en cartes) :** élargir les recettes et tirer chaque molécule à chance égale ; les séries de mécanismes peuvent changer, aucun devoir en cours ne dépend d'un lien.
+
+- **Le réservoir** d'une recette est la liste de toutes ses molécules, chacune une fois, chacune repérée par la graine qui la dessine. `node scripts/pools.mjs` l'écrit dans `src/mechanism/pools.js` ; on le relance après chaque changement de recette.
+- **Le tirage :** une série parcourt le réservoir de sa réaction dans un ordre tiré de sa graine, si bien que chaque molécule a la même chance de sortir. Les filtres de la réaction ne changent pas (8 carbones au plus, un choix au style Produit, un cycloalcène sur trois pour la stéréo…). Une série de 25 qui épuise le réservoir le reparcourt : un substrat revient avec un autre réactif ou dans un autre style, jamais la même question.
+- **Le reste ne change pas :** la nomenclature garde son tirage, qui fait les exercices de nomenclature, et les synthèses gardent les leurs.
+- **Les recettes élargies,** toujours 8 carbones au plus :
+  - **alcynes :** une chaîne de 2 à 8 carbones ; des méthyles et des éthyles, deux méthyles possibles sur un même carbone (3,3-diméthylbut-1-yne) ;
+  - **alcools et halogénés :** une chaîne de 1 à 7 carbones ou un cycle de 5 à 7 ; jusqu'à trois méthyles, deux possibles sur un même carbone, si bien que les alcools et les halogénés tertiaires sont plus nombreux ;
+  - **alcanes :** une chaîne de 3 à 8 carbones ou un cycle de 4 à 7 ; des méthyles et des éthyles, deux méthyles possibles sur un même carbone ;
+  - **alcènes :** ceux du niveau Alcènes de la nomenclature, sans changement ; le tirage à chance égale suffit à faire reculer le propène.
+- **Ce qui le vérifie :**
+  - `scripts/stats.mjs`, avant et après ;
+  - un test du générateur : aucun substrat dans plus de la moitié des séries de sa réaction, hors aromatiques (le benzène seul).
+
 ### Séries mélangées
 
 Trois séries mélangent les réactions, selon les choix de l'enseignant du 2026-12-01. Elles n'ont pas de style à choisir : chaque question tire sa réaction, puis un style que cette réaction permet.
@@ -805,3 +830,5 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 51 | Le menu Exercice ouvre le catalogue (Mécanismes, Nomenclature) : rien « En cours », Commencer, pas de Revenir à la série du menu ; au retour, la série où on l'a laissée | La feuille sans série en cours n'a ni « En cours » ni « Continuer » ; `edges.mjs` : le catalogue ouvert par le menu aux six tailles, vu échouer d'abord ; dans l'app, par de vrais événements : Exercice → Nomenclature, une famille commencée sans Revenir, puis un mécanisme libre et le retour sur la même question | faite |
 | 52 | Nomenclature, 10 ou 25 questions : « Nombre de questions » dans le détail du catalogue, la série de 25, son lien `-25-`, Nouvelle série qui garde la longueur | Le détail reprend la longueur en cours, Continuer seulement sans changement ; les 10 premières molécules d'une série de 25 sont celles de la série de 10 ; un lien `-25-` ouvre 25 questions, un lien d'aujourd'hui 10 ; `edges.mjs` : les 25 points de progression dans le panneau et les pastilles atteignables, aux six tailles, vu échouer d'abord ; dans l'app, par de vrais événements, une série de 25 commencée sur tablette debout et la fin de série | faite |
 | 53 | Mécanismes, 25 questions : le Progressif étiré, les substrats qui reviennent avec un autre réactif, les réactions d'une famille et des méli-mélos qui reviennent ; « Nombre de questions » dans leur catalogue ; deux séries restent à 10 et disent pourquoi | Graines 1 à 40 de chaque niveau à 25 questions sans plantage ni question en double (hors aromatiques, qui répètent déjà à 10) ; les séries de 10 identiques à `main` (`compare-main.mjs mechanism`) ; un Progressif de 25 donne 8, 7, 5, 5 ; deux ou trois séries de 25 imprimées et relues en chimiste ; dans l'app, une série de 25 commencée, et le style Produit de l'E1 qui repasse à 10 | faite |
+| 54 | Réservoirs de substrats, tirés à chance égale : `scripts/pools.mjs` écrit `src/mechanism/pools.js`, une série parcourt le réservoir de sa réaction dans un ordre tiré de sa graine ; recettes inchangées | Chaque graine d'un réservoir dessine une molécule différente, et quelques centaines de graines de plus n'en trouvent pas de nouvelle ; les séries de nomenclature et de synthèse identiques à `main` ; graines 1 à 40 de chaque niveau de mécanisme à 10 et à 25 sans plantage ; `scripts/stats.mjs` avant et après ; deux ou trois séries relues en chimiste | à faire |
+| 55 | Recettes élargies : alcynes, alcools et halogénés, alcanes, 8 carbones au plus | Les réservoirs récrits ; aucun substrat dans plus de la moitié des séries de sa réaction (hors aromatiques) ; graines 1 à 40 sans plantage ; la nomenclature et les synthèses inchangées ; séries imprimées et relues en chimiste | à faire |
