@@ -62,8 +62,16 @@ const HALOGENS = ['Br', 'Cl']; // X₂ (figure 7.22): F₂ too violent, I₂ doe
  *   mechanism that leaves one out (Produit, with nothing to choose); also: another mechanism the teacher accepts
  */
 const halide = (/** @type {number} */ k) => HALIDES[k % HALIDES.length], halogen = (/** @type {number} */ k) => HALOGENS[k % 2], bromine = () => 'Br';
-/** An acetylide ion needs an H on the triple bond; its chain grows by three carbons at most, to ten. @param {M.Doc} d @param {Addition} a */
-const acetylide = (d, a) => M.hydrogenCount(d, a.h) === 0 || d.atoms.filter((t) => t.element === 'C').length > 7;
+/**
+ * A carbon next to a quaternary one (neopentyl, 2,2-diméthylbutan-1-ol): an SN2 there is almost none, too crowded
+ * (the teacher, 2026-12-01). @param {M.Doc} d @param {Addition} a
+ */
+const neopentyl = (d, a) => {
+  const carbons = (/** @type {string} */ id) => M.neighbors(d, id).filter((n) => M.findAtom(d, n)?.element === 'C');
+  return carbons(a.c.id).some((n) => carbons(n).length === 4);
+};
+/** An acetylide ion needs an H on the triple bond (its chain grows to ten carbons at most: series, prey). @param {M.Doc} d @param {Addition} a */
+const acetylide = (d, a) => M.hydrogenCount(d, a.h) === 0;
 /** « 1) NaNH₂, NH₃(l) 2) bromoéthane », « … 2) éthanal 3) H₃O⁺ ». @param {Draft} draft */
 const grown = ({ prey }) => { const A = fr.mechanism.acetylide, p = /** @type {Prey} */ (prey); return `${A.base} ${A.then(p.name, p.by === 'carbonyl')}`; };
 
@@ -93,8 +101,9 @@ const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
   // The nucleophile takes turns (tables 9.2 and 9.9), its solvent written with it; an SN1's is the solvent itself
   // (solvolysis, figure 9.11). Each reaction keeps its own carbons (reactions.js displacement).
   // Their conditions, written with what they take, are what a Réactifs item offers among its decoys (choose).
-  // CN⁻, HS⁻ (table 9.2) and NH₃ in excess (table 12.7, no solvent written) too.
-  sn2: { x: (k) => ['OH', 'OCH3', 'I', 'OCH2CH3', 'CN', 'SH', 'NH3'][k % 7], draw: drawSN2, reagent: ({ x }) => { const [reagent, solvent] = fr.mechanism.halide.sn2[x]; return solvent ? `${reagent} (${solvent})` : reagent; }, conditions: (x) => fr.mechanism.halide.sn2[x] },
+  // CN⁻, HS⁻ (table 9.2) and NH₃ in excess (table 12.7, no solvent written) too. An SN2 leaves out a carbon next to a
+  // quaternary one, too crowded (neopentyl).
+  sn2: { skip: neopentyl, x: (k) => ['OH', 'OCH3', 'I', 'OCH2CH3', 'CN', 'SH', 'NH3'][k % 7], draw: drawSN2, reagent: ({ x }) => { const [reagent, solvent] = fr.mechanism.halide.sn2[x]; return solvent ? `${reagent} (${solvent})` : reagent; }, conditions: (x) => fr.mechanism.halide.sn2[x] },
   sn1: { x: (k) => ['OH', 'OCH3', 'OH', 'OCH2CH3'][k % 4], draw: drawSN1, conditions: (x) => [fr.mechanism.halide.sn1[x]] },
   // A strong base that is not crowded (Zaïtsev; Hofmann is told in the solution), heated; an E1's solvent, heated.
   e2: { x: (k) => ['OH', 'OCH2CH3'][k % 2], draw: drawE2, reagent: ({ x }) => { const [reagent, over] = fr.mechanism.halide.e2[x]; return `${reagent} (${over})`; }, conditions: (x) => fr.mechanism.halide.e2[x], progressive: CHOOSING },
@@ -104,7 +113,7 @@ const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
   // decoys of the oxidations' Réactifs style, as the halides' do of theirs.
   alcoholsn1: { x: (k) => ['Cl', 'Br', 'I'][k % 3], draw: drawAlcoholSN1, conditions: (x) => [`H${x}`, ''] },
   // HBr or HI; HCl with ZnCl₂, without which Cl⁻ is too weak a nucleophile on a primary (figure 10.9).
-  alcoholsn2: { x: (k) => ['Br', 'I', 'Cl'][k % 3], draw: drawAlcoholSN2, conditions: (x) => [`H${x}`, x === 'Cl' ? fr.mechanism.alcohol.zinc : ''] },
+  alcoholsn2: { skip: neopentyl, x: (k) => ['Br', 'I', 'Cl'][k % 3], draw: drawAlcoholSN2, conditions: (x) => [`H${x}`, x === 'Cl' ? fr.mechanism.alcohol.zinc : ''] },
   // The dehydration (10.3.4): dilute H₂SO₄ on a 2° or 3°, through a carbocation (E1), the major alkene chosen in the
   // Produit style; concentrated H₂SO₄ on a 1°, in one step (E2), which has no Produit: one alkene, without E or Z.
   alcohole1: { draw: drawAlcoholE1, reagent: () => `${fr.mechanism.alcohol.dilute} (${fr.mechanism.heat})`, conditions: () => [fr.mechanism.alcohol.dilute, fr.mechanism.heat], progressive: CHOOSING },
@@ -1602,7 +1611,7 @@ function dihalide(bent, k) {
 
 /** The recipe a reaction draws its substrates from (pools.js): the dihalides, a halide's reaction, from the alkynes. @param {Reaction} reaction */
 const recipeOf = (reaction) => (reaction === 'dehydrohalogenation' ? 'alkynes'
-  : ({ alkane: 'substrateAlkanes', halide: 'haloalkanes', alcohol: 'simpleAlcohols', alkyne: 'alkynes' })[/** @type {string} */ (familyOf(reaction))] ?? 'alkenes');
+  : ({ alkane: 'substrateAlkanes', halide: 'substrateHalides', alcohol: 'substrateAlcohols', alkyne: 'alkynes' })[/** @type {string} */ (familyOf(reaction))] ?? 'alkenes');
 
 /**
  * The substrates of a reaction in an order drawn from the seed (SPEC, Réservoirs de substrats): each molecule of its
@@ -1625,8 +1634,8 @@ function* substrates(reaction, seed, fixing) {
     }
     return;
   }
-  const drawn = (/** @type {string} */ family, /** @type {number} */ s) => { const m = /** @type {{doc: M.Doc, name: string}} */ (molecule(family, s, 8)); return { doc: m.doc, bent: m.doc, name: m.name }; };
-  const rings = recipe === 'alkenes' ? order('cycloalkenes').map((s) => drawn('cycloalkenes', s)).filter(fixing) : [];
+  const drawn = (/** @type {string} */ family, /** @type {number} */ s) => { const m = /** @type {{doc: M.Doc, name: string}} */ (molecule(family, s)); return { doc: m.doc, bent: m.doc, name: m.name }; };
+  const rings = recipe === 'alkenes' ? order('substrateCycloalkenes').map((s) => drawn('substrateCycloalkenes', s)).filter(fixing) : [];
   let k = 0;
   for (const s of order(recipe)) {
     const m = drawn(recipe, s);
@@ -1729,13 +1738,28 @@ export function series(level, seed, count = 10) {
   // The other alkenes leave the stereo out: one substrate in three, while there are some, a cycloalkene whose two
   // centres the reaction fixes (substrates).
   const fixing = (/** @type {{doc: M.Doc}} */ s) => onRing && fixes(s.doc, reaction).length > 0;
+  /**
+   * The substrates, each one refused by a question (Cl₂ where only Br₂ applies, a style it cannot have) tried once more
+   * at the next: dropped there, it would lose its chance to those any question takes (SPEC, Réservoirs de substrats).
+   * @template T @param {Iterable<T>} pool @returns {Generator<T>}
+   */
+  function* retried(pool) {
+    /** @type {T[]} */
+    const held = [];
+    for (const s of pool) {
+      const n = items.length;
+      yield s;
+      if (items.length === n) { held.push(s); continue; }
+      for (const h of held.splice(0)) yield h;
+    }
+  }
   for (let pass = 0; items.length < count; pass++) {
     if (pass > 1) throw new Error(`mechanism: no ${level} after its reservoir twice`);
     // The reservoir gone through (a series of 25 of a few alkanes or alkynes): a substrate comes back with another
     // reagent or in another style, never the same question (SPEC, Dix ou vingt-cinq questions).
     const again = pass > 0;
     const pool = arene0 ? Array(count).fill({ doc: arene0, bent: arene0, name: nameOf(toGraph(arene0)).name }) : substrates(reaction, seed, fixing);
-    for (const { doc: d, bent, name } of pool) {
+    for (const { doc: d, bent, name } of retried(pool)) {
       if (items.length >= count) break;
       if (seen.has(name) && !arene0 && !again) continue;
       const i = items.length;
@@ -1760,8 +1784,8 @@ export function series(level, seed, count = 10) {
       const ways = /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[reaction] ?? [];
       const conditions = way.conditions?.(x) ?? ways[(seed + i) % (ways.length || 1)];
       const once = !!way.once && i % 2 === 1;
-      // Methyl, ethyl or propyl; methanal, ethanal or propanone.
-      const prey = way.prey ? electrophile(way.prey, 1 + ((seed + i) % 3), x) : null;
+      // Methyl, ethyl or propyl; methanal, ethanal or propanone: ten carbons at most in all (an alkyne of 8, the first two).
+      const prey = way.prey ? electrophile(way.prey, 1 + ((seed + i) % Math.min(3, 10 - d.atoms.filter((t) => t.element === 'C').length)), x) : null;
       /** @type {Draft} */
       const draft = { d, bent, a, x, short: style === 'product' || style === 'pathway', choice: style === 'product', once, prey, conditions, reaction };
       const answer = (way.draw ?? drawPlain)(draft);

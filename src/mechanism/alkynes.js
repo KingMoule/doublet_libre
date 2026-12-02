@@ -59,16 +59,22 @@ const crowded = (d) => d.atoms.some((p, i) => d.atoms.slice(i + 1).some((q) => M
 
 /**
  * One alkyne drawn with r, straight (doc) and in zigzag (bent), with its name: a chain of 2 to 7 carbons, its triple
- * bond anywhere, up to 2 branches of 1 or 2 carbons, 8 carbons at most; null when it does not make one.
- * @param {() => number} r @returns {{doc: M.Doc, bent: M.Doc, name: string} | null}
+ * bond anywhere, up to 2 branches of 1 or 2 carbons, 8 carbons at most; null when it does not make one. Wide, for
+ * the mechanism exercises (SPEC, Réservoirs de substrats): a chain of 2 to 8, up to 3 branches, a methyl sometimes
+ * with another on the same carbon (3,3-diméthylbut-1-yne).
+ * @param {() => number} r @param {boolean} [wide] @returns {{doc: M.Doc, bent: M.Doc, name: string} | null}
  */
-function one(r) {
+function one(r, wide = false) {
   const int = (/** @type {number} */ lo, /** @type {number} */ hi) => lo + Math.floor(r() * (hi - lo + 1));
-  const n = int(2, 7), k = int(0, n - 2);
+  const n = int(2, wide ? 8 : 7), k = int(0, n - 2);
   const free = [...Array(n).keys()].filter((i) => i > 0 && i < n - 1 && i !== k && i !== k + 1);
   /** @type {[number, number][]} */
   const branches = [];
-  for (let b = int(0, 2); b > 0 && free.length; b--) branches.push([free.splice(int(0, free.length - 1), 1)[0], int(1, 2)]);
+  for (let b = int(0, wide ? 3 : 2); b > 0 && free.length; b--) {
+    const [at] = free.splice(int(0, free.length - 1), 1), length = int(1, 2);
+    branches.push([at, length]);
+    if (wide && length === 1 && r() < 0.3) branches.push([at, 1]);
+  }
   if (n + branches.reduce((s, [, length]) => s + length, 0) > 8) return null;
   const doc = draw({ n, k, branches }, true), bent = draw({ n, k, branches }, false);
   if (crowded(doc) || crowded(bent)) return null;
@@ -94,5 +100,5 @@ export function alkynes(seed, count) {
   return out;
 }
 
-/** One alkyne drawn from a seed of its own (the reservoir of the alkynes; mechanism/pools.js). @param {number} seed */
-export const alkyne = (seed) => one(random(seed));
+/** One alkyne of the mechanism exercises, wide, drawn from a seed of its own (their reservoir, pools.js). @param {number} seed */
+export const alkyne = (seed) => one(random(seed), true);

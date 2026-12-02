@@ -92,6 +92,20 @@ function chainWithTriples(doc, n, triple) {
 }
 const ring = (/** @type {M.Doc} */ doc, /** @type {number} */ n) => M.addRing(doc, ringAt({ x: 0, y: 0 }, n, L));
 
+/**
+ * A halide or an alcohol of the mechanism exercises (BUILD substrateHalides, substrateAlcohols): a chain of 1 to 7
+ * carbons or a ring of 5 to 7, up to 3 methyls, two possible on one carbon, then its group on the chain or the ring.
+ * @param {Rand} r @param {string} group Cl, Br, I or O
+ */
+function substrate(r, group) {
+  const d = M.emptyDoc();
+  const isRing = r() < 0.3;
+  const ids = isRing ? ring(d, int(r, 5, 7)) : chain(d, int(r, 1, 7));
+  for (let k = int(r, 0, 3); k > 0; k--) { const at = free(d, isRing ? ids : ids.slice(1, -1)); if (at.length) attach(d, pick(r, at), 'C'); }
+  attach(d, pick(r, free(d, ids)), group);
+  return d;
+}
+
 /** @type {Record<string, (r: Rand) => M.Doc>} */
 const BUILD = {
   // 2.5.1: a chain of 4 to 8 carbons with 1 to 3 branches.
@@ -132,6 +146,20 @@ const BUILD = {
     const isRing = r() < 0.3;
     const ids = isRing ? ring(d, int(r, 4, 7)) : chain(d, int(r, 3, 8));
     for (let k = int(r, 0, 3); k > 0; k--) { const at = free(d, isRing ? ids : ids.slice(1, -1)); if (at.length) attach(d, pick(r, at), r() < 0.25 ? 'CC' : 'C'); }
+    return d;
+  },
+  // Not a level: a halide or an alcohol of the mechanism exercises (substrate), wider than the syntheses' below.
+  substrateHalides: (r) => substrate(r, pick(r, ['Cl', 'Br', 'I'])),
+  substrateAlcohols: (r) => substrate(r, 'O'),
+  // Not a level: a cycloalkene of the mechanism exercises whose stereo shows (SPEC, Réservoirs de substrats): a ring of
+  // 5 or 6 carbons, a methyl or an ethyl on each carbon of its C=C or not, two methyls on another carbon or not (one
+  // would make it a stereocentre, its configuration left undecided).
+  substrateCycloalkenes: (r) => {
+    const d = M.emptyDoc();
+    const ids = ring(d, int(r, 5, 6));
+    M.setBondOrder(d, /** @type {M.Bond} */ (M.bondBetween(d, ids[0], ids[1])).id, 2);
+    for (const id of ids.slice(0, 2)) if (r() < 0.6) attach(d, id, pick(r, ['C', 'CC']));
+    if (r() < 0.4) { const at = pick(r, ids.slice(2)); attach(d, at, 'C'); attach(d, at, 'C'); }
     return d;
   },
   // Not a level: a chain of 1 to 6 carbons or a ring of 5 or 6, up to 2 methyls, one Cl, Br or I (no F, p. 407), for
