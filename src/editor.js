@@ -1754,7 +1754,15 @@ export function startEditor(root) {
     // touched pressed, then marked once Vérifier has said whether it is the one.
     const pathway = it.style === 'pathway';
     const picks = /** @type {{reaction: string, text: string, x?: string}[] | undefined} */ (it.choices)?.map((c) => `<button type="button" data-ex="pick" data-pick="${c.reaction}"${pathway ? ` aria-pressed="${ex.answers[ex.cur] === c.reaction}"` : ''}${ex.answers[ex.cur] === c.reaction && ex.fb && ex.fb.verdict !== 'empty' ? ` data-r="${ex.fb.verdict === 'wrong' && (!pathway || c.reaction !== it.reaction) ? 'wrong' : 'ok'}"` : ''}${ex.showSol ? ' disabled' : ''}><span class="chem">${conditionsHTML(c)}</span></button>`).join('');
-    const check = `<div class="row"><button type="button" class="primary" data-ex="check"${ex.showSol ? ' disabled' : ''}>${X.check}</button><button type="button" data-ex="clear"${ex.showSol ? ' disabled' : ''}>${K.clear}</button></div>`;
+    // An exercise that starts on the Chaîne tool draws molecules (not one where conditions are chosen): Nettoyer, greyed
+    // with how to frame a molecule until a whole one is, beside Copier and Coller in a synthesis, else beside Vérifier
+    // (SPEC, Nettoyer une molécule).
+    const draws = !ex.showSol && K.tool(it) === 'chain' && !it.choices;
+    const whole = draws && !!wholeMolecule();
+    const clean = draws ? `<button type="button" data-action="clean"${whole ? '' : ' disabled'}>${fr.panel.cleanUp}</button>` : '';
+    const cleanHint = draws && !whole ? `<p class="muted small">${fr.panel.cleanHint}</p>` : '';
+    const copying = (it.route || it.spots) && !ex.showSol;
+    const check = `<div class="row"><button type="button" class="primary" data-ex="check"${ex.showSol ? ' disabled' : ''}>${X.check}</button><button type="button" data-ex="clear"${ex.showSol ? ' disabled' : ''}>${K.clear}</button>${copying ? '' : clean}</div>${copying ? '' : cleanHint}`;
     // A map: the letter Vérifier and Solution are for, or all of them (SPEC, one letter at a time).
     // A map's arrow to find, touched: its name and the menu of its conditions, those of a route but the drawn partners'.
     const touched = it.spots && S.selection?.kind === 'rxn' ? hiddenSpot(S.selection.id) : null;
@@ -1771,12 +1779,8 @@ export function startEditor(root) {
     // A synthesis: a molecule copied and pasted, the next one often looking much like it (SPEC, Recopier une molécule);
     // the buttons a tablet has for Ctrl+C and Ctrl+V.
     const molecule = ['atom', 'bond', 'group'].includes(S.selection?.kind ?? '');
-    // A whole molecule framed in a drawing to make: Nettoyer, beside Copier and Coller when they are there (SPEC,
-    // Nettoyer une molécule).
-    const clean = !ex.showSol && !K.typed(it) && wholeMolecule() ? `<button type="button" data-action="clean">${fr.panel.cleanUp}</button>` : '';
-    const copy = (it.route || it.spots) && !ex.showSol ? `<p class="muted small">${it.route ? SX.copyRoute : SX.copyMap}</p>
-      <div class="row"><button type="button" data-action="copy"${molecule ? '' : ' disabled'}>${fr.panel.copy}</button><button type="button" data-action="paste"${clipboard ? '' : ' disabled'}>${fr.panel.paste}</button>${clean}</div>`
-      : clean ? `<div class="row">${clean}</div>` : '';
+    const copy = copying ? `<p class="muted small">${it.route ? SX.copyRoute : SX.copyMap}</p>
+      <div class="row"><button type="button" data-action="copy"${molecule ? '' : ' disabled'}>${fr.panel.copy}</button><button type="button" data-action="paste"${clipboard ? '' : ' disabled'}>${fr.panel.paste}</button>${clean}</div>${cleanHint}` : '';
     h += K.typed(it)
       ? `<p>${X.nameIt}</p><label for="ex-answer">${X.answer}</label>
         <div class="row"><input id="ex-answer" class="grow" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${X.placeholder}" value="${esc(ex.answers[ex.cur] ?? '')}"><button type="button" class="primary" data-ex="check">${X.check}</button></div>`
