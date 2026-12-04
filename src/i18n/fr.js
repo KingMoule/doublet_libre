@@ -334,6 +334,8 @@ export const fr = {
     cleanUp: 'Nettoyer',
     name: 'Nommer',
     wholeMolecule: 'Pour nettoyer ou nommer une molécule, encadrez-la entière, sans rien d’autre.',
+    // In an exercise where molecules are drawn, under Nettoyer greyed (SPEC, Nettoyer une molécule).
+    cleanHint: 'Nettoyer : encadrez la molécule entière avec la Sélection.',
   },
   groupNames: { Ph: 'Ph', OMe: 'OMe', OEt: 'OEt', CO2H: 'CO₂H', CHO: 'CHO', CN: 'CN', NO2: 'NO₂', OAc: 'OAc', Boc: 'Boc' },
   setupNames: { reflux: 'Montage à reflux', distillation: 'Distillation simple', deanStark: 'Dean-Stark' },
