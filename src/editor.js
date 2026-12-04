@@ -10,6 +10,7 @@ import {
 import { sampleSN2 } from './sample.js';
 import { exportSVG, docFromText, setPngDpi, POINTS_PER_UNIT } from './io.js';
 import { checkDoc } from './checks.js';
+import { cleanUp } from './cleanup.js';
 import { GROUPS, attachGroup } from './groups.js';
 import { TEMPLATES, SETUP_TEMPLATES } from './templates.js';
 import * as A from './apparatus.js';
@@ -1084,6 +1085,13 @@ export function startEditor(root) {
     return null;
   }
 
+  /** The atoms of the selection when it is one whole molecule and nothing else (SPEC, Nettoyer une molécule). */
+  function wholeMolecule() {
+    const ids = S.selection?.kind === 'group' ? S.selection.ids ?? [] : [];
+    const molecule = ids.length && M.findAtom(S.doc, ids[0]) ? M.component(S.doc, ids[0]) : new Set();
+    return ids.length && molecule.size === ids.length && ids.every((id) => molecule.has(id)) ? molecule : null;
+  }
+
   /** Copies the selection; false when nothing copyable is selected. */
   function copySelection() {
     const ids = selectedIds();
@@ -1763,8 +1771,12 @@ export function startEditor(root) {
     // A synthesis: a molecule copied and pasted, the next one often looking much like it (SPEC, Recopier une molécule);
     // the buttons a tablet has for Ctrl+C and Ctrl+V.
     const molecule = ['atom', 'bond', 'group'].includes(S.selection?.kind ?? '');
+    // A whole molecule framed in a drawing to make: Nettoyer, beside Copier and Coller when they are there (SPEC,
+    // Nettoyer une molécule).
+    const clean = !ex.showSol && !K.typed(it) && wholeMolecule() ? `<button type="button" data-action="clean">${fr.panel.cleanUp}</button>` : '';
     const copy = (it.route || it.spots) && !ex.showSol ? `<p class="muted small">${it.route ? SX.copyRoute : SX.copyMap}</p>
-      <div class="row"><button type="button" data-action="copy"${molecule ? '' : ' disabled'}>${fr.panel.copy}</button><button type="button" data-action="paste"${clipboard ? '' : ' disabled'}>${fr.panel.paste}</button></div>` : '';
+      <div class="row"><button type="button" data-action="copy"${molecule ? '' : ' disabled'}>${fr.panel.copy}</button><button type="button" data-action="paste"${clipboard ? '' : ' disabled'}>${fr.panel.paste}</button>${clean}</div>`
+      : clean ? `<div class="row">${clean}</div>` : '';
     h += K.typed(it)
       ? `<p>${X.nameIt}</p><label for="ex-answer">${X.answer}</label>
         <div class="row"><input id="ex-answer" class="grow" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${X.placeholder}" value="${esc(ex.answers[ex.cur] ?? '')}"><button type="button" class="primary" data-ex="check">${X.check}</button></div>`
@@ -1836,11 +1848,15 @@ export function startEditor(root) {
     const P = fr.panel;
     const d = S.doc;
     switch (sel.kind) {
-      case 'group':
+      case 'group': {
+        const whole = !!wholeMolecule();
         return {
           icon: svgIcon('<rect x="3.5" y="4.5" width="15" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2"/>'),
-          title: P.group(sel.ids?.length ?? 0), body: `<p class="muted">${P.groupHint}</p>`,
+          title: P.group(sel.ids?.length ?? 0),
+          body: `<p class="muted">${P.groupHint}</p><div class="row"><button type="button" data-action="clean"${whole ? '' : ' disabled'}>${P.cleanUp}</button></div>
+            ${whole ? '' : `<p class="muted small">${P.wholeMolecule}</p>`}`,
         };
+      }
       case 'atom': {
         const a = M.findAtom(d, sel.id);
         if (!a) return null;
@@ -1965,6 +1981,12 @@ export function startEditor(root) {
     if (b.dataset.insert) { insertText(b.dataset.insert); return; }
     const act = b.dataset.action;
     if (act === 'copy') { copySelection(); renderPanel(); return; }
+    if (act === 'clean') {
+      const ids = wholeMolecule();
+      if (ids && cleanUp(structuredClone(S.doc), ids)) commit((d) => { cleanUp(d, ids); });
+      else if (ids) message(fr.status.cleanUp);
+      return;
+    }
     if (act === 'paste') { pasteClipboard(); return; }
     if (act === 'deselect') { S.selection = null; render(); renderPanel(); return; }
     const sel = S.selection;

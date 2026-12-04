@@ -28,7 +28,7 @@ const minus = (/** @type {V} */ a, /** @type {V} */ b) => ({ x: a.x - b.x, y: a.
  * det[b − a, c − a, h − a] is then −4 det[a, b, c] (expand det[b − a, c − a, −2a − b − c] by its last column).
  * @param {M.Doc} d @param {string} id @param {string[]} around its neighbours but its H, in the order to read them
  */
-function hand(d, id, around) {
+export function hand(d, id, around) {
   const c = /** @type {M.Atom} */ (M.findAtom(d, id));
   const hs = M.neighbors(d, id).filter((n) => M.findAtom(d, n)?.element === 'H');
   const [a, b, e, h] = [...around, ...hs].map((n) => arm(d, c, n));
