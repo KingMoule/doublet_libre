@@ -13,7 +13,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 - Aperçu : `node scripts/serve.mjs` puis http://localhost:8765 (configuration `doublet` dans `.claude/launch.json`)
 - Image d'un document : `node scripts/snapshot.mjs doc.json out.png` (Edge ou Chrome sans fenêtre)
 - Maquette d'une marque à l'écran : un petit script dans le dossier temporaire qui importe `figure` et `mockup` de `scripts/mockup.mjs` (mode d'emploi en tête du fichier) : le rendu et la feuille de style de l'app, en clair et en sombre
-- Bords de l'écran, pour toute fenêtre, tout menu ou toute barre touchés : `node scripts/edges.mjs` : chaque outil et chaque menu du haut sur six tailles d'écran ; signale ce qui sort de l'écran, cache son bouton ou devient inaccessible, une aide du bas qui dépasse sa ligne, un champ du panneau écrasé ; sort en erreur s'il trouve un problème
+- Bords de l'écran, pour toute fenêtre, tout menu ou toute barre touchés : `node scripts/edges.mjs` : chaque outil et chaque menu du haut sur six tailles d'écran ; signale ce qui sort de l'écran, cache son bouton ou devient inaccessible, une aide du bas qui dépasse sa ligne, un champ du panneau écrasé ; sort en erreur s'il trouve un problème. Il ne mesure pas la place du dessin : un ajout au panneau d'un exercice de nomenclature se juge aussi au zoom de départ (une ligne et une phrase de deux lignes l'ont fait passer de 141 % à 101 %)
 - Séries comparées à `main` : `node scripts/compare-main.mjs` (copie fraîche de `origin/main`, champ par champ, graines 1 à 40 de chaque niveau, environ 5 min ; un seul générateur : `naming`, `mechanism` ou `synthesis`) ; sort en erreur si une série plante
 - Statistiques des générateurs : `node scripts/stats.mjs stats.json` (environ 12 min ; un seul : `… stats.json naming`), lues par la revue du 2026-12-01 (https://claude.ai/artifact/QoxPef2WZBanCQg7AWwD8B)
 - Réservoirs de substrats des mécanismes : `node scripts/pools.mjs` (environ 10 s), après chaque changement d'une recette qu'ils tirent ; `tests/pools.test.js` échoue sinon
@@ -31,7 +31,7 @@ Langue : on échange en français ; le code, les identifiants et les commentaire
 ### Tests
 
 - Une phase à la fois. Tout test et toute vérification (dans `edges.mjs` ou ailleurs) se voient d'abord échouer : casser exprès ce qu'ils doivent attraper, puis remettre.
-- Un test de rendu reprend le dessin exact du signalement (mêmes atomes, mêmes doublets) : un exemple voisin peut passer avec ou sans le correctif.
+- Un test de rendu reprend le dessin exact du signalement (mêmes atomes, mêmes doublets) : un exemple voisin peut passer avec ou sans le correctif. Sans signalement, un dessin fait à la main dans l'app, pas un dessin du générateur secoué : celui-ci, déjà en zigzag, ne montrait pas la chaîne que Nettoyer enroulait.
 - Une vérification pour un seul cas se greffe d'abord sur un test qui parcourt déjà tous les niveaux (`mechanism-exercise.test.js`) : elle couvre alors toutes les réactions.
 - Une règle ne se retire pas parce que les tests passent sans elle : chercher d'abord un cas d'une autre famille qu'elle couvre. Une famille qui réutilise une règle relit son message dans le test, avec un exemple à elle.
 - Une règle de dessin cite sa source IUPAC dans le test ou le commentaire (GR-x : recommandations de 2008, ST-x : stéréo 2006).
