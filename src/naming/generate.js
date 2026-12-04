@@ -357,7 +357,7 @@ const BUILD = {
 };
 
 /** No two atoms on top of each other, no crossing bonds. @param {M.Doc} doc */
-function tidy(doc) {
+export function tidy(doc) {
   const at = (/** @type {string} */ id) => /** @type {M.Atom} */ (M.findAtom(doc, id));
   if (doc.atoms.some((p, i) => doc.atoms.slice(i + 1).some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 0.75 * L))) return false;
   const side = (/** @type {M.Atom} */ p, /** @type {M.Atom} */ q, /** @type {M.Atom} */ s) => Math.sign((q.x - p.x) * (s.y - p.y) - (q.y - p.y) * (s.x - p.x));

@@ -104,7 +104,7 @@ export function zigzag(start, dirDeg, n, L, sign = 1) {
 }
 
 /** @param {Vec} center @param {number} n @param {number} startDeg @param {number} L */
-function polygon(center, n, startDeg, L) {
+export function polygon(center, n, startDeg, L) {
   const R = L / (2 * Math.sin(Math.PI / n));
   return Array.from({ length: n }, (_, k) => add(center, fromAngle(startDeg + (k * 360) / n, R)));
 }
