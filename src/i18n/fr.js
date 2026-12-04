@@ -97,12 +97,12 @@ export const fr = {
   steps: {
     select: [
       'Glissez une molécule pour la déplacer (Alt : l’atome seul), ou le fond pour sélectionner ce qu’il entoure.',
-      'Cliquez sur un objet pour le régler dans ce panneau, ou encadrez une molécule pour la nettoyer ; Maj + clic ajoute à la sélection.',
+      'Cliquez sur un objet pour le régler dans ce panneau, ou encadrez une molécule pour la nettoyer ou la nommer ; Maj + clic ajoute à la sélection.',
       'Espace + glisser déplace la vue ; la molette zoome.',
     ],
     selectTouch: [
       'Glissez une molécule pour la déplacer, ou le fond pour sélectionner ce qu’il entoure.',
-      'Touchez un objet pour le régler dans ce panneau, ou encadrez une molécule pour la nettoyer.',
+      'Touchez un objet pour le régler dans ce panneau, ou encadrez une molécule pour la nettoyer ou la nommer.',
       'Deux doigts : pincer pour zoomer, glisser pour déplacer la vue.',
     ],
     selectSetup: [
@@ -228,6 +228,13 @@ export const fr = {
       middle: 'Le 1 va à un bout de la chaîne surlignée, pas en son milieu.',
     },
     cleanUp: 'Des cycles pontés : l’app ne sait pas nettoyer cette molécule.',
+    // Why Nommer gives no name (SPEC, Nommer une molécule).
+    naming: {
+      octet: 'Corrigez d’abord le dessin : un atome a plus de 8 électrons.',
+      ion: 'Un ion ou un radical ne se nomme pas ici.',
+      scope: 'Cette molécule sort du cours : l’app ne la nomme pas.',
+      undecided: 'Le manuel ne tranche pas entre deux noms pour cette molécule.',
+    },
   },
   panel: {
     toolTitle: 'Outil',
@@ -322,9 +329,11 @@ export const fr = {
     /** @param {number} n */
     group: (n) => `${n} éléments sélectionnés`,
     groupHint: 'Glissez l’un d’eux pour les déplacer ensemble. Suppr pour les effacer, Ctrl+C puis Ctrl+V pour les copier.',
-    // A whole molecule framed, redrawn with the textbook's lengths and angles (SPEC, Nettoyer une molécule).
+    // A whole molecule framed, redrawn with the textbook's lengths and angles (SPEC, Nettoyer une molécule), or named
+    // under itself (SPEC, Nommer une molécule).
     cleanUp: 'Nettoyer',
-    wholeMolecule: 'Pour nettoyer une molécule, encadrez-la entière, sans rien d’autre.',
+    name: 'Nommer',
+    wholeMolecule: 'Pour nettoyer ou nommer une molécule, encadrez-la entière, sans rien d’autre.',
   },
   groupNames: { Ph: 'Ph', OMe: 'OMe', OEt: 'OEt', CO2H: 'CO₂H', CHO: 'CHO', CN: 'CN', NO2: 'NO₂', OAc: 'OAc', Boc: 'Boc' },
   setupNames: { reflux: 'Montage à reflux', distillation: 'Distillation simple', deanStark: 'Dean-Stark' },
