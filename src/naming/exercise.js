@@ -1,6 +1,7 @@
 // @ts-check
 import { fr } from '../i18n/fr.js';
 import * as M from '../model.js';
+import { checkDoc } from '../checks.js';
 import { checkName } from './check.js';
 import { sameMolecule, toGraph } from './graph.js';
 import { NamingError, nameAlong, nameOf, spell } from './namer.js';
@@ -92,6 +93,20 @@ export function answerDrawing(item, doc) {
   else if ([2, 3].some((o) => g.bonds.filter((b) => b.order === o).length !== target.bonds.filter((b) => b.order === o).length)) lines.push(X.doubles);
   else lines.push(X.place);
   return { verdict: 'wrong', title: X.drawnWrong, lines };
+}
+
+/**
+ * The name of a molecule framed in a free drawing (SPEC, Nommer une molécule), or why it has none: an atom past its
+ * octet (the namer counts no electrons), a charge or a single electron left once a nitro group is made neutral, a
+ * molecule outside the course or one the textbook does not settle.
+ * @param {M.Doc} doc @param {Set<string>} ids its atoms
+ * @returns {{name: string} | {why: 'octet' | 'ion' | 'scope' | 'undecided'}}
+ */
+export function nameDrawn(doc, ids) {
+  if (checkDoc(doc).some((w) => w.code === 'octet' && w.ids.some((id) => ids.has(id)))) return { why: 'octet' };
+  const g = toGraph(doc, ids);
+  if (g.atoms.some((a) => a.charge || a.radical)) return { why: 'ion' };
+  try { return { name: nameOf(g).name }; } catch (e) { if (e instanceof NamingError) return { why: e.reason }; throw e; }
 }
 
 /**

@@ -15,7 +15,7 @@ import { GROUPS, attachGroup } from './groups.js';
 import { TEMPLATES, SETUP_TEMPLATES } from './templates.js';
 import * as A from './apparatus.js';
 import { LEVELS, ONLY, series } from './naming/generate.js';
-import { answerDrawing, answerName, solution, startDoc } from './naming/exercise.js';
+import { answerDrawing, answerName, nameDrawn, solution, startDoc } from './naming/exercise.js';
 import { DRAWN, LEVELS as MECHANISM_LEVELS, countsOf, partnerDrawing, series as mechanismSeries } from './mechanism/generate.js';
 import * as mechanismChooser from './chooser.js';
 import { COUNTS, seriesId } from './chooser.js';
@@ -1853,7 +1853,7 @@ export function startEditor(root) {
         return {
           icon: svgIcon('<rect x="3.5" y="4.5" width="15" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2"/>'),
           title: P.group(sel.ids?.length ?? 0),
-          body: `<p class="muted">${P.groupHint}</p><div class="row"><button type="button" data-action="clean"${whole ? '' : ' disabled'}>${P.cleanUp}</button></div>
+          body: `<p class="muted">${P.groupHint}</p><div class="row">${['clean', 'name'].map((a) => `<button type="button" data-action="${a}"${whole ? '' : ' disabled'}>${a === 'clean' ? P.cleanUp : P.name}</button>`).join('')}</div>
             ${whole ? '' : `<p class="muted small">${P.wholeMolecule}</p>`}`,
         };
       }
@@ -1985,6 +1985,18 @@ export function startEditor(root) {
       const ids = wholeMolecule();
       if (ids && cleanUp(structuredClone(S.doc), ids)) commit((d) => { cleanUp(d, ids); });
       else if (ids) message(fr.status.cleanUp);
+      return;
+    }
+    if (act === 'name') {
+      // The name under the molecule, one bond below its lowest atom, an ordinary text, selected (SPEC, Nommer une molécule).
+      const ids = wholeMolecule();
+      if (!ids) return;
+      const named = nameDrawn(S.doc, ids);
+      if ('why' in named) { message(fr.status.naming[named.why]); return; }
+      const atoms = S.doc.atoms.filter((a) => ids.has(a.id));
+      const x = (Math.min(...atoms.map((a) => a.x)) + Math.max(...atoms.map((a) => a.x))) / 2;
+      const y = Math.max(...atoms.map((a) => a.y)) + STYLE.bond;
+      commit((d) => { S.selection = { kind: 'text', id: M.addText(d, { x: M.r2(x), y: M.r2(y), text: named.name }).id }; });
       return;
     }
     if (act === 'paste') { pasteClipboard(); return; }
