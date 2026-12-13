@@ -30,6 +30,12 @@ test('a level is a reaction and a style; a series is ten different alkenes, the 
   assert.ok(series('hydration-product', 7).items.every((i) => i.style === 'product' && i.reaction === 'hydration'));
 });
 
+test('a Réactifs item never offers the same conditions twice (E1 and E2 of the alcohols both write H₂SO₄ conc., Δ)', () => {
+  for (const { level, items } of [...levels, ...LEVELS.filter((l) => l.endsWith('-reagents')).flatMap((l) => SEEDS.map((s) => series(l, s)))]) {
+    for (const { choices, alkene } of items) if (choices) assert.equal(new Set(choices.map((c) => c.text)).size, choices.length, `${level} ${alkene}: ${choices.map((c) => c.text).join(' | ')}`);
+  }
+});
+
 test('every level draws valid documents: each arrow on a lone pair, a bond or an atom that is there (validateDoc)', () => {
   // HS⁻ was once drawn without its lone pairs (no S in generate.js PAIRS), its arrow starting on none: each item still
   // passed its own check.

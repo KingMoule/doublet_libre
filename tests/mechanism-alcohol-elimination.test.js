@@ -154,7 +154,8 @@ test('a series: E1 on secondary and tertiary alcohols, its Progressif 2/2/2/4; E
   const e1 = [1, 2, 3].flatMap((s) => series('alcohole1-arrows', s).items), e2 = [1, 2, 3].flatMap((s) => series('alcohole2-arrows', s).items);
   for (const i of e1) {
     assert.ok(['secondary', 'tertiary'].includes(i.cation), i.alkene);
-    assert.equal(i.reagent, 'H₂SO₄ dilué (Δ)');
+    // The teacher's table (Compétition SN/E des Alcools): dilute H₂SO₄ on a 2° is an SN1, concentrated an E1.
+    assert.equal(i.reagent, 'H₂SO₄ conc. (Δ)');
     assert.deepEqual(Object.values(i.answer.roles), ['protonation', 'leaving', 'ionization', 'beta', 'double'], i.alkene);
     assert.deepEqual(checkMechanism(i.answer.doc, i.answer), [], i.alkene);
   }

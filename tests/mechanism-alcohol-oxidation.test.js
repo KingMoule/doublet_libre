@@ -69,6 +69,15 @@ test('Réactifs: the other oxidation and the other reactions of the alcohols as 
   const mild = [1, 2, 3].flatMap((s) => series('alcoholmild-reagents', s).items).find((i) => i.choices?.some((c) => c.reaction === 'alcoholstrong'));
   assert.ok(mild, 'a primary with Jones among its choices');
   assert.match(answerReagents(mild, 'alcoholstrong').lines[0], /^Avec ces conditions, on obtiendrait : acide \S+oïque\.$/);
+  // Concentrated H₂SO₄, heated, dehydrates every alcohol, as the teacher's table has it (Compétition SN/E des
+  // Alcools): an E2 on a primary, an E1 on a secondary. One button, which names the alkene on both.
+  const conc = BOTH.flatMap((r) => [1, 2, 3, 4, 5, 6].flatMap((s) => series(`${r}-reagents`, s).items));
+  for (const cation of ['primary', 'secondary']) {
+    const i = conc.find((x) => x.cation === cation && x.choices?.some((c) => c.text === 'H₂SO₄ conc., Δ'));
+    assert.ok(i, `a ${cation} with H₂SO₄ conc. among its choices`);
+    const c = /** @type {any} */ (i.choices?.find((x) => x.text === 'H₂SO₄ conc., Δ'));
+    assert.match(answerReagents(i, c.reaction).lines[0], /^Avec ces conditions, on obtiendrait : .*ène\.$/, `${cation} ${i.alkene}`);
+  }
 });
 
 test('Réactifs names what the student starts from, an alcohol too; Substrat names no family, the answer', () => {
