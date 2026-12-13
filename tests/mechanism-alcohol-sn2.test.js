@@ -102,7 +102,8 @@ test('figure 10.9: ZnCl₂ takes a lone pair of the O, then Cl⁻ attacks; each 
 const items = [1, 2, 3, 4, 5, 6].flatMap((s) => series('alcoholsn2-arrows', s).items);
 
 test('a series: HBr and HI in two steps, the OH protonated by H₃O⁺; HCl with ZnCl₂ as figure 10.9', () => {
-  assert.deepEqual(new Set(items.map((i) => i.reagent)), new Set(['HBr', 'HI', 'HCl, ZnCl₂']));
+  // Heated, as the teacher's table writes it (Compétition SN/E des Alcools).
+  assert.deepEqual(new Set(items.map((i) => i.reagent)), new Set(['HBr', 'HI', 'HCl, ZnCl₂ (Δ)']));
   for (const i of items) {
     assert.ok(['methyl', 'primary'].includes(i.cation), i.alkene);
     assert.deepEqual(Object.values(i.answer.roles), i.x === 'Cl' ? ['coordination', 'sn2', 'leaving'] : ['protonation', 'leaving', 'sn2', 'leaving'], `${i.alkene} ${i.reagent}`);

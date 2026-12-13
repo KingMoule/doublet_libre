@@ -59,7 +59,7 @@ export const NET = /** @type {Record<string, Net>} */ ({
   grignard: { family: 'halide', grignard: true }, // table 9.12: R–MgX, then an electrophile and H₃O⁺ (grignard())
   alcoholsn1: { family: 'alcohol', displace: 1 }, // figure 10.8: HX, the OH protonated, then a carbocation, on a 2° or 3°
   alcoholsn2: { family: 'alcohol', displace: 2 }, // figure 10.9: HBr or HI, or HCl with ZnCl₂, on a 1° or methanol
-  alcohole1: { family: 'alcohol', eliminate: 1 }, // figure 10.13: dilute H₂SO₄, heated, through a carbocation, on a 2° or 3°
+  alcohole1: { family: 'alcohol', eliminate: 1 }, // figure 10.13: through a carbocation, on a 2° or 3°; concentrated H₂SO₄, heated (the teacher's table)
   alcohole2: { family: 'alcohol', eliminate: 2 }, // figure 10.14: concentrated H₂SO₄, heated, in one step, on a 1°
   alcoholmild: { family: 'alcohol', oxidize: 'mild' }, // figure 10.19: PCC or Swern, a 1° to its aldehyde, a 2° to its ketone
   alcoholstrong: { family: 'alcohol', oxidize: 'strong' }, // figure 10.18: Jones, KMnO₄ or K₂Cr₂O₇, a 1° on to its acid
@@ -278,7 +278,8 @@ export function displacement(d, order, nu, alcohol = false) {
  * stays for an E1; and when two different alkenes are as substituted (hex-2-ène and hex-3-ène).
  * Each alkene: its drawing (doc, g), the β carbon whose H leaves, the H left on its C=C; the major's C=C drawn E when
  * it has two isomers (figure 9.21), its id then in bond. An alcohol's dehydration (10.3.4) the same, its OH leaving:
- * E1 through a carbocation that stays (dilute H₂SO₄), E2 on a primary alone (concentrated H₂SO₄, figure 10.14).
+ * E1 through a carbocation that stays, E2 on a primary alone (figure 10.14), both by concentrated H₂SO₄ heated (the
+ * teacher's table, Compétition SN/E des Alcools).
  * @param {M.Doc} d @param {1 | 2} order @param {boolean} [alcohol]
  * @returns {{doc: M.Doc, g: import('../naming/graph.js').Graph, beta: M.Atom, c: M.Atom, x: M.Atom, cation: 'primary' | 'secondary' | 'tertiary', hs: number, bond: string | null}[] | null}
  */

@@ -112,11 +112,14 @@ const WAYS = /** @type {Partial<Record<Reaction, Way>>} */ ({
   // An alcohol (chapter 10): HCl, HBr or HI take turns (figure 10.8, exercises 10.6 to 10.8). Its conditions make
   // decoys of the oxidations' Réactifs style, as the halides' do of theirs.
   alcoholsn1: { x: (k) => ['Cl', 'Br', 'I'][k % 3], draw: drawAlcoholSN1, conditions: (x) => [`H${x}`, ''] },
-  // HBr or HI; HCl with ZnCl₂, without which Cl⁻ is too weak a nucleophile on a primary (figure 10.9).
-  alcoholsn2: { skip: neopentyl, x: (k) => ['Br', 'I', 'Cl'][k % 3], draw: drawAlcoholSN2, conditions: (x) => [`H${x}`, x === 'Cl' ? fr.mechanism.alcohol.zinc : ''] },
-  // The dehydration (10.3.4): dilute H₂SO₄ on a 2° or 3°, through a carbocation (E1), the major alkene chosen in the
-  // Produit style; concentrated H₂SO₄ on a 1°, in one step (E2), which has no Produit: one alkene, without E or Z.
-  alcohole1: { draw: drawAlcoholE1, reagent: () => `${fr.mechanism.alcohol.dilute} (${fr.mechanism.heat})`, conditions: () => [fr.mechanism.alcohol.dilute, fr.mechanism.heat], progressive: CHOOSING },
+  // HBr or HI; HCl with ZnCl₂, heated, without which Cl⁻ is too weak a nucleophile on a primary (figure 10.9; the
+  // teacher's table, Compétition SN/E des Alcools, writes the heat).
+  alcoholsn2: { skip: neopentyl, x: (k) => ['Br', 'I', 'Cl'][k % 3], draw: drawAlcoholSN2, reagent: ({ x }) => (x === 'Cl' ? `HCl, ${fr.mechanism.alcohol.zinc} (${fr.mechanism.heat})` : `H${x}`),
+    conditions: (x) => (x === 'Cl' ? [`HCl, ${fr.mechanism.alcohol.zinc}`, fr.mechanism.heat] : [`H${x}`, '']) },
+  // The dehydration (10.3.4), concentrated H₂SO₄ heated, as the teacher's table has it (Compétition SN/E des
+  // Alcools): on a 2° or 3°, through a carbocation (E1), the major alkene chosen in the Produit style; on a 1°, in one
+  // step (E2), which has no Produit: one alkene, without E or Z. Their conditions alike, a Réactifs item offers them once.
+  alcohole1: { draw: drawAlcoholE1, reagent: () => `${fr.mechanism.alcohol.concentrated} (${fr.mechanism.heat})`, conditions: () => [fr.mechanism.alcohol.concentrated, fr.mechanism.heat], progressive: CHOOSING },
   alcohole2: { draw: drawAlcoholE2, reagent: () => `${fr.mechanism.alcohol.concentrated} (${fr.mechanism.heat})`, conditions: () => [fr.mechanism.alcohol.concentrated, fr.mechanism.heat],
     styles: ['progressive', 'arrows', 'structures', 'complete'],
     progressive: ['arrows', 'arrows', 'arrows', 'structures', 'structures', 'structures', 'complete', 'complete', 'complete', 'complete'] },
@@ -1147,7 +1150,7 @@ function drawAlcoholSN2({ d, a, x: hal, short }) {
   const lucas = hal === 'Cl';
   const p = pen(s, { ...a, h: o, c: o });
   if (short) {
-    p.molecule(s, undefined, true); p.plus(); p.hx(hal); p.step(lucas ? fr.mechanism.alcohol.zinc : '');
+    p.molecule(s, undefined, true); p.plus(); p.hx(hal); p.step(lucas ? fr.mechanism.alcohol.zinc : '', 'forward', lucas ? fr.mechanism.heat : '');
     p.molecule(made, undefined, true); p.plus();
     return { ...mechanism(p.done(), [], null), optional: [p.water().id] };
   }
@@ -1216,8 +1219,9 @@ function sulfuric(charge) {
  * The E1 of an alcohol as figure 10.13 draws it, flat, its C–O bond pointing right: the alcohol + H₃O⁺ ⇌ (Étape
  * rapide: its O to an H of H₃O⁺, H–O to O⁺) the alkyloxonium ion + H₂O → (Étape lente: C–O to O) the carbocation, the
  * H of the β carbon toward the major alkene drawn, + H₂O ⇌ (Étape rapide: a lone pair of H₂O to that H, C–H to C–C⁺)
- * the alkene (E when it has two isomers) + H₃O⁺, the acid back. Short: the alcohol, H₂SO₄ dilué over the arrow and
- * Δ under, → the alkene + H₂O, H₂O optional. Null when crowded or without a choice to make (alkenesOf).
+ * the alkene (E when it has two isomers) + H₃O⁺, the acid back. Short: the alcohol, H₂SO₄ conc. over the arrow and
+ * Δ under, → the alkene + H₂O, H₂O optional. Concentrated, as the teacher's table has it (Compétition SN/E des Alcools:
+ * dilute H₂SO₄ on a 2° is an SN1); H₃O⁺ drawn as figure 10.13 does (the teacher's choice, 2026-12-12). Null when crowded or without a choice to make (alkenesOf).
  * @param {Draft} draft @returns {Mechanism | null}
  */
 function drawAlcoholE1({ d, a, short, choice }) {
@@ -1234,7 +1238,7 @@ function drawAlcoholE1({ d, a, short, choice }) {
   const p = pen(s, { ...a, h: o, c: o });
   const r = p.molecule(s, undefined, true);
   if (short) {
-    p.step(fr.mechanism.alcohol.dilute, 'forward', fr.mechanism.heat);
+    p.step(fr.mechanism.alcohol.concentrated, 'forward', fr.mechanism.heat);
     const alkene = p.molecule(major.doc, undefined, true); p.plus();
     return { ...mechanism(p.done(), [], null), optional: [p.water().id], ...(major.bond ? { stereo: [alkene.bond(major.bond)] } : {}) };
   }
@@ -1557,10 +1561,16 @@ function choose(d, reaction, text, k, x) {
     if (r === reaction || familyOf(r) !== familyOf(reaction) || !(way.conditions || r in fr.mechanism.conditions)) return [];
     const out = outcome(d, r, y || undefined);
     if (out && sameProducts(mine, out, fixes(d, reaction))) return [];
-    return [{ reaction: r, text: written(way.conditions?.(y || '') ?? /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[r][0]), x: y }];
+    return [{ reaction: r, text: written(way.conditions?.(y || '') ?? /** @type {Record<string, string[][]>} */ (fr.mechanism.conditions)[r][0]), x: y, acts: !!out }];
   });
-  const start = k % others.length;
-  const list = [...others.slice(start), ...others.slice(0, start)].slice(0, 3);
+  // Reactions written alike are one button, the one that acts on this substrate: H₂SO₄ conc., Δ is the E2 of a 1° and
+  // the E1 of a 2° or 3° (the teacher's table, Compétition SN/E des Alcools).
+  /** @type {Map<string, (typeof others)[number]>} */
+  const alike = new Map();
+  for (const o of others) if (o.text !== text && (!alike.has(o.text) || (o.acts && !alike.get(o.text)?.acts))) alike.set(o.text, o);
+  const pool = [...alike.values()].map(({ acts, ...o }) => o);
+  const start = k % pool.length;
+  const list = [...pool.slice(start), ...pool.slice(0, start)].slice(0, 3);
   list.splice(k % 4, 0, { reaction, text, x });
   return list;
 }

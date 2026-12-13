@@ -300,7 +300,17 @@ Ces deux réactions ont les styles Produit et Réactifs, sans Substrat : plusieu
 
 ### Alcools (chapitre 10)
 
-Le chapitre 10, « Alcools et phénols », section 10.3 : ROH + HX, la déshydratation et l'oxydation. Une famille de plus, en-tête « Alcools » du menu Réaction, après les composés halogénés. Choix de l'enseignant (2026-11-29) : quatre entrées de mécanisme, comme les composés halogénés, et deux réactions globales, comme les oxydations des alcènes. L'aide-mémoire des alcools de l'enseignant l'emportera ; il sera recopié ici dès qu'il arrive.
+Le chapitre 10, « Alcools et phénols », section 10.3 : ROH + HX, la déshydratation et l'oxydation. Une famille de plus, en-tête « Alcools » du menu Réaction, après les composés halogénés. Choix de l'enseignant (2026-11-29) : quatre entrées de mécanisme, comme les composés halogénés, et deux réactions globales, comme les oxydations des alcènes.
+
+Le tableau que les étudiants ont à l'examen, « Tableau Compétition SN/E des Alcools », l'emporte sur le manuel (reçu de l'enseignant le 2026-12-12) ; la voie majoritaire en gras :
+
+| | H₂SO₄ dilué + chauffage | H₂SO₄ concentré + chauffage | HX | HCl + ZnCl₂ + chauffage |
+|---|---|---|---|---|
+| ROH 1° | aucune réaction | **E2** / SN2 | aucune réaction avec HCl ; **SN2** avec HBr et HI | **SN2** |
+| ROH 2° | **SN1** / E1 | **E1** / SN1 | **SN1** | **SN1** |
+| ROH 3° | **E1** / SN1 | **E1** | **SN1** | **SN1** |
+
+Les exercices suivent la colonne du concentré, HX et HCl + ZnCl₂ sur un 1° (phase 62). Les autres cases, H₂SO₄ dilué et HCl + ZnCl₂ sur un 2° ou un 3°, viennent avec l'exercice « Substitution ou élimination ? » des alcools (phase 63, choisi par l'enseignant le 2026-12-12), proposé ici avant d'être codé ; d'ici là, une voie de synthèse ne les offre pas.
 
 L'OH est un mauvais groupe partant (10.3.1) : un acide le protone d'abord en ion alkyloxonium (ROH₂⁺), dont l'eau part.
 
@@ -318,18 +328,18 @@ L'OH est un mauvais groupe partant (10.3.1) : un acide le protone d'abord en ion
 - Substrats : un alcool primaire ou le méthanol.
 - Avec HBr ou HI, deux étapes : la protonation, puis X⁻ attaque le carbone pendant que la liaison C–O part vers O → R–X + H₂O.
 - Avec HCl, il faut ZnCl₂ (test de Lucas), en deux étapes comme la figure 10.9 : un doublet de l'O vers Zn → le complexe, O⁺ et son H, Zn⁻ et ses deux Cl, + Cl⁻ ; puis Cl⁻ attaque le carbone pendant que C–O part vers O → R–Cl + [Zn(OH)Cl₂]⁻. La figure commence par HCl + H₂O → Cl⁻ + H₃O⁺ et finit par la régénération de ZnCl₂ ([Zn(OH)Cl₂]⁻ + H₃O⁺ → ZnCl₂ + 2 H₂O) : l'exercice part de ZnCl₂ et dit la régénération dans la solution.
-- Les réactifs tournent : HBr, HI, « HCl, ZnCl₂ ». Au style Produit, ZnCl₂ s'écrit sur la flèche.
+- Les réactifs tournent : HBr, HI, « HCl, ZnCl₂ (Δ) », chauffé comme le tableau de l'enseignant l'écrit. Au style Produit, ZnCl₂ s'écrit sur la flèche, Δ dessous.
 - Zn est un élément de l'app (valence 2 ; Zn⁻ fait trois liaisons) et un bouton de l'outil Atome, pour dessiner le complexe aux styles Structures et Complet.
 
 **E1 des alcools** (figure 10.13) :
 - Substrats : ceux de la SN1, avec un H β.
-- Conditions : « H₂SO₄ dilué (Δ) », comme la figure 10.13 ; au style Produit, « H₂SO₄ dilué » sur la flèche et Δ dessous.
+- Conditions : « H₂SO₄ conc. (Δ) », la colonne du concentré du tableau de l'enseignant, qui donne l'E1 sur un 2° comme sur un 3° (choisi par l'enseignant le 2026-12-12) ; la figure 10.13 écrit H₂SO₄ dilué, qui donne la SN1 sur un 2° d'après le tableau. Au style Produit, « H₂SO₄ conc. » sur la flèche et Δ dessous. Le mécanisme reste celui de la figure 10.13, H₃O⁺ dessiné (choisi le même jour).
 - Trois étapes : la protonation par H₃O⁺ ; le départ de l'eau (étape lente) ; H₂O arrache un H β et la liaison C–H devient π → l'alcène + H₃O⁺, l'acide régénéré.
 - Règle de Zaïtsev, isomère E, comme l'E1 des composés halogénés ; la solution nomme les alcènes minoritaires. Son Progressif : 2 Flèches, 2 Structures, 2 Complet, 4 Produit.
 
 **E2 des alcools** (figure 10.14) :
 - Substrats : un alcool primaire avec un H β.
-- Conditions : « H₂SO₄ conc. (Δ) », comme la figure 10.14.
+- Conditions : « H₂SO₄ conc. (Δ) », comme la figure 10.14 et le tableau de l'enseignant. Les mêmes que l'E1 : c'est la classe de l'alcool qui décide, comme dans la colonne du concentré.
 - Deux étapes : un doublet de l'O vers le H de H₂SO₄, dessiné en entier → H₂O (la base, devant l'ion, près du H β) + l'ion alkyloxonium + HSO₄⁻ ; puis H₂O arrache le H β, la liaison C–H devient π et la liaison C–O part vers O → l'alcène + H₃O⁺.
 - La solution dit l'éther symétrique, produit secondaire (figure 10.15), sans le dessiner.
 - Un primaire n'a qu'un carbone β, et son =CH₂ n'a ni E ni Z : il n'y a rien à choisir au style Produit, que l'E2 des alcools n'a donc pas. Son Progressif : 3 Flèches, 3 Structures, 4 Complet.
@@ -339,7 +349,7 @@ L'OH est un mauvais groupe partant (10.3.1) : un acide le protone d'abord en ion
 - forte, « CrO₃, H₂SO₄, acétone » (réactif de Jones), « KMnO₄ conc., H₃O⁺, Δ » ou « K₂Cr₂O₇, H₂SO₄, H₂O » : un primaire donne l'acide, un secondaire la cétone ;
 - un tertiaire ne s'oxyde pas : aucun H sur le carbone de l'OH. Le méthanol, ni primaire ni secondaire, est écarté.
 - L'oxydant change d'un numéro à l'autre. Styles Produit, Réactifs et Substrat (un seul alcool donne chaque produit). Au style Produit, un numéro sur trois au plus vient d'un secondaire (la même cétone quel que soit l'oxydant) ; les autres sont des primaires, où l'oxydant décide entre l'aldéhyde et l'acide.
-- Au style Réactifs, les leurres sont l'autre oxydation et les conditions des mécanismes des alcools (HX, « HCl, ZnCl₂ », « H₂SO₄ dilué, Δ », « H₂SO₄ conc., Δ ») ; chacun dit ce qu'il donnerait. La consigne nomme ce dont l'étudiant part : « cet alcool », comme « cet alcène » ou « ce composé halogéné ».
+- Au style Réactifs, les leurres sont l'autre oxydation et les conditions des mécanismes des alcools (HX, « HCl, ZnCl₂, Δ », « H₂SO₄ conc., Δ ») ; chacun dit ce qu'il donnerait. Des conditions écrites pareil sont un seul bouton, celui de la réaction qui agit sur cet alcool : « H₂SO₄ conc., Δ » est l'E2 d'un primaire et l'E1 d'un secondaire. La consigne nomme ce dont l'étudiant part : « cet alcool », comme « cet alcène » ou « ce composé halogéné ».
 
 **Retours et solution** : les rôles du chapitre 9 servent aussi ; leurs messages nomment l'eau qui part au lieu de l'halogène, et le carbone lié à l'oxygène. Rôles nouveaux : la protonation de l'OH par H₃O⁺ ou H₂SO₄, et la flèche de l'O vers Zn. La solution dit les étapes, puis la racémisation (SN1), l'inversion de Walden et le test de Lucas (SN2), la règle de Zaïtsev (E1), l'éther symétrique formé à côté (E2, figure 10.15).
 
@@ -621,8 +631,8 @@ Ligne de conditions de chaque carte, dans `fr.js`. Elle résume ce que les séri
 | | Déshydrohalogénation double | NaNH₂ (excès), NH₃(l) |
 | | Réactifs de Grignard | 1) Mg, Et₂O anhydre 2) un aldéhyde, une cétone, un ester, l'oxirane, CO₂ ou H₂O 3) H₃O⁺ |
 | Alcools | Alcool + HX (SN1) | HCl, HBr ou HI |
-| | Alcool + HX (SN2) | HBr, HI ou HCl, ZnCl₂ |
-| | Déshydratation (E1) | H₂SO₄ dilué (Δ) |
+| | Alcool + HX (SN2) | HBr, HI ou HCl, ZnCl₂ (Δ) |
+| | Déshydratation (E1) | H₂SO₄ conc. (Δ) |
 | | Déshydratation (E2) | H₂SO₄ conc. (Δ) |
 | | Oxydation douce | PCC, CH₂Cl₂ ou CH₃SOCH₃, ClCOCOCl, Et₃N (−60 °C) |
 | | Oxydation forte | CrO₃, K₂Cr₂O₇ ou KMnO₄, en milieu acide |
@@ -846,3 +856,5 @@ Chaque phase se termine par une vérification qu'on peut lancer.
 | 59 | Synthèses, recopier une molécule : Copier et Coller dans le panneau ; dans une voie, la copie va au milieu de la case vide suivante (voir Voie de synthèse) | Le départ copié va en case 1, puis en case 2, puis nulle part ; le produit, nulle part ; vu échouer d'abord. Dans l'app, de vrais gestes : le départ copié puis collé au milieu de la case 1, la molécule de la case 1 copiée puis collée par Ctrl+V au milieu de la case 2, au pixel près ; dans un casse-tête, la copie à côté de l'original ; `edges.mjs` | faite |
 | 60 | Nettoyer une molécule : un bouton du panneau, une molécule entière encadrée, en mode libre et dans les exercices où l'on dessine (voir Ce que l'app dessine) | Liaisons à 40 et angles à 120° sur un butane tordu, un cyclohexane écrasé, une décaline ; 180° pour un but-2-yne ; une branche, un Z, un E et un coin gardent leur côté ; une chaîne pliée à 165°, dessinée dans l'app, zigzague ; le norbornane refusé ; les 4 400 molécules des séries de nomenclature (graines 1 à 40), secouées de 6, nettoyées sans atomes serrés ni liaisons croisées ; chaque règle cassée exprès vue échouer. Dans l'app, de vrais gestes : une molécule tordue encadrée puis nettoyée, puis Annuler ; une partie de molécule encadrée, le bouton grisé ; un nom à dessiner nettoyé, puis jugé juste ; `edges.mjs` | faite |
 | 61 | Nommer une molécule : un bouton Nommer à côté de Nettoyer, en mode libre ; le nom en texte sous la molécule, ou ce qui l'empêche dans la barre du bas (voir Ce que l'app dessine) | Le 3-méthylpentane nommé, une autre molécule de la page laissée de côté ; le nitrobenzène dessiné avec ses charges ; chaque raison : octet (un carbone à cinq liaisons), ion (un carbanion, un radical), hors du cours (l'acide éthanoïque, la décaline), le manuel ne tranche pas (l'hexylcyclohexane) ; les deux gardes cassées exprès vues échouer. Dans l'app, de vrais gestes : une molécule encadrée puis nommée, le texte sous elle, déplacé, puis Annuler ; un acide, son message et pas de texte ; pas de Nommer dans un exercice ; `edges.mjs` | faite |
+| 62 | Alcools, le tableau de l'enseignant (Compétition SN/E des Alcools) : l'E1 par « H₂SO₄ conc. (Δ) », comme l'E2 ; « HCl, ZnCl₂ (Δ) » ; au style Réactifs, des conditions écrites pareil en un seul bouton, celui de la réaction qui agit (voir Alcools) | Les réactifs de l'E1 et du test de Lucas ; une question Réactifs n'offre jamais deux fois les mêmes conditions, sur tous les niveaux ; « H₂SO₄ conc., Δ » nomme l'alcène sur un primaire et sur un secondaire ; chaque test vu échouer, la préférence cassée exprès ; `compare-main.mjs` ; dans l'app, une E1 du pentan-2-ol et une question Réactifs | faite |
+| 63 | Alcools, « Substitution ou élimination ? » : les cases du tableau qui restent (H₂SO₄ dilué ; HCl, ZnCl₂ sur un 2° ou un 3°), à proposer ici avant d'être codées | | à proposer |
