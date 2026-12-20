@@ -36,6 +36,13 @@ test('a Réactifs item never offers the same conditions twice (E1 and E2 of the 
   }
 });
 
+test('every item has its solution, a drawing and its lines (reported 2026-12-20: Solution did nothing on a double dehydrohalogenation)', () => {
+  for (const { level, items } of levels) for (const item of items) {
+    const { doc, steps: said } = solution(item);
+    assert.ok(doc.atoms.length && said.length && said.every((s) => typeof s === 'string' && s), `${level} ${item.alkene}`);
+  }
+});
+
 test('every level draws valid documents: each arrow on a lone pair, a bond or an atom that is there (validateDoc)', () => {
   // HS⁻ was once drawn without its lone pairs (no S in generate.js PAIRS), its arrow starting on none: each item still
   // passed its own check.

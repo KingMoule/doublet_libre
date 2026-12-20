@@ -755,6 +755,9 @@ export const fr = {
       },
       // HBr with a peroxide, as figure 7.12 tells it.
       // An alkane's radical halogenation (figures 6.9, 6.10), then why its product is the major one (6.3.2).
+      // A double dehydrohalogenation (9.6, figure 9.29): two E2, vicinal or geminal alike.
+      /** @param {string} product */
+      dehydrohalogenation: (product) => `NH₂⁻ (de NaNH₂ en excès), une base très forte, fait deux éliminations E2 de suite : chacune arrache un H d’un carbone et chasse un halogène du carbone voisin. La première donne un alcène qui garde un halogène, la seconde la triple liaison (figure 9.29). Produit : ${product}.`,
       // A Grignard reagent (9.8): its carbon a nucleophile, then what each electrophile gives (table 9.12).
       /** @param {string} e @param {string} product */
       grignard: (e, product) => (e === 'water' ? `R–MgX, une base très forte, arrache un H de l’eau : il reste R–H, l’alcane (figure 9.35). Produit : ${product}.`
